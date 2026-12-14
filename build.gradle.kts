@@ -7,7 +7,7 @@ plugins {
     id("com.gradleup.shadow") version "9.3.1"
     id("dev.detekt") version "main-SNAPSHOT"
 
-    id("com.azuredoom.hytale-tools") version "1.0.51"
+    id("com.azuredoom.hytale-tools") version "1.0.54"
 }
 
 group = findProperty("pluginGroup") as String
@@ -55,6 +55,7 @@ hytaleTools {
     mainClass = "net.civhorizons.horizons.Horizons"
     modCredits = "SoundTech"
     includesPack = true
+    assetPackRunDirectory = layout.projectDirectory.dir("run/mods/CivHorizons_Horizons_Assets")
 
     manifestDependencies = ""
 

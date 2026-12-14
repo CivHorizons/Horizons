@@ -5,13 +5,18 @@ import com.hypixel.hytale.server.core.Constants
 import com.hypixel.hytale.server.core.HytaleServer
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
+import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
+import net.civhorizons.horizons.world.WorldConfig
+import net.civhorizons.horizons.world.WorldModule
 
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
-    val groupsModule = GroupsModule(this)
-    val reinforcementModule = ReinforcementModule(this)
+    val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
+    val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
+    val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
 
     init {
         instance = this
@@ -22,6 +27,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
         groupsModule.setup()
         reinforcementModule.setup()
+        worldModule.setup()
     }
 
     companion object {

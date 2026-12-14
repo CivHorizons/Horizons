@@ -2,6 +2,7 @@ package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.universe.datastore.DiskDataStore
+import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.command.GroupsCommand
 import net.civhorizons.horizons.groups.resource.GroupComponent
@@ -9,7 +10,9 @@ import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
 import kotlin.io.path.createDirectories
 
-class GroupsModule(val horizons: Horizons) {
+class GroupsModule(val horizons: Horizons, private val configHandle: Config<GroupsConfig>) {
+
+    val config: GroupsConfig get() = configHandle.get()
 
     typealias GroupDataStore = DiskDataStore<GroupComponent>
 
@@ -20,6 +23,8 @@ class GroupsModule(val horizons: Horizons) {
 
     fun setup() {
         LOGGER.atInfo().log("Groups module starting...")
+
+        configHandle.save()
 
         groupStorage.path.createDirectories()
         api.load()
