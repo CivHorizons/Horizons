@@ -47,7 +47,7 @@ java {
 
 hytaleTools {
     javaVersion = 25
-    hytaleVersion = "0.7.4"
+    hytaleVersion = "0.8.2"
     patchline = "release"
 
     manifestGroup = "CivHorizons"
