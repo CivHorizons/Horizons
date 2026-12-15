@@ -1,0 +1,57 @@
+error.nogroup=Pick a group to reinforce to first. Open /reinforce, or name one: /rf <group>.
+error.nopermission=You can't reinforce to "{group}".
+error.nomaterial=Pick a reinforcement material first. Open /reinforce, hold one when you run /rf, or name one: /rf <group> <material>.
+error.unknowngroup=You aren't in a group called "{group}" that you can reinforce to.
+error.unknownmaterial="{material}" isn't a reinforcement material.
+
+mode.off=Reinforcement mode off.
+mode.fortify=Fortify mode on: blocks you place are reinforced to "{group}" with {material}. Run /rf again to stop.
+mode.reinforce=Reinforce mode on: hit a block while holding a material to reinforce it to "{group}". Run /rr again to stop.
+mode.info=Info mode on: hit a block to see its reinforcement. Run /ri again to stop.
+mode.none=Reinforcement mode off.
+bypass.on=Bypass on: you break your groups' reinforced blocks instantly.
+bypass.off=Bypass off: your groups' reinforced blocks resist you like anyone else.
+
+info.none=This block is not reinforced.
+info.reinforced=Reinforced to "{group}" with {material}: {health}/{max} strength left.
+
+reinforce.done=Reinforced with {material} to "{group}".
+reinforce.notreinforceable=That block can't be reinforced.
+reinforce.alreadyreinforced=That block is already reinforced to a group you can't reinforce to.
+fortify.outofmaterial=You're out of {material}. Fortify mode needs one per block.
+refund.full=Your inventory is full, so the {material} was lost.
+
+break.reinforced=This block is reinforced.
+break.through=You broke through the reinforcement.
+use.locked=This block is locked by a reinforcement.
+
+ui.title=Reinforcement
+ui.heading=Reinforcement
+ui.intro=Lock blocks to a group with reinforcement materials, crafted at the Reinforcement Workbench. Outsiders have to deal a block's full strength in damage before it breaks, and can't open it.
+ui.group=Group
+ui.nogroups=You aren't in any group you can reinforce to. Create one with /groups.
+ui.material=Fortify Material
+ui.materials=Materials
+ui.strength={strength} strength
+ui.none=none
+ui.bypass.name=Bypass
+ui.bypass.description=Break your groups' reinforced blocks instantly and get the material back. Needs the Bypass permission.
+ui.modes=Mode
+ui.select=Select
+ui.active=Active
+ui.modeset={mode} mode selected.
+ui.mode.none.name=Off
+ui.mode.none.description=Play normally.
+ui.mode.fortify.name=Fortify
+ui.mode.fortify.description=Every block you place is reinforced to your group, using one of your fortify material. Shortcut: /rf
+ui.mode.reinforce.name=Reinforce
+ui.mode.reinforce.description=Hit a block while holding a material to reinforce it, or to upgrade one already reinforced. Shortcut: /rr
+ui.mode.info.name=Info
+ui.mode.info.description=Hit a block to see who it's reinforced to and how much strength is left. Shortcut: /ri
+
+command.group.name=Group
+command.group.usage=The name of a group you can reinforce to
+command.group.description=The group new reinforcements go to
+command.material.name=Material
+command.material.usage=A reinforcement material's item id
+command.material.description=The material fortify mode uses

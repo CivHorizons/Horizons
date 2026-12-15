@@ -270,9 +270,19 @@ class GroupComponent(
                     GroupRole.Permission.INVITE_MEMBERS to true,
                     GroupRole.Permission.REMOVE_MEMBERS to true,
                     GroupRole.Permission.ASSIGN_ROLES to true,
+                    GroupRole.Permission.REINFORCE to true,
+                    GroupRole.Permission.BYPASS to true,
+                    GroupRole.Permission.ACCESS to true,
                 ),
             )
-            val memberRole = GroupRole(name = DEFAULT_MEMBER_ROLE, kind = GroupRole.Kind.MEMBER)
+            val memberRole = GroupRole(
+                name = DEFAULT_MEMBER_ROLE,
+                permissions = mapOf(
+                    GroupRole.Permission.REINFORCE to true,
+                    GroupRole.Permission.ACCESS to true,
+                ),
+                kind = GroupRole.Kind.MEMBER,
+            )
 
             return GroupComponent(
                 name = name,
@@ -396,6 +406,9 @@ class GroupComponent(
             ASSIGN_ROLES,
             MANAGE_ROLES,
             DELETE_GROUP,
+            REINFORCE,
+            BYPASS,
+            ACCESS,
         }
     }
 }

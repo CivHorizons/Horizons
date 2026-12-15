@@ -1,0 +1,11 @@
+{
+  "CullDistance": 48,
+  "BoundingRadius": 3,
+  "IsImportant": true,
+  "Spawners": [
+    {
+      "SpawnerId": "Horizons_Reinforcement_Burst_Stars"
+    }
+  ],
+  "LifeSpan": 1.2
+}

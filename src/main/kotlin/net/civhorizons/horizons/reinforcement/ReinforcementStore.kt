@@ -1,0 +1,108 @@
+package net.civhorizons.horizons.reinforcement
+
+import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import com.hypixel.hytale.server.core.util.FillerBlockUtil
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import org.joml.Vector3i
+
+/**
+ * Reads and writes reinforcements by world block position. Call only on the world thread.
+ *
+ * Positions are resolved to the origin of multi-block blocks (doors, chests, benches), so every part of the block
+ * shares one reinforcement.
+ */
+class ReinforcementStore(private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>) {
+
+    /**
+     * A loaded block's section, its origin position, and the block type there.
+     */
+    class Location(
+        val grid: ChunkGrid,
+        val sectionRef: Ref<ChunkStore>,
+        val origin: Vector3i,
+        val blockType: BlockType?,
+        val section: BlockReinforcementSection?,
+    ) {
+        val isEmpty: Boolean get() = blockType == null || blockType.id == BlockType.EMPTY_KEY
+    }
+
+    /**
+     * Resolve [position] to its block's origin, or null if that part of the world isn't loaded.
+     */
+    @Suppress("ReturnCount")
+    fun locate(grid: ChunkGrid, position: Vector3i): Location? {
+        val targetRef = sectionRef(grid, position.x, position.y, position.z) ?: return null
+        val targetBlocks = grid.store.getComponent(targetRef, BlockSection.getComponentType()) ?: return null
+
+        val filler = targetBlocks.getFiller(position.x, position.y, position.z)
+        val origin = Vector3i(position).sub(
+            FillerBlockUtil.unpackX(filler),
+            FillerBlockUtil.unpackY(filler),
+            FillerBlockUtil.unpackZ(filler),
+        )
+        val originRef = if (filler == FillerBlockUtil.NO_FILLER) {
+            targetRef
+        } else {
+            sectionRef(grid, origin.x, origin.y, origin.z) ?: return null
+        }
+        val originBlocks = grid.store.getComponent(originRef, BlockSection.getComponentType()) ?: return null
+        val blockType = BlockType.getAssetMap().getAsset(originBlocks.get(origin.x, origin.y, origin.z))
+        return Location(grid, originRef, origin, blockType, grid.store.getComponent(originRef, sectionType))
+    }
+
+    /**
+     * The reinforcement on the block at [position], if any.
+     *
+     * A reinforcement left on a block that is now empty, because something we can't intercept removed it
+     * (fluids, fire, physics, commands), is dropped.
+     */
+    @Suppress("ReturnCount")
+    fun get(grid: ChunkGrid, position: Vector3i): Pair<Location, BlockReinforcement>? {
+        val location = locate(grid, position) ?: return null
+        val reinforcement = get(location) ?: return null
+        return location to reinforcement
+    }
+
+    @Suppress("ReturnCount")
+    fun get(location: Location): BlockReinforcement? {
+        val section = location.section ?: return null
+        val origin = location.origin
+        val reinforcement = section[origin.x, origin.y, origin.z] ?: return null
+        if (location.isEmpty) {
+            remove(location)
+            return null
+        }
+        return reinforcement
+    }
+
+    fun put(location: Location, reinforcement: BlockReinforcement) {
+        val section = location.section ?: return
+        val origin = location.origin
+        section.put(origin.x, origin.y, origin.z, reinforcement)
+        markNeedsSaving(location)
+    }
+
+    fun remove(location: Location): BlockReinforcement? {
+        val origin = location.origin
+        val removed = location.section?.remove(origin.x, origin.y, origin.z) ?: return null
+        markNeedsSaving(location)
+        return removed
+    }
+
+    /**
+     * Save a reinforcement whose health was changed in place.
+     */
+    fun markNeedsSaving(location: Location) {
+        location.grid.store.getComponent(location.sectionRef, ChunkSection.getComponentType())?.markNeedsSaving()
+    }
+
+    private fun sectionRef(grid: ChunkGrid, x: Int, y: Int, z: Int): Ref<ChunkStore>? =
+        grid.getChunkSectionReferenceAtBlock(x, y, z)?.takeIf { it.isValid }
+}

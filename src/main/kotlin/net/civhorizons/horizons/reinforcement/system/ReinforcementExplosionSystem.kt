@@ -1,0 +1,32 @@
+package net.civhorizons.horizons.reinforcement.system
+
+import com.hypixel.hytale.component.CommandBuffer
+import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.component.system.WorldEventSystem
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ReinforcementService
+
+/**
+ * Block damage with no entity behind it. Explosions. Their damage goes into the reinforcement instead of
+ * the block. While a reinforced block stands, it also shields the blocks behind it.
+ */
+class ReinforcementExplosionSystem(
+    private val service: ReinforcementService,
+) : WorldEventSystem<EntityStore, DamageBlockEvent>(DamageBlockEvent::class.java) {
+
+    override fun handle(store: Store<EntityStore>, commandBuffer: CommandBuffer<EntityStore>, event: DamageBlockEvent) {
+        if (!event.chunkGrid.isMainChunkGrid) return
+        val (location, existing) = service.store.get(event.chunkGrid, event.targetBlock) ?: return
+
+        val damage = event.damage * service.config.explosionDamageMultiplier
+        if (ReinforcementRules.applyDamage(existing, damage)) {
+            service.store.remove(location)
+            event.damage = 0f
+        } else {
+            service.store.markNeedsSaving(location)
+            event.isCancelled = true
+        }
+    }
+}

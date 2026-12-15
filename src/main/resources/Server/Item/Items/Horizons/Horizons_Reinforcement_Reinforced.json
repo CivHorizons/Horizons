@@ -1,0 +1,63 @@
+{
+  "TranslationProperties": {
+    "Name": "horizons-items.Horizons_Reinforcement_Reinforced.name",
+    "Description": "horizons-items.Horizons_Reinforcement_Reinforced.description"
+  },
+  "Categories": [
+    "Items.Ingredients"
+  ],
+  "Recipe": {
+    "TimeSeconds": 2,
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Rock",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Reinforcementbench",
+        "Categories": [
+          "Reinforcement_Materials"
+        ]
+      }
+    ]
+  },
+  "Model": "Resources/Materials/Stud_Iron.blockymodel",
+  "Texture": "Resources/Materials/Stud_Iron_Texture.png",
+  "Icon": "Icons/ItemsGenerated/Ingredient_Stud_Iron.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 10,
+  "PlayerAnimationsId": "Item",
+  "IconProperties": {
+    "Scale": 0.75,
+    "Translation": [
+      3.6,
+      -0.6
+    ],
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ],
+    "Reinforcement": [
+      "Reinforced"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true
+}

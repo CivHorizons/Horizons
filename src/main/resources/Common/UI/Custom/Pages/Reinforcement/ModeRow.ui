@@ -1,0 +1,32 @@
+$C = "../../Common.ui";
+
+// One reinforcement mode: what it does, its command, and a button to switch to it
+Group {
+  LayoutMode: Left;
+  Padding: (Full: 8);
+
+  // Shown on the active mode
+  Group #Marker {
+    Anchor: (Width: 3, Right: 8);
+    Background: #ffcc66;
+    Visible: false;
+  }
+
+  Group {
+    LayoutMode: Top;
+    FlexWeight: 1;
+    Anchor: (Right: 12);
+
+    Label #Name {
+      Style: (RenderBold: true);
+    }
+
+    Label #Description {
+      Style: (TextColor: #ffffff(0.6), Wrap: true);
+    }
+  }
+
+  $C.@SmallSecondaryTextButton #SelectButton {
+    @Text = "";
+  }
+}

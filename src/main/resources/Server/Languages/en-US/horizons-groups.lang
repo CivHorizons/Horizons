@@ -83,6 +83,12 @@ permission.manageroles.name=Manage Roles
 permission.manageroles.description=Create, rename, reorder, and delete lower roles, and change their permissions.
 permission.deletegroup.name=Delete Group
 permission.deletegroup.description=Permanently delete the group.
+permission.reinforce.name=Reinforce
+permission.reinforce.description=Reinforce blocks to this group.
+permission.bypass.name=Bypass Reinforcements
+permission.bypass.description=Break this group's reinforced blocks instantly and get the material back.
+permission.access.name=Access
+permission.access.description=Open and use this group's reinforced chests, doors, and benches.
 
 ui.invite.title=Invite Player
 ui.invite.search=Search players

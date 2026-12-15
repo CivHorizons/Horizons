@@ -1,0 +1,149 @@
+package net.civhorizons.horizons.reinforcement
+
+import com.hypixel.hytale.component.ArchetypeChunk
+import com.hypixel.hytale.component.CommandBuffer
+import com.hypixel.hytale.protocol.SoundCategory
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
+import com.hypixel.hytale.server.core.inventory.InventoryComponent
+import com.hypixel.hytale.server.core.inventory.ItemStack
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil
+import com.hypixel.hytale.server.core.universe.world.SoundUtil
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.world.WorldSound
+import org.joml.Vector3d
+import java.util.UUID
+import kotlin.math.ceil
+
+/**
+ * Everything the reinforcement event systems share. Storage, groups, config, player modes, and the inventory and
+ * feedback helpers. Call only on the world thread, from inside an EntityStore event handler.
+ */
+class ReinforcementService(
+    val store: ReinforcementStore,
+    val groupsApi: GroupsAPI,
+    val players: ReinforcementPlayerState,
+    private val configSupplier: () -> ReinforcementConfig,
+) {
+    val config: ReinforcementConfig get() = configSupplier()
+
+    private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
+
+    /**
+     * Whether the block at [location] may be reinforced at all.
+     */
+    fun isReinforceable(location: Location): Boolean {
+        val blockType = location.blockType ?: return false
+        return !location.isEmpty && blockType.id !in config.nonReinforceableBlocks
+    }
+
+    /**
+     * The active groups [player] can reinforce to, sorted by name.
+     */
+    fun reinforceableGroups(player: UUID): List<GroupComponent> = groupsApi.getGroups().values
+        .filter { ReinforcementRules.canReinforce(it, player) }
+        .sortedBy { it.name.lowercase() }
+
+    /**
+     * Apply a new reinforcement with full strength.
+     */
+    fun reinforce(location: Location, group: UUID, material: String, strength: Float): BlockReinforcement {
+        val reinforcement = BlockReinforcement(
+            group = group,
+            material = material,
+            health = strength,
+            maxHealth = strength,
+            blockId = location.blockType?.id.orEmpty(),
+            createdAt = System.currentTimeMillis(),
+        )
+        store.put(location, reinforcement)
+        return reinforcement
+    }
+
+    /**
+     * A puff of stars in the material's color bursting out of a newly reinforced block, for the player who did it.
+     */
+    fun burst(playerRef: PlayerRef, location: Location, material: String) {
+        if (!config.effectsEnabled) return
+        val origin = location.origin
+        val color = ReinforcementEffects.colorOf(config.particleColor(material))
+        ReinforcementEffects.burst(playerRef, origin.x, origin.y, origin.z, color)
+    }
+
+    /**
+     * Take one [itemId] from the entity's hotbar, utility, or storage.
+     *
+     * @return false if they have none
+     */
+    fun consume(
+        commandBuffer: CommandBuffer<EntityStore>,
+        chunk: ArchetypeChunk<EntityStore>,
+        index: Int,
+        itemId: String,
+    ): Boolean {
+        val inventory = InventoryComponent.getCombined(
+            commandBuffer, chunk, index, *InventoryComponent.HOTBAR_UTILITY_CONSUMABLE_STORAGE,
+        )
+        return inventory.removeItemStack(ItemStack(itemId, 1)).succeeded()
+    }
+
+    /**
+     * Give one [itemId] back, if the material refunds. Anything that doesn't fit is lost, and the player is told.
+     */
+    fun refund(
+        commandBuffer: CommandBuffer<EntityStore>,
+        chunk: ArchetypeChunk<EntityStore>,
+        index: Int,
+        itemId: String,
+        playerRef: PlayerRef?,
+    ) {
+        if (config.material(itemId)?.refund != true) return
+        val inventory = InventoryComponent.getCombined(
+            commandBuffer, chunk, index, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
+        )
+        val remainder = inventory.addItemStack(ItemStack(itemId, 1)).remainder
+        if (remainder != null && !remainder.isEmpty) {
+            playerRef?.sendMessage(reinforcementTranslation("refund.full").param("material", itemName(itemId)))
+        }
+    }
+
+    /**
+     * Describe a reinforcement for info mode.
+     */
+    fun describe(reinforcement: BlockReinforcement) = reinforcementTranslation("info.reinforced")
+        .param("group", groupsApi.getGroup(reinforcement.group)?.name ?: "?")
+        .param("material", itemName(reinforcement.material))
+        .param("health", ceil(reinforcement.health).toInt())
+        .param("max", ceil(reinforcement.maxHealth).toInt())
+
+    /**
+     * The game's own "you can't break this" particles and sound, at the block.
+     */
+    fun playBlocked(location: Location, commandBuffer: CommandBuffer<EntityStore>) {
+        val world = commandBuffer.externalData.world
+        val effects = world.gameplayConfig.gatheringConfig.unbreakableBlockConfig
+        val center = center(location)
+        effects.particleSystemId?.let { ParticleUtil.spawnParticleEffect(it, center, commandBuffer) }
+        effects.soundEventIndex.takeIf { it != SoundEvent.EMPTY_ID }?.let {
+            SoundUtil.playSoundEvent3d(location.grid, it, SoundCategory.SFX, center, commandBuffer)
+        }
+    }
+
+    fun playReinforced(location: Location, commandBuffer: CommandBuffer<EntityStore>) {
+        reinforceSound.index()?.let {
+            SoundUtil.playSoundEvent3d(location.grid, it, SoundCategory.SFX, center(location), commandBuffer)
+        }
+    }
+
+    private fun center(location: Location) =
+        Vector3d(location.origin.x + HALF, location.origin.y + HALF, location.origin.z + HALF)
+
+    private companion object {
+        const val HALF = 0.5
+        const val REINFORCE_SOUND_ID = "SFX_Metal_Build"
+    }
+}

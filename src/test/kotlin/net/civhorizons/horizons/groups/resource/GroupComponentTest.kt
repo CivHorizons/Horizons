@@ -55,10 +55,20 @@ class GroupComponentTest {
         assertEquals(listOf("Owner", "Admin", "Member"), group.roles.map { it.name })
         assertEquals(listOf(Kind.OWNER, Kind.CUSTOM, Kind.MEMBER), group.roles.map { it.kind })
         assertEquals(
-            setOf(Permission.INVITE_MEMBERS, Permission.REMOVE_MEMBERS, Permission.ASSIGN_ROLES),
+            setOf(
+                Permission.INVITE_MEMBERS,
+                Permission.REMOVE_MEMBERS,
+                Permission.ASSIGN_ROLES,
+                Permission.REINFORCE,
+                Permission.BYPASS,
+                Permission.ACCESS,
+            ),
             group.role("Admin").permissions.filterValues { it }.keys,
         )
-        assertTrue(group.role("Member").permissions.none { it.value })
+        assertEquals(
+            setOf(Permission.REINFORCE, Permission.ACCESS),
+            group.role("Member").permissions.filterValues { it }.keys,
+        )
         assertEquals(setOf(group.role("Owner").uuid), group.membership.getValue(owner).roles)
         assertEquals("Alice", group.membership.getValue(owner).username)
     }

@@ -1,0 +1,13 @@
+// One reinforcement material and its strength
+Group {
+  LayoutMode: Left;
+  Padding: (Full: 2);
+
+  Label #Name {
+    FlexWeight: 1;
+  }
+
+  Label #Strength {
+    Style: (TextColor: #ffffff(0.6));
+  }
+}

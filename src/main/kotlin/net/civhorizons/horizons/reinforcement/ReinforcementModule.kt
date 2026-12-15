@@ -1,27 +1,75 @@
 package net.civhorizons.horizons.reinforcement
 
-import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.reinforcement.component.BlockReinforcementChunkComponent
+import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementDamageSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
+import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 
 class ReinforcementModule(val horizons: Horizons, private val configHandle: Config<ReinforcementConfig>) {
 
     val config: ReinforcementConfig get() = configHandle.get()
+
+    lateinit var service: ReinforcementService
+        private set
 
     fun setup() {
         LOGGER.atInfo().log("Reinforcement module starting...")
 
         configHandle.save()
 
-        val blockReinforcementChunkComponent = horizons.chunkStoreRegistry.registerComponent(
-            BlockReinforcementChunkComponent::class.java,
-            "BlockReinforcementChunkComponent",
-            BlockReinforcementChunkComponent.CODEC,
+        val sectionType = horizons.chunkStoreRegistry.registerComponent(
+            BlockReinforcementSection::class.java,
+            "HorizonsBlockReinforcementSection",
+            BlockReinforcementSection.CODEC,
         )
+        horizons.chunkStoreRegistry.registerSystem(EnsureReinforcementSectionSystem(sectionType))
+
+        service = ReinforcementService(
+            ReinforcementStore(sectionType),
+            horizons.groupsModule.api,
+            ReinforcementPlayerState(),
+        ) { config }
+
+        horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementExplosionSystem(service))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service))
+        val infoSparkles = ReinforcementInfoSparkleSystem(service, sectionType)
+        horizons.entityStoreRegistry.registerSystem(infoSparkles)
+
+        horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
+            service.players.forget(it.playerRef.uuid)
+            infoSparkles.forget(it.playerRef.uuid)
+        }
+
+        val menu = horizons.menuModule
+        menu.register(
+            MenuTab(
+                MENU_TAB,
+                reinforcementTranslation("ui.title"),
+                "Pages/Reinforcement/ReinforcementTab.ui",
+            ) { ReinforcementPage(it) },
+        )
+
+        val commands = horizons.commandRegistry
+        commands.registerCommand(ReinforceCommand(menu, service))
+        ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
     }
 
     companion object {
         val LOGGER = Horizons.LOGGER.getSubLogger("ReinforcementModule")
+
+        const val MENU_TAB = "reinforcement"
     }
 }

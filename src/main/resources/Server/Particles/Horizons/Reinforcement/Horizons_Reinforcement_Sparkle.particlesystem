@@ -1,0 +1,11 @@
+{
+  "CullDistance": 48,
+  "BoundingRadius": 2,
+  "IsImportant": true,
+  "Spawners": [
+    {
+      "SpawnerId": "Horizons_Reinforcement_Sparkle_Stars"
+    }
+  ],
+  "LifeSpan": 2.5
+}
