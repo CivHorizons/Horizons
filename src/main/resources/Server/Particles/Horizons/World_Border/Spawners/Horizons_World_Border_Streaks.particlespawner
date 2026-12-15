@@ -1,0 +1,92 @@
+{
+  "RenderMode": "BlendAdd",
+  "Shape": "Cube",
+  "EmitOffset": {
+    "X": {
+      "Min": 0,
+      "Max": 8
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 32
+    },
+    "Z": {
+      "Min": 0,
+      "Max": 1.5
+    }
+  },
+  "ParticleRotationInfluence": "BillboardVelocity",
+  "ParticleRotateWithSpawner": true,
+  "LightInfluence": 0.5,
+  "MaxConcurrentParticles": 80,
+  "ParticleLifeSpan": {
+    "Min": 1.0,
+    "Max": 1.5
+  },
+  "SpawnRate": {
+    "Min": 40,
+    "Max": 40
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 85,
+      "Max": 95
+    },
+    "Pitch": {
+      "Min": -15,
+      "Max": 15
+    },
+    "Speed": {
+      "Min": 8,
+      "Max": 12
+    }
+  },
+  "Attractors": [
+    {
+      "Position": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "RadialAxis": {
+        "X": 1,
+        "Y": 0,
+        "Z": 0
+      },
+      "Radius": 0,
+      "RadialTangentAcceleration": 6
+    }
+  ],
+  "Particle": {
+    "Texture": "Particles/Textures/Smoke/Smoke_Wind2.png",
+    "ScaleRatioConstraint": "None",
+    "InitialAnimationFrame": {
+      "Opacity": 0.6,
+      "Color": "#e6eef2",
+      "Scale": {
+        "X": {
+          "Min": 1.5,
+          "Max": 2.5
+        },
+        "Y": {
+          "Min": 3,
+          "Max": 5
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0
+      },
+      "20": {
+        "Opacity": 1
+      },
+      "80": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "LifeSpan": 0,
+  "CullDistance": 128,
+  "BoundingRadius": 40,
+  "IsImportant": true,
+  "Spawners": [
+    {
+      "SpawnerId": "Horizons_World_Border_Wall",
+      "PositionOffset": {
+        "Y": 32
+      }
+    },
+    {
+      "SpawnerId": "Horizons_World_Border_Streaks",
+      "PositionOffset": {
+        "Y": 32
+      }
+    }
+  ]
+}
