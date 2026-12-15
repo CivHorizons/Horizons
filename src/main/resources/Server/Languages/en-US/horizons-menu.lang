@@ -1,0 +1,8 @@
+error.unexpected=Something went wrong. Please try again.
+
+sandbox.one.title=Sandbox One
+sandbox.two.title=Sandbox Two
+sandbox.intro=A dummy tab for trying out the menu. Nothing here is saved.
+sandbox.click=Click Me
+sandbox.echo.placeholder=Type something
+sandbox.echo=Echo to Status

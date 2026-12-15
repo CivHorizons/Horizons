@@ -1,0 +1,49 @@
+$C = "../../Common.ui";
+
+// Throwaway page for trying out the menu. Safe to change or delete.
+Group {
+  FlexWeight: 1;
+  LayoutMode: Left;
+
+  Group {
+    Anchor: (Width: 320);
+    LayoutMode: Top;
+
+    Label #Heading {
+      Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
+      Anchor: (Bottom: 12);
+    }
+
+    Label #Intro {
+      Style: (TextColor: #ffffff(0.6), Wrap: true);
+      Anchor: (Bottom: 16);
+    }
+
+    $C.@TextButton #ClickButton {
+      @Text = "";
+      @Anchor = (Bottom: 8);
+    }
+
+    $C.@TextField #EchoInput {
+      @Anchor = (Bottom: 8);
+    }
+
+    $C.@SecondaryTextButton #EchoButton {
+      @Text = "";
+    }
+  }
+
+  Group {
+    Anchor: (Width: 1, Left: 16, Right: 16);
+    Background: #ffffff(0.12);
+  }
+
+  Group {
+    FlexWeight: 1;
+    LayoutMode: Middle;
+
+    Label #Counter {
+      Style: (FontSize: 48, RenderBold: true, TextColor: #ffcc66, HorizontalAlignment: Center);
+    }
+  }
+}

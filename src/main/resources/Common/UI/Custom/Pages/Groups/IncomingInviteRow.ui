@@ -1,28 +1,28 @@
 $C = "../../Common.ui";
 
 Group {
-  LayoutMode: Left;
+  LayoutMode: Top;
   Padding: (Full: 6);
 
+  Label #Name {
+    Style: (RenderBold: true);
+  }
+
+  Label #Detail {
+    Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+    Anchor: (Bottom: 4);
+  }
+
   Group {
-    LayoutMode: Top;
-    FlexWeight: 1;
+    LayoutMode: Left;
 
-    Label #Name {
-      Style: (RenderBold: true);
+    $C.@SmallSecondaryTextButton #AcceptButton {
+      @Text = "";
+      @Anchor = (Right: 6);
     }
 
-    Label #Detail {
-      Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+    $C.@SmallTertiaryTextButton #DeclineButton {
+      @Text = "";
     }
-  }
-
-  $C.@TextButton #AcceptButton {
-    @Text = "";
-    @Anchor = (Right: 6);
-  }
-
-  $C.@CancelTextButton #DeclineButton {
-    @Text = "";
   }
 }

@@ -7,6 +7,8 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
 import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
+import net.civhorizons.horizons.menu.MenuModule
+import net.civhorizons.horizons.menu.sandbox.SandboxPage
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.world.WorldConfig
@@ -14,6 +16,8 @@ import net.civhorizons.horizons.world.WorldModule
 
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
+    // Created first so the other modules can register their tabs during setup
+    val menuModule = MenuModule()
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
     val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
@@ -28,6 +32,9 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         groupsModule.setup()
         reinforcementModule.setup()
         worldModule.setup()
+
+        // Dummy tab for trying out the menu; remove before release
+        SandboxPage.register(menuModule)
     }
 
     companion object {

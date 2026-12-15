@@ -10,6 +10,9 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.menu.ui.MenuPageEvent
+import net.civhorizons.horizons.menu.ui.bindAction
+import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.resource.GroupComponent
@@ -23,21 +26,18 @@ import java.util.UUID
  */
 class GroupDetailPage(
     playerRef: PlayerRef,
-    val groupUuid: UUID,
+    override val selectedGroup: UUID,
     status: Message? = null,
 ) : BaseGroupsPage(playerRef, status) {
 
-    override fun buildPage(
+    override fun buildMain(
         ref: Ref<EntityStore>,
         commands: UICommandBuilder,
         events: UIEventBuilder,
         store: Store<EntityStore>,
     ) {
-        commands.append("Pages/Groups/GroupDetailPage.ui")
-        commands.set("#BackButton.Text", groupsTranslation("ui.common.back"))
-        bindAction(events, "#BackButton", BACK)
-
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+        appendMain(commands, "Pages/Groups/GroupDetailPage.ui")
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#Body.Visible", false)
             commands.set("#ManageButtons.Visible", false)
@@ -49,7 +49,7 @@ class GroupDetailPage(
         val canInvite = group.hasPermission(me, Permission.INVITE_MEMBERS)
         val canDelete = group.hasPermission(me, Permission.DELETE_GROUP)
         val canManageRoles = group.hasPermission(me, Permission.MANAGE_ROLES)
-        commands.set("#PageTitle.Text", group.name)
+        commands.set("#MainTitle.Text", group.name)
         commands.set("#MembersHeader.Text", groupsTranslation("ui.detail.members"))
         commands.set("#InvitesHeader.Text", groupsTranslation("ui.detail.invites"))
 
@@ -61,15 +61,15 @@ class GroupDetailPage(
         commands.set("#RolesButton.Visible", canManageRoles)
         if (canManageRoles) {
             commands.set("#RolesButton.Text", groupsTranslation("ui.detail.roles"))
-            bindAction(events, "#RolesButton", ROLES)
+            events.bindAction("#RolesButton", ROLES)
         }
         if (canInvite) {
             commands.set("#InviteButton.Text", groupsTranslation("ui.detail.invite"))
-            bindAction(events, "#InviteButton", INVITE)
+            events.bindAction("#InviteButton", INVITE)
         }
         if (canDelete) {
             commands.set("#DeleteButton.Text", groupsTranslation("ui.detail.delete"))
-            bindAction(events, "#DeleteButton", DELETE)
+            events.bindAction("#DeleteButton", DELETE)
         }
     }
 
@@ -102,11 +102,11 @@ class GroupDetailPage(
             if (assignable) {
                 commands.set("$row #RoleDropdown.Entries", roleEntries)
                 role?.let { commands.set("$row #RoleDropdown.Value", it.uuid.toString()) }
-                bindValueChanged(events, "$row #RoleDropdown", SET_ROLE, member.toString(), "$row #RoleDropdown.Value")
+                events.bindValueChanged("$row #RoleDropdown", SET_ROLE, member.toString(), "$row #RoleDropdown.Value")
             }
             if (removable) {
                 commands.set("$row #RemoveButton.Text", groupsTranslation("ui.detail.remove"))
-                bindAction(events, "$row #RemoveButton", REMOVE, member.toString())
+                events.bindAction("$row #RemoveButton", REMOVE, member.toString())
             }
         }
     }
@@ -126,21 +126,20 @@ class GroupDetailPage(
             commands.append("#InviteList", "Pages/Groups/PendingInviteRow.ui")
             commands.set("$row #Name.Text", invite.username)
             commands.set("$row #RevokeButton.Text", groupsTranslation("ui.detail.revoke"))
-            bindAction(events, "$row #RevokeButton", REVOKE, invitee.toString())
+            events.bindAction("$row #RevokeButton", REVOKE, invitee.toString())
         }
     }
 
-    override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: GroupsPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+    override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
-            navigate(ref, store, GroupListPage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
+            navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
         }
 
         when (data.action) {
-            BACK -> navigate(ref, store, GroupListPage(playerRef))
-            INVITE -> navigate(ref, store, GroupInvitePage(playerRef, groupUuid))
-            ROLES -> navigate(ref, store, GroupRolesPage(playerRef, groupUuid))
+            INVITE -> navigate(ref, store, GroupInvitePage(playerRef, selectedGroup))
+            ROLES -> navigate(ref, store, GroupRolesPage(playerRef, selectedGroup))
             DELETE -> confirmDelete(ref, store, group)
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
@@ -155,7 +154,7 @@ class GroupDetailPage(
             return
         }
 
-        val result = groupsApi.setMemberRole(playerRef, groupUuid, target, roleUuid)
+        val result = groupsApi.setMemberRole(playerRef, selectedGroup, target, roleUuid)
         // Refresh either way so a rejected change snaps the dropdown back
         refresh(result.toMessage {
             groupsTranslation("ui.detail.rolechanged")
@@ -166,7 +165,7 @@ class GroupDetailPage(
 
     private fun revokeInvite(group: GroupComponent, target: UUID) {
         val name = group.invites[target]?.username.orEmpty()
-        val result = groupsApi.revokeInvite(playerRef, groupUuid, target)
+        val result = groupsApi.revokeInvite(playerRef, selectedGroup, target)
         refresh(result.toMessage { groupsTranslation("ui.detail.revoked").param("player", name) })
     }
 
@@ -176,16 +175,17 @@ class GroupDetailPage(
             title = groupsTranslation("ui.detail.deleteconfirm.title"),
             message = groupsTranslation("ui.detail.deleteconfirm.message").param("name", group.name),
             onConfirm = { r, s ->
-                when (val result = groupsApi.deleteGroup(playerRef, groupUuid)) {
+                when (val result = groupsApi.deleteGroup(playerRef, selectedGroup)) {
                     GroupActionResult.Success -> {
                         val deleted = groupsTranslation("ui.detail.deleted").param("name", group.name)
-                        navigate(r, s, GroupListPage(playerRef, deleted))
+                        navigate(r, s, GroupsHomePage(playerRef, deleted))
                     }
                     is GroupActionResult.Error ->
-                        navigate(r, s, GroupDetailPage(playerRef, groupUuid, result.toMessage()))
+                        navigate(r, s, GroupDetailPage(playerRef, selectedGroup, result.toMessage()))
                 }
             },
-            onCancel = { r, s -> navigate(r, s, GroupDetailPage(playerRef, groupUuid)) },
+            selectedGroup = selectedGroup,
+            onCancel = { r, s -> navigate(r, s, GroupDetailPage(playerRef, selectedGroup)) },
         ))
     }
 
@@ -198,16 +198,16 @@ class GroupDetailPage(
                 .param("player", name)
                 .param("name", group.name),
             onConfirm = { r, s ->
-                val result = groupsApi.removeMember(playerRef, groupUuid, target)
+                val result = groupsApi.removeMember(playerRef, selectedGroup, target)
                 val status = result.toMessage { groupsTranslation("ui.detail.removed").param("player", name) }
-                navigate(r, s, GroupDetailPage(playerRef, groupUuid, status))
+                navigate(r, s, GroupDetailPage(playerRef, selectedGroup, status))
             },
-            onCancel = { r, s -> navigate(r, s, GroupDetailPage(playerRef, groupUuid)) },
+            selectedGroup = selectedGroup,
+            onCancel = { r, s -> navigate(r, s, GroupDetailPage(playerRef, selectedGroup)) },
         ))
     }
 
     private companion object {
-        const val BACK = "Back"
         const val INVITE = "Invite"
         const val DELETE = "Delete"
         const val REMOVE = "Remove"

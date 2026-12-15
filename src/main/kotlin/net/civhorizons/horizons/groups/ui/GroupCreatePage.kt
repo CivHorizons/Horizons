@@ -7,29 +7,31 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.menu.ui.MenuPageEvent
+import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.toMessage
 
 class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroupsPage(playerRef, status) {
 
-    override fun buildPage(
+    override fun buildMain(
         ref: Ref<EntityStore>,
         commands: UICommandBuilder,
         events: UIEventBuilder,
         store: Store<EntityStore>,
     ) {
-        commands.append("Pages/Groups/GroupCreatePage.ui")
-        commands.set("#PageTitle.Text", groupsTranslation("ui.create.title"))
+        appendMain(commands, "Pages/Groups/GroupCreatePage.ui")
+        commands.set("#MainTitle.Text", groupsTranslation("ui.create.title"))
         commands.set("#NameInput.PlaceholderText", groupsTranslation("ui.create.name"))
         commands.set("#CreateButton.Text", groupsTranslation("ui.create.submit"))
         commands.set("#CancelButton.Text", groupsTranslation("ui.common.cancel"))
 
-        bindAction(events, "#CreateButton", CREATE, capture = "#NameInput.Value")
-        bindAction(events, "#CancelButton", CANCEL)
+        events.bindAction("#CreateButton", CREATE, capture = "#NameInput.Value")
+        events.bindAction("#CancelButton", CANCEL)
     }
 
-    override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: GroupsPageEvent) {
+    override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
         when (data.action) {
             CREATE -> {
                 val group = groupsApi.createNewGroup(playerRef, data.value.orEmpty())
@@ -40,7 +42,7 @@ class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroup
                 val created = groupsTranslation("ui.create.success").param("name", group.name)
                 navigate(ref, store, GroupDetailPage(playerRef, group.uuid, created))
             }
-            CANCEL -> navigate(ref, store, GroupListPage(playerRef))
+            CANCEL -> navigate(ref, store, GroupsHomePage(playerRef))
         }
     }
 

@@ -1,0 +1,48 @@
+$C = "../../Common.ui";
+
+// Full-screen menu: the screen is darkened and a row of tabs sits on top of one panel, like the game's own menu
+$C.@PageOverlay {
+  Background: #000000(0.7);
+  LayoutMode: Middle;
+
+  // Tabs plus panel. Change the size here; every tab's pages share it.
+  Group #MenuWindow {
+    Anchor: (Width: 980, Height: 760);
+    LayoutMode: Top;
+
+    // Each module's tab button is appended here; see Pages/Groups/GroupsTab.ui
+    Group #MenuTabs {
+      LayoutMode: Left;
+      Anchor: (Height: 62, Left: 40, Bottom: -14);
+    }
+
+    $C.@DecoratedContainer {
+      FlexWeight: 1;
+
+      #Title {
+        Group {
+          LayoutMode: Center;
+          Anchor: (Full: 0);
+
+          $C.@Title #PageTitle {}
+        }
+      }
+
+      #Content {
+        LayoutMode: Top;
+
+        Label #Status {
+          Anchor: (Bottom: 8);
+          Style: (TextColor: #ffcc66, Wrap: true);
+        }
+
+        Group #MenuBody {
+          FlexWeight: 1;
+          LayoutMode: Top;
+        }
+      }
+    }
+  }
+}
+
+$C.@BackButton {}

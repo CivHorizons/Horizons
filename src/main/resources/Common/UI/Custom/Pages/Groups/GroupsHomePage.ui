@@ -1,0 +1,11 @@
+$C = "../../Common.ui";
+
+// Shown when no group is open
+Group {
+  FlexWeight: 1;
+  LayoutMode: Middle;
+
+  Label #Hint {
+    Style: (TextColor: #ffffff(0.5), FontSize: 18, HorizontalAlignment: Center, Wrap: true);
+  }
+}

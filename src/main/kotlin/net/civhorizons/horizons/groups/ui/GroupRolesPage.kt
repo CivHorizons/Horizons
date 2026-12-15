@@ -7,6 +7,8 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.menu.ui.MenuPageEvent
+import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.resource.GroupComponent
@@ -22,22 +24,22 @@ import java.util.UUID
  */
 class GroupRolesPage(
     playerRef: PlayerRef,
-    val groupUuid: UUID,
+    override val selectedGroup: UUID,
     status: Message? = null,
 ) : BaseGroupsPage(playerRef, status) {
 
-    override fun buildPage(
+    override fun buildMain(
         ref: Ref<EntityStore>,
         commands: UICommandBuilder,
         events: UIEventBuilder,
         store: Store<EntityStore>,
     ) {
-        commands.append("Pages/Groups/GroupRolesPage.ui")
-        commands.set("#PageTitle.Text", groupsTranslation("ui.roles.title"))
+        appendMain(commands, "Pages/Groups/GroupRolesPage.ui")
+        commands.set("#MainTitle.Text", groupsTranslation("ui.roles.title"))
         commands.set("#BackButton.Text", groupsTranslation("ui.common.back"))
-        bindAction(events, "#BackButton", BACK)
+        events.bindAction("#BackButton", BACK)
 
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#RoleList.Visible", false)
             commands.set("#CreateSection.Visible", false)
@@ -50,7 +52,7 @@ class GroupRolesPage(
         if (canManage) {
             commands.set("#NameInput.PlaceholderText", groupsTranslation("ui.roles.name"))
             commands.set("#CreateButton.Text", groupsTranslation("ui.roles.create"))
-            bindAction(events, "#CreateButton", CREATE, capture = "#NameInput.Value")
+            events.bindAction("#CreateButton", CREATE, capture = "#NameInput.Value")
         }
 
         buildRoles(group, commands, events)
@@ -68,7 +70,7 @@ class GroupRolesPage(
                 commands.set("$row #$name.Visible", visible)
                 if (!visible) return
                 commands.set("$row #$name.Text", groupsTranslation(textKey))
-                bindAction(events, "$row #$name", action, id)
+                events.bindAction("$row #$name", action, id)
             }
 
             commands.append("#RoleList", "Pages/Groups/RoleRow.ui")
@@ -82,30 +84,30 @@ class GroupRolesPage(
         }
     }
 
-    override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: GroupsPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+    override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
-            navigate(ref, store, GroupListPage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
+            navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
         }
 
         when (data.action) {
-            BACK -> navigate(ref, store, GroupDetailPage(playerRef, groupUuid))
+            BACK -> navigate(ref, store, GroupDetailPage(playerRef, selectedGroup))
             CREATE -> createRole(data.value.orEmpty())
             MOVE_UP -> data.targetUuid()?.let { moveRole(it, up = true) }
             MOVE_DOWN -> data.targetUuid()?.let { moveRole(it, up = false) }
-            EDIT -> data.targetUuid()?.let { navigate(ref, store, GroupRoleEditPage(playerRef, groupUuid, it)) }
+            EDIT -> data.targetUuid()?.let { navigate(ref, store, GroupRoleEditPage(playerRef, selectedGroup, it)) }
             DELETE -> data.targetUuid()?.let { confirmDelete(ref, store, group, it) }
         }
     }
 
     private fun createRole(name: String) {
-        val result = groupsApi.createRole(playerRef, groupUuid, name)
+        val result = groupsApi.createRole(playerRef, selectedGroup, name)
         refresh(result.toMessage { groupsTranslation("ui.roles.created").param("role", name.trim()) })
     }
 
     private fun moveRole(role: UUID, up: Boolean) {
-        val result = groupsApi.moveRole(playerRef, groupUuid, role, up)
+        val result = groupsApi.moveRole(playerRef, selectedGroup, role, up)
         // The new order speaks for itself, so only errors get a status line
         refresh((result as? GroupActionResult.Error)?.toMessage())
     }
@@ -126,11 +128,12 @@ class GroupRolesPage(
                 .param("count", group.membersWithRole(role))
                 .param("member", fallback),
             onConfirm = { r, s ->
-                val result = groupsApi.deleteRole(playerRef, groupUuid, role)
+                val result = groupsApi.deleteRole(playerRef, selectedGroup, role)
                 val status = result.toMessage { groupsTranslation("ui.roles.deleted").param("role", target.name) }
-                navigate(r, s, GroupRolesPage(playerRef, groupUuid, status))
+                navigate(r, s, GroupRolesPage(playerRef, selectedGroup, status))
             },
-            onCancel = { r, s -> navigate(r, s, GroupRolesPage(playerRef, groupUuid)) },
+            selectedGroup = selectedGroup,
+            onCancel = { r, s -> navigate(r, s, GroupRolesPage(playerRef, selectedGroup)) },
         ))
     }
 

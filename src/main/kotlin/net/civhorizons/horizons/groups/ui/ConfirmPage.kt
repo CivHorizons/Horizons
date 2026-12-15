@@ -7,6 +7,9 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.menu.ui.MenuPageEvent
+import net.civhorizons.horizons.menu.ui.bindAction
+import java.util.UUID
 import net.civhorizons.horizons.groups.groupsTranslation
 
 typealias PageAction = (Ref<EntityStore>, Store<EntityStore>) -> Unit
@@ -20,25 +23,26 @@ class ConfirmPage(
     private val message: Message,
     private val onConfirm: PageAction,
     private val onCancel: PageAction,
+    override val selectedGroup: UUID? = null,
 ) : BaseGroupsPage(playerRef) {
 
-    override fun buildPage(
+    override fun buildMain(
         ref: Ref<EntityStore>,
         commands: UICommandBuilder,
         events: UIEventBuilder,
         store: Store<EntityStore>,
     ) {
-        commands.append("Pages/Groups/ConfirmPage.ui")
-        commands.set("#PageTitle.Text", title)
+        appendMain(commands, "Pages/Groups/ConfirmPage.ui")
+        commands.set("#MainTitle.Text", title)
         commands.set("#Message.Text", message)
         commands.set("#ConfirmButton.Text", groupsTranslation("ui.confirm.confirm"))
         commands.set("#CancelButton.Text", groupsTranslation("ui.common.cancel"))
 
-        bindAction(events, "#ConfirmButton", CONFIRM)
-        bindAction(events, "#CancelButton", CANCEL)
+        events.bindAction("#ConfirmButton", CONFIRM)
+        events.bindAction("#CancelButton", CANCEL)
     }
 
-    override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: GroupsPageEvent) {
+    override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
         when (data.action) {
             CONFIRM -> onConfirm(ref, store)
             CANCEL -> onCancel(ref, store)

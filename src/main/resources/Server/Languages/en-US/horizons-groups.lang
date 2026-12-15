@@ -10,7 +10,6 @@ error.invalidrolename=Role names must be between 1 and 32 characters.
 error.rolenametaken=This group already has a role with that name.
 error.invalidname=Group names must be between 1 and 32 characters.
 error.playeroffline=That player is no longer online.
-error.unexpected=Something went wrong. Please try again.
 
 invite.received=You have been invited to join "{name}". Open /groups to respond.
 invite.pending=You have {count} pending group invite(s). Open /groups to respond.
@@ -23,6 +22,7 @@ ui.list.title=Groups
 ui.list.groups=My Groups
 ui.list.invites=Pending Invites
 ui.list.empty=You are not in any groups yet. Create one to get started.
+ui.list.none=No groups yet.
 ui.list.create=Create Group
 ui.list.row={role} · {count} members
 ui.list.inviterow=Invited by {inviter}
@@ -30,6 +30,8 @@ ui.list.accept=Accept
 ui.list.decline=Decline
 ui.list.accepted=You joined "{name}".
 ui.list.declined=Declined the invite to "{name}".
+
+ui.home.select=Select a group to see its members and manage it.
 
 ui.create.title=Create Group
 ui.create.name=Group name

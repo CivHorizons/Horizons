@@ -8,6 +8,9 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.menu.ui.MenuPageEvent
+import net.civhorizons.horizons.menu.ui.bindAction
+import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.resource.GroupComponent
@@ -19,28 +22,28 @@ import java.util.UUID
  */
 class GroupInvitePage(
     playerRef: PlayerRef,
-    val groupUuid: UUID,
+    override val selectedGroup: UUID,
     status: Message? = null,
 ) : BaseGroupsPage(playerRef, status) {
 
     private var search = ""
 
-    override fun buildPage(
+    override fun buildMain(
         ref: Ref<EntityStore>,
         commands: UICommandBuilder,
         events: UIEventBuilder,
         store: Store<EntityStore>,
     ) {
-        commands.append("Pages/Groups/GroupInvitePage.ui")
-        commands.set("#PageTitle.Text", groupsTranslation("ui.invite.title"))
+        appendMain(commands, "Pages/Groups/GroupInvitePage.ui")
+        commands.set("#MainTitle.Text", groupsTranslation("ui.invite.title"))
         commands.set("#SearchInput.PlaceholderText", groupsTranslation("ui.invite.search"))
         commands.set("#SearchInput.Value", search)
         commands.set("#EmptyLabel.Text", groupsTranslation("ui.invite.empty"))
         commands.set("#BackButton.Text", groupsTranslation("ui.common.back"))
-        bindAction(events, "#BackButton", BACK)
-        bindValueChanged(events, "#SearchInput", SEARCH, capture = "#SearchInput.Value")
+        events.bindAction("#BackButton", BACK)
+        events.bindValueChanged("#SearchInput", SEARCH, capture = "#SearchInput.Value")
 
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#EmptyLabel.Visible", false)
             status = GroupActionResult.Error.NOT_FOUND.toMessage()
@@ -63,19 +66,19 @@ class GroupInvitePage(
             commands.append("#PlayerList", "Pages/Groups/EntryButton.ui")
             commands.set("$row #Name.Text", player.username)
             commands.set("$row #Detail.Text", "")
-            bindAction(events, row, INVITE, player.uuid.toString())
+            events.bindAction(row, INVITE, player.uuid.toString())
         }
     }
 
-    override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: GroupsPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, groupUuid)
+    override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
+        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
-            navigate(ref, store, GroupListPage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
+            navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
         }
 
         when (data.action) {
-            BACK -> navigate(ref, store, GroupDetailPage(playerRef, groupUuid))
+            BACK -> navigate(ref, store, GroupDetailPage(playerRef, selectedGroup))
             SEARCH -> {
                 // Patch only the list so the search field keeps focus
                 search = data.value.orEmpty()
@@ -95,10 +98,10 @@ class GroupInvitePage(
             return
         }
 
-        when (val result = groupsApi.invitePlayer(playerRef, groupUuid, target)) {
+        when (val result = groupsApi.invitePlayer(playerRef, selectedGroup, target)) {
             GroupActionResult.Success -> {
                 val sent = groupsTranslation("ui.invite.sent").param("player", target.username)
-                navigate(ref, store, GroupDetailPage(playerRef, groupUuid, sent))
+                navigate(ref, store, GroupDetailPage(playerRef, selectedGroup, sent))
             }
             is GroupActionResult.Error -> refresh(result.toMessage())
         }

@@ -1,0 +1,87 @@
+package net.civhorizons.horizons.groups.ui
+
+import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
+import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.groups.groupsTranslation
+import net.civhorizons.horizons.menu.ui.bindAction
+import java.util.UUID
+
+/**
+ * The left pane of every Groups page: the player's groups, their pending invites, and Create.
+ * [BaseGroupsPage] handles its actions.
+ */
+internal object GroupsSidebar {
+
+    // Prefixed so they can't collide with a page's own actions
+    const val OPEN = "Sidebar.Open"
+    const val CREATE = "Sidebar.Create"
+    const val ACCEPT = "Sidebar.Accept"
+    const val DECLINE = "Sidebar.Decline"
+
+    fun build(
+        playerRef: PlayerRef,
+        groupsApi: GroupsAPI,
+        selected: UUID?,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
+        commands.set("#SidebarHeader.Text", groupsTranslation("ui.list.groups"))
+        commands.set("#SidebarInvitesHeader.Text", groupsTranslation("ui.list.invites"))
+        commands.set("#SidebarEmptyLabel.Text", groupsTranslation("ui.list.none"))
+        commands.set("#SidebarCreateButton.Text", groupsTranslation("ui.list.create"))
+        events.bindAction("#SidebarCreateButton", CREATE)
+
+        buildGroups(playerRef, groupsApi, selected, commands, events)
+        buildInvites(playerRef, groupsApi, commands, events)
+    }
+
+    private fun buildGroups(
+        playerRef: PlayerRef,
+        groupsApi: GroupsAPI,
+        selected: UUID?,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
+        val groups = groupsApi.getGroups(playerRef).values.sortedBy { it.name.lowercase() }
+        commands.set("#SidebarEmptyLabel.Visible", groups.isEmpty())
+
+        groups.forEachIndexed { i, group ->
+            val row = "#SidebarGroupList[$i]"
+            commands.append("#SidebarGroupList", "Pages/Groups/EntryButton.ui")
+            commands.set("$row #Name.Text", group.name)
+            commands.set(
+                "$row #Detail.Text",
+                groupsTranslation("ui.list.row")
+                    .param("role", group.roleOf(playerRef.uuid)?.name.orEmpty())
+                    .param("count", group.membership.size)
+            )
+            commands.set("$row #Marker.Visible", group.uuid == selected)
+            events.bindAction(row, OPEN, group.uuid.toString())
+        }
+    }
+
+    private fun buildInvites(
+        playerRef: PlayerRef,
+        groupsApi: GroupsAPI,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
+        val invited = groupsApi.getInvitesFor(playerRef).values.sortedBy { it.name.lowercase() }
+        commands.set("#SidebarInvitesSection.Visible", invited.isNotEmpty())
+
+        invited.forEachIndexed { i, group ->
+            val row = "#SidebarInviteList[$i]"
+            val invite = group.invites.getValue(playerRef.uuid)
+            commands.append("#SidebarInviteList", "Pages/Groups/IncomingInviteRow.ui")
+            commands.set("$row #Name.Text", group.name)
+            val inviter = group.memberName(invite.inviter)
+            commands.set("$row #Detail.Text", groupsTranslation("ui.list.inviterow").param("inviter", inviter))
+            commands.set("$row #AcceptButton.Text", groupsTranslation("ui.list.accept"))
+            commands.set("$row #DeclineButton.Text", groupsTranslation("ui.list.decline"))
+            events.bindAction("$row #AcceptButton", ACCEPT, group.uuid.toString())
+            events.bindAction("$row #DeclineButton", DECLINE, group.uuid.toString())
+        }
+    }
+}

@@ -1,51 +1,40 @@
 $C = "../../Common.ui";
 
-$C.@PageOverlay {}
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
 
-$C.@Container {
-  Anchor: (Width: 650, Height: 700);
+  Label #MainTitle {
+    Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
+    Anchor: (Bottom: 12);
+  }
 
-  #Title {
-    Group {
-      $C.@Title #PageTitle {}
+  Group #RoleList {
+    FlexWeight: 1;
+    LayoutMode: TopScrolling;
+    ScrollbarStyle: $C.@DefaultScrollbarStyle;
+  }
+
+  Group #CreateSection {
+    LayoutMode: Left;
+    Anchor: (Top: 8);
+
+    $C.@TextField #NameInput {
+      @Anchor = (Right: 6);
+      FlexWeight: 1;
+    }
+
+    $C.@TextButton #CreateButton {
+      @Text = "";
     }
   }
 
-  #Content {
-    LayoutMode: Top;
+  Group {
+    LayoutMode: Left;
+    Anchor: (Top: 8);
 
-    Label #Status {
-      Anchor: (Bottom: 8);
-      Style: (TextColor: #ffcc66, Wrap: true);
-    }
-
-    Group #RoleList {
-      FlexWeight: 1;
-      LayoutMode: TopScrolling;
-      ScrollbarStyle: $C.@DefaultScrollbarStyle;
-    }
-
-    Group #CreateSection {
-      LayoutMode: Left;
-      Anchor: (Top: 8);
-
-      $C.@TextField #NameInput {
-        @Anchor = (Right: 6);
-        FlexWeight: 1;
-      }
-
-      $C.@TextButton #CreateButton {
-        @Text = "";
-      }
-    }
-
-    Group {
-      LayoutMode: Left;
-      Anchor: (Top: 8);
-
-      $C.@SecondaryTextButton #BackButton {
-        @Text = "";
-      }
+    $C.@SecondaryTextButton #BackButton {
+      @Text = "";
     }
   }
 }

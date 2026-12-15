@@ -8,6 +8,8 @@ import net.civhorizons.horizons.groups.command.GroupsCommand
 import net.civhorizons.horizons.groups.resource.GroupComponent
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
+import net.civhorizons.horizons.groups.ui.GroupsHomePage
+import net.civhorizons.horizons.menu.MenuTab
 import kotlin.io.path.createDirectories
 
 class GroupsModule(val horizons: Horizons, private val configHandle: Config<GroupsConfig>) {
@@ -40,10 +42,15 @@ class GroupsModule(val horizons: Horizons, private val configHandle: Config<Grou
             pendingInviteListener.onPlayerReady(it)
         }
 
-        horizons.commandRegistry.registerCommand(GroupsCommand(api))
+        horizons.menuModule.register(
+            MenuTab(MENU_TAB, groupsTranslation("ui.list.title"), "Pages/Groups/GroupsTab.ui", ::GroupsHomePage)
+        )
+        horizons.commandRegistry.registerCommand(GroupsCommand(horizons.menuModule))
     }
 
     companion object {
         val LOGGER = Horizons.LOGGER.getSubLogger("GroupsModule")
+
+        const val MENU_TAB = "groups"
     }
 }

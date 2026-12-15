@@ -1,0 +1,41 @@
+$C = "../../Common.ui";
+
+// The Sandbox tab button in the menu. A copy of Groups/GroupsTab.ui with its own icon. Built from the game's own tab art so it matches the inventory tabs.
+// The menu sets TooltipText and toggles #Selected.
+Button {
+  Anchor: (Width: 82, Height: 62, Right: 5);
+  TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+  Style: (
+    Default: (Background: "../../Common/Tab.png"),
+    Hovered: (Background: "../../Common/Tab.png"),
+    Pressed: (Background: "../../Common/Tab.png"),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Group {
+    Anchor: (Full: 0);
+    LayoutMode: Middle;
+
+    Group #Icon {
+      Anchor: (Width: 44, Height: 44);
+      Background: "SandboxTabIcon.png";
+    }
+  }
+
+  Group #Overlay {
+    Anchor: (Full: 0);
+    Background: "../../Common/TabOverlay.png";
+  }
+
+  // Shown on the open tab: the game's gold underline plus our gold frame
+  Group #Selected {
+    Anchor: (Full: 0);
+    Background: "../../Common/TabSelectedOverlay.png";
+    Visible: false;
+
+    Group {
+      Anchor: (Full: 0);
+      Background: "../Menu/TabSelectedBorder.png";
+    }
+  }
+}
