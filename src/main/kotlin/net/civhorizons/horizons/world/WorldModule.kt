@@ -17,11 +17,14 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
 
         configHandle.save()
 
-        horizons.entityStoreRegistry.registerSystem(WorldBorderSystem { config })
+        val borderSystem = WorldBorderSystem { config }
+        horizons.entityStoreRegistry.registerSystem(borderSystem)
 
         val borderVisualSystem = WorldBorderVisualSystem { config }
         horizons.entityStoreRegistry.registerSystem(borderVisualSystem)
+
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
+            borderSystem.forget(it.playerRef.uuid)
             borderVisualSystem.forget(it.playerRef.uuid)
         }
 

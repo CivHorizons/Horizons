@@ -1,0 +1,22 @@
+{
+  "AudioCategory": "AudioCat_SFX",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_01.ogg",
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_02.ogg",
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_03.ogg",
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_04.ogg",
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_05.ogg",
+        "Sounds/Abilities/Wind_Strike/Ability_Wind_Strike_Slash_06.ogg"
+      ],
+      "RoundRobinHistorySize": 2,
+      "RandomSettings": {
+        "MinPitch": -2,
+        "MaxPitch": 1
+      }
+    }
+  ],
+  "Volume": 0,
+  "MaxInstance": 2
+}

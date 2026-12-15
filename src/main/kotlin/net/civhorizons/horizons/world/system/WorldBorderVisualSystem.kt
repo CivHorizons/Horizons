@@ -2,20 +2,24 @@ package net.civhorizons.horizons.world.system
 
 import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
+import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.tick.DelayedEntitySystem
 import com.hypixel.hytale.protocol.Direction
 import com.hypixel.hytale.protocol.Position
+import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.protocol.ToClientPacket
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems
 import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent
 import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.world.WorldConfig
 import net.civhorizons.horizons.world.WorldModule
+import net.civhorizons.horizons.world.WorldSound
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
@@ -24,12 +28,13 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.random.Random
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Shows players near the world border a swirling wall of wind.
+ * Shows players near the world border a swirling wall of wind, and plays a howling wind sound.
  *
  * The wall is split into segments, each is one particle system.
  * A segment is rendered for a player when they come in range and fades out when they leave.
@@ -42,6 +47,7 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
      */
     private class BorderView(val world: String, val radius: Double, val segmentCount: Int, var baseY: Double) {
         val segments = HashMap<Int, Position>()
+        var nextHowlAt = 0L
     }
 
     private val query: Query<EntityStore> = Query.and(
@@ -51,6 +57,8 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
     )
 
     private val views = ConcurrentHashMap<UUID, BorderView>()
+
+    private val howlSound = WorldSound(HOWL_SOUND_ID)
 
     override fun getQuery(): Query<EntityStore> = query
 
@@ -77,6 +85,7 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
         if (visible) {
             val view = viewFor(playerRef, store.externalData.world.name, radius, position.y, packets)
             updateSegments(view, position.x, position.z, viewDistance, packets)
+            howl(view, chunk.getReferenceTo(index), store, position.x, position.y, position.z)
         } else {
             views.remove(playerRef.uuid)?.let {
                 clearAll(it, packets)
@@ -168,6 +177,36 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
         }
     }
 
+    /**
+     * Plays a wind gust at the stretch of border nearest the player.
+     */
+    @Suppress("LongParameterList")
+    private fun howl(
+        view: BorderView,
+        ref: Ref<EntityStore>,
+        store: Store<EntityStore>,
+        x: Double,
+        y: Double,
+        z: Double,
+    ) {
+        val now = System.currentTimeMillis()
+        if (now < view.nextHowlAt) return
+        view.nextHowlAt = now + Random.nextLong(HOWL_INTERVAL_MIN_MS, HOWL_INTERVAL_MAX_MS)
+        val sound = howlSound.index() ?: return
+
+        // Nearest point on the border, randomized a bit so gusts come from different places
+        val angle = atan2(z, x) + Random.nextDouble(-HOWL_SPREAD, HOWL_SPREAD) / view.radius
+        SoundUtil.playSoundEvent3dToPlayer(
+            ref,
+            sound,
+            SoundCategory.Ambient,
+            view.radius * cos(angle),
+            y,
+            view.radius * sin(angle),
+            store,
+        )
+    }
+
     private fun clearAll(view: BorderView, packets: MutableList<ToClientPacket>) {
         view.segments.values.mapTo(packets, ::cancel)
         view.segments.clear()
@@ -191,6 +230,15 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
 
         // Only spawns and cancels are sent, so this can be quick without flooding the client.
         private const val REFRESH_SECONDS = 0.5f
+
+        private const val HOWL_SOUND_ID = "SFX_Horizons_World_Border_Howl"
+
+        // The howl clip is ~9s, so these overlap two at a time into a continuous sound
+        private const val HOWL_INTERVAL_MIN_MS = 4000L
+        private const val HOWL_INTERVAL_MAX_MS = 6000L
+
+        // How far along the wall, in blocks, a gust can come from either side of the player
+        private const val HOWL_SPREAD = 16.0
 
         // No cap from the server; the asset's LifeSpan of 0 keeps it running until canceled.
         private const val UNTIL_CANCELLED = 0f
