@@ -58,8 +58,13 @@ class GroupsAPI(val storage: GroupDataStore) {
     /**
      * Only get active Groups a player is on
      */
-    fun getGroups(player: PlayerRef): Map<UUID, GroupComponent> {
-        return getGroups().filterValues { !it.deleted && it.isMember(player.uuid) }
+    fun getGroups(player: PlayerRef): Map<UUID, GroupComponent> = getGroups(player.uuid)
+
+    /**
+     * Only get active Groups a player is on
+     */
+    fun getGroups(player: UUID): Map<UUID, GroupComponent> {
+        return getGroups().filterValues { !it.deleted && it.isMember(player) }
     }
 
     /**

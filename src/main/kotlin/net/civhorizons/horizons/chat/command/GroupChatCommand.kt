@@ -3,7 +3,6 @@ package net.civhorizons.horizons.chat.command
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.command.system.CommandContext
-import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -12,17 +11,22 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.chat.GroupChat
 import net.civhorizons.horizons.chat.GroupChat.Target
 import net.civhorizons.horizons.chat.chatTranslation
+import net.civhorizons.horizons.groups.command.GroupArgType
 
 /**
- * `/gc <group> <message>` sends one message to a group, `/gc <group>` sends all chat to that group,
- * and `/gc` goes back to local chat.
+ * `/c <group> <message>` sends one message to a group, `/c <group>` sends all chat to that group,
+ * and `/c` goes back to local chat.
  */
 class GroupChatCommand(val groupChat: GroupChat) : AbstractPlayerCommand("groupchat", "Chat to one of your groups") {
 
-    private val textArg = withRequiredArg("text", "The group, then an optional message", ArgTypes.GREEDY_STRING)
+    private val textArg = withRequiredArg(
+        "text",
+        "The group, then an optional message",
+        GroupArgType("horizons-chat.command.group.usage", greedy = true) { groupChat.groupsApi.getGroups(it).values },
+    )
 
     init {
-        addAliases("gc")
+        addAliases("c")
         // Commands default to an op-only permission node; let every player use this one
         setPermissionGroups(HytalePermissionsProvider.GROUP_ADVENTURER)
         addUsageVariant(LocalChatCommand(groupChat))
@@ -48,7 +52,7 @@ class GroupChatCommand(val groupChat: GroupChat) : AbstractPlayerCommand("groupc
     }
 
     /**
-     * `/gc` with nothing after it
+     * `/c` with nothing after it
      */
     private class LocalChatCommand(val groupChat: GroupChat) : AbstractPlayerCommand("Return to local chat") {
 

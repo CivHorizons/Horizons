@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProv
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.groups.command.GroupArgType
 import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
@@ -291,23 +292,8 @@ private const val ARG_MATERIAL_DESCRIPTION = "horizons-reinforcement.command.mat
 /**
  * A group name, suggesting the groups the player can reinforce to.
  */
-private fun groupArgType(service: ReinforcementService) = object : SingleArgumentType<String>(
-    "horizons-reinforcement.command.group.name",
-    "horizons-reinforcement.command.group.usage",
-) {
-    override fun parse(input: String, parseResult: ParseResult): String = input
-
-    override fun suggest(
-        sender: CommandSender,
-        textAlreadyEntered: String,
-        numParametersTyped: Int,
-        result: SuggestionResult,
-    ) {
-        service.reinforceableGroups(sender.uuid)
-            .filter { it.name.startsWith(textAlreadyEntered, ignoreCase = true) }
-            .forEach { result.suggest(it.name) }
-    }
-}
+private fun groupArgType(service: ReinforcementService) =
+    GroupArgType("horizons-reinforcement.command.group.usage", groups = service::reinforceableGroups)
 
 /**
  * A reinforcement material's item id, suggesting the configured materials.

@@ -96,3 +96,5 @@ ui.invite.empty=No online players can be invited.
 ui.invite.sent=Invited {player}.
 
 ui.confirm.confirm=Confirm
+
+command.group.name=Group
