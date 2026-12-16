@@ -3,7 +3,7 @@
     "Name": "horizons-items.Horizons_Bench_Reinforcement.name",
     "Description": "horizons-items.Horizons_Bench_Reinforcement.description"
   },
-  "Icon": "Icons/ItemsGenerated/Bench_Armour.png",
+  "Icon": "Icons/ItemsGenerated/Horizons_Bench_Reinforcement.png",
   "Categories": [
     "Furniture.Benches"
   ],
@@ -37,15 +37,15 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/Benches/Armor.blockymodel",
+    "CustomModel": "Blocks/Horizons/Bench_Reinforcement.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/Benches/Armor_Texture.png",
+        "Texture": "Blocks/Horizons/Bench_Reinforcement_Texture.png",
         "Weight": 1
       }
     ],
     "VariantRotation": "NESW",
-    "HitboxType": "Bench_Armor",
+    "HitboxType": "Horizons_Bench_Reinforcement",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -73,11 +73,11 @@
     "State": {
       "Definitions": {
         "CraftCompleted": {
-          "CustomModelAnimation": "Blocks/Benches/Armor_Crafting.blockyanim",
+          "CustomModelAnimation": "Blocks/Horizons/Bench_Reinforcement_Crafting.blockyanim",
           "Looping": true
         },
         "CraftCompletedInstant": {
-          "CustomModelAnimation": "Blocks/Benches/Armor_Crafting.blockyanim"
+          "CustomModelAnimation": "Blocks/Horizons/Bench_Reinforcement_Crafting.blockyanim"
         }
       }
     },

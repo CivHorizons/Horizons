@@ -29,17 +29,17 @@
       }
     ]
   },
-  "Model": "Resources/Materials/Stud_Iron.blockymodel",
-  "Texture": "Resources/Materials/Stud_Iron_Texture.png",
-  "Icon": "Icons/ItemsGenerated/Ingredient_Stud_Iron.png",
+  "Model": "Resources/Horizons/Reinforcement/Reinforcement_Reinforced.blockymodel",
+  "Texture": "Resources/Horizons/Reinforcement/Reinforcement_Reinforced_Texture.png",
+  "Icon": "Icons/ItemsGenerated/Horizons_Reinforcement_Reinforced.png",
   "Quality": "Uncommon",
   "ItemLevel": 10,
   "PlayerAnimationsId": "Item",
   "IconProperties": {
-    "Scale": 0.75,
+    "Scale": 1,
     "Translation": [
-      3.6,
-      -0.6
+      0,
+      -3
     ],
     "Rotation": [
       22.5,

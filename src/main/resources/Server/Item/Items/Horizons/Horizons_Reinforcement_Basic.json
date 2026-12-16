@@ -25,9 +25,9 @@
       }
     ]
   },
-  "Model": "Resources/Materials/Ingot.blockymodel",
-  "Texture": "Resources/Materials/Ingot_Textures/Silver.png",
-  "Icon": "Icons/ItemsGenerated/Ingredient_Bar_Silver.png",
+  "Model": "Resources/Horizons/Reinforcement/Reinforcement_Basic.blockymodel",
+  "Texture": "Resources/Horizons/Reinforcement/Reinforcement_Basic_Texture.png",
+  "Icon": "Icons/ItemsGenerated/Horizons_Reinforcement_Basic.png",
   "Quality": "Common",
   "ItemLevel": 2,
   "PlayerAnimationsId": "Item",

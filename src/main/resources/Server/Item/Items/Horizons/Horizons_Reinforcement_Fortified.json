@@ -29,9 +29,9 @@
       }
     ]
   },
-  "Model": "Resources/Materials/Ingot.blockymodel",
-  "Texture": "Resources/Materials/Ingot_Textures/Cobalt.png",
-  "Icon": "Icons/ItemsGenerated/Ingredient_Bar_Cobalt.png",
+  "Model": "Resources/Horizons/Reinforcement/Reinforcement_Fortified.blockymodel",
+  "Texture": "Resources/Horizons/Reinforcement/Reinforcement_Fortified_Texture.png",
+  "Icon": "Icons/ItemsGenerated/Horizons_Reinforcement_Fortified.png",
   "Quality": "Rare",
   "ItemLevel": 20,
   "PlayerAnimationsId": "Item",
