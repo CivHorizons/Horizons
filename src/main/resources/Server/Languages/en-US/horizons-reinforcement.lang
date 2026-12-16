@@ -49,7 +49,6 @@ ui.mode.reinforce.description=Hit a block while holding a material to reinforce 
 ui.mode.info.name=Info
 ui.mode.info.description=Hit a block to see who it's reinforced to and how much strength is left. Shortcut: /ri
 
-command.group.name=Group
 command.group.usage=The name of a group you can reinforce to
 command.group.description=The group new reinforcements go to
 command.material.name=Material
