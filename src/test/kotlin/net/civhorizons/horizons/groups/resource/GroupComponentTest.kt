@@ -162,7 +162,8 @@ class GroupComponentTest {
         val group = group()
 
         assertEquals(GroupActionResult.Success, group.invite(admin, outsider, "Carol"))
-        assertEquals(GroupComponent.GroupInviteData(admin, "Carol"), group.invites[outsider])
+        val invite = checkNotNull(group.invites[outsider])
+        assertEquals(admin to "Carol", invite.inviter to invite.username)
         assertEquals(GroupActionResult.Success, group.revokeInvite(admin, outsider))
     }
 
@@ -498,5 +499,21 @@ class GroupComponentTest {
     @Test
     fun `memberName prefers stored username`() {
         assertEquals("Bob", group().memberName(member))
+    }
+
+    @Test
+    fun `deepCopy shares nothing that changes`() {
+        val group = group()
+        val copy = group.deepCopy()
+
+        group.name = "Renamed"
+        group.role("Admin").name = "Officer"
+        group.removeMember(owner, member)
+        group.invite(owner, outsider, "Eve")
+
+        assertEquals("Test", copy.name)
+        assertEquals("Admin", copy.roles[1].name)
+        assertTrue(copy.isMember(member))
+        assertTrue(copy.invites.isEmpty())
     }
 }

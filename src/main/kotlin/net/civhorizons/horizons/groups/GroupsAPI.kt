@@ -1,29 +1,31 @@
 package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import net.civhorizons.horizons.groups.GroupsModule.GroupDataStore
+import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.groups.resource.GroupComponent
 import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
-import net.civhorizons.horizons.util.loadAllUUIDs
-import net.civhorizons.horizons.util.save
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
-class GroupsAPI(val storage: GroupDataStore) {
+class GroupsAPI(
+    private val repository: GroupRepository,
+    private val writes: DatabaseWriter.Channel<UUID, GroupComponent>,
+    private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+) {
 
     /**
-     * Every group in the universe, keyed by UUID, including deleted ones. Each group is also saved to its own
-     * file in [storage].
+     * Every group in the universe, keyed by UUID, including deleted ones. This is the live copy: changes are
+     * saved to the database in the background.
      */
     private val groups = ConcurrentHashMap<UUID, GroupComponent>()
 
     /**
-     * Load every group from disk. Called once while the module sets up.
+     * Load every group from the database. Called once while the module sets up.
      */
     fun load() {
-        groups.putAll(storage.loadAllUUIDs())
+        groups.putAll(repository.loadAll())
     }
 
     /**
@@ -75,7 +77,7 @@ class GroupsAPI(val storage: GroupDataStore) {
     }
 
     /**
-     * Add a new group and save it to disk, or update an existing one.
+     * Add a new group and save it, or update an existing one.
      * Matching is done via the group's UUID.
      *
      * ```kotlin
@@ -87,7 +89,7 @@ class GroupsAPI(val storage: GroupDataStore) {
     fun createOrUpdateGroup(group: GroupComponent): GroupComponent {
         synchronized(group) {
             groups[group.uuid] = group
-            storage.save(group.uuid, group)
+            save(group)
         }
         return group
     }
@@ -104,7 +106,11 @@ class GroupsAPI(val storage: GroupDataStore) {
 
     fun invitePlayer(actor: PlayerRef, groupUuid: UUID, target: PlayerRef): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        val result = mutate(group) { group.invite(actor.uuid, target.uuid, target.username) }
+        val result = mutate(group) {
+            group.invite(actor.uuid, target.uuid, target.username).also {
+                if (it == GroupActionResult.Success) logInvite(group, target.uuid)
+            }
+        }
 
         if (result == GroupActionResult.Success) {
             target.sendMessage(groupsTranslation("invite.received").param("name", group.name))
@@ -114,17 +120,29 @@ class GroupsAPI(val storage: GroupDataStore) {
 
     fun acceptInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
         val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
-        return mutate(group) { group.acceptInvite(player.uuid, player.username) }
+        return mutate(group) {
+            closeInvite(group, player.uuid, { group.acceptInvite(player.uuid, player.username) }) {
+                it.copy(acceptedAt = System.currentTimeMillis())
+            }
+        }
     }
 
     fun declineInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
         val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
-        return mutate(group) { group.declineInvite(player.uuid) }
+        return mutate(group) {
+            closeInvite(group, player.uuid, { group.declineInvite(player.uuid) }) {
+                it.copy(declinedAt = System.currentTimeMillis())
+            }
+        }
     }
 
     fun revokeInvite(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.revokeInvite(actor.uuid, target) }
+        return mutate(group) {
+            closeInvite(group, target, { group.revokeInvite(actor.uuid, target) }) {
+                it.copy(revokedAt = System.currentTimeMillis(), revokedBy = actor.uuid)
+            }
+        }
     }
 
     fun removeMember(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
@@ -214,6 +232,39 @@ class GroupsAPI(val storage: GroupDataStore) {
     ): GroupActionResult = synchronized(group) {
         if (group.deleted || groups[group.uuid] !== group) return GroupActionResult.Error.NOT_FOUND
 
-        change().also { if (it == GroupActionResult.Success) storage.save(group.uuid, group) }
+        change().also { if (it == GroupActionResult.Success) save(group) }
+    }
+
+    /**
+     * Log [player]'s new pending invite to [group]. Call while holding the group's lock.
+     */
+    private fun logInvite(group: GroupComponent, player: UUID) {
+        val invite = group.invites[player] ?: return
+        inviteLog.enqueue(invite.id, InviteRecord(group.uuid, player, invite.copy()))
+    }
+
+    /**
+     * Run [change], which answers or withdraws [player]'s invite to [group], and log how it ended if it succeeded.
+     * Call while holding the group's lock.
+     */
+    private fun closeInvite(
+        group: GroupComponent,
+        player: UUID,
+        change: () -> GroupActionResult,
+        outcome: (InviteRecord) -> InviteRecord,
+    ): GroupActionResult {
+        val invite = group.invites[player]
+        return change().also { result ->
+            if (result == GroupActionResult.Success && invite != null) {
+                inviteLog.enqueue(invite.id, outcome(InviteRecord(group.uuid, player, invite.copy())))
+            }
+        }
+    }
+
+    /**
+     * Queue a snapshot of [group] for the database. Call while holding its lock, so the snapshot is consistent.
+     */
+    private fun save(group: GroupComponent) {
+        writes.enqueue(group.uuid, group.deepCopy())
     }
 }

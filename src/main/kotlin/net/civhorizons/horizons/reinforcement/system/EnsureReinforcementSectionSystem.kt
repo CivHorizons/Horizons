@@ -15,7 +15,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 
 /**
- * Gives every chunk section a [BlockReinforcementSection], the same way Hytale attaches block health.
+ * Gives every chunk section a [BlockReinforcementSection], the same way Hytale attaches block health. It starts
+ * loading; [ReinforcementSectionLoadSystem] fills it.
  */
 class EnsureReinforcementSectionSystem(
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,

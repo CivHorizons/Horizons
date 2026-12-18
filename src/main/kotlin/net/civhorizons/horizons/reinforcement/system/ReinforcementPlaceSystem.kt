@@ -25,7 +25,7 @@ class ReinforcementPlaceSystem(
 
     override fun getQuery(): Query<EntityStore> = PlayerRef.getComponentType()
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "CyclomaticComplexMethod")
     override fun handle(
         index: Int,
         chunk: ArchetypeChunk<EntityStore>,
@@ -36,6 +36,12 @@ class ReinforcementPlaceSystem(
         if (!event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
+        // A stale reinforcement here can't be cleared until the section loads, and it would protect the new block
+        if (location.isLoading) {
+            event.isCancelled = true
+            playerRef.sendMessage(reinforcementTranslation("loading"))
+            return
+        }
         // A reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to
         // the new block. Reading it drops it, since the spot is still empty.
         service.store.get(location)

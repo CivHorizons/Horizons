@@ -43,8 +43,12 @@ class ReinforcementDamageSystem(
     ) {
         if (!event.chunkGrid.isMainChunkGrid) return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
-        val existing = service.store.get(location)
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType())
+        if (location.isLoading) {
+            loading(location, event, commandBuffer, playerRef)
+            return
+        }
+        val existing = service.store.get(location)
 
         if (playerRef != null) {
             val state = service.players[playerRef.uuid]
@@ -64,6 +68,25 @@ class ReinforcementDamageSystem(
 
         existing ?: return
         damage(existing, location, event, commandBuffer, playerRef)
+    }
+
+    /**
+     * A hit on a block whose section's reinforcements haven't loaded. It might be reinforced, so it takes no
+     * damage. Players checking or reinforcing it are told why.
+     */
+    private fun loading(
+        location: Location,
+        event: DamageBlockEvent,
+        commandBuffer: CommandBuffer<EntityStore>,
+        playerRef: PlayerRef?,
+    ) {
+        event.isCancelled = true
+        val mode = playerRef?.let { service.players[it.uuid].mode }
+        if (mode == Mode.INFO || mode == Mode.REINFORCE) {
+            playerRef?.sendMessage(reinforcementTranslation("loading"))
+        } else {
+            service.playBlocked(location, commandBuffer)
+        }
     }
 
     private fun damage(

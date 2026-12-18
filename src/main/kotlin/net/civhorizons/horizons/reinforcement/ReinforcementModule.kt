@@ -12,6 +12,7 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementDamageSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 
@@ -22,20 +23,34 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
     lateinit var service: ReinforcementService
         private set
 
+    private lateinit var loader: ReinforcementLoader
+
     fun setup() {
         LOGGER.atInfo().log("Reinforcement module starting...")
 
         configHandle.save()
 
+        // No codec: the live copy of a loaded section, never saved with the chunk. Postgres holds reinforcements.
         val sectionType = horizons.chunkStoreRegistry.registerComponent(
             BlockReinforcementSection::class.java,
-            "HorizonsBlockReinforcementSection",
-            BlockReinforcementSection.CODEC,
+            ::BlockReinforcementSection,
+        )
+
+        // Registered after groups on the writer, since reinforcements reference them
+        val database = horizons.databaseModule
+        val writes = database.writer.register(ReinforcementWriteDomain)
+        loader = ReinforcementLoader(
+            ReinforcementRepository(database.dataSource),
+            writes,
+            database.loaderExecutor,
+            sectionType,
+            LOGGER,
         )
         horizons.chunkStoreRegistry.registerSystem(EnsureReinforcementSectionSystem(sectionType))
+        horizons.chunkStoreRegistry.registerSystem(ReinforcementSectionLoadSystem(sectionType, loader))
 
         service = ReinforcementService(
-            ReinforcementStore(sectionType),
+            ReinforcementStore(sectionType, writes),
             horizons.groupsModule.api,
             ReinforcementPlayerState(),
         ) { config }
@@ -65,6 +80,10 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
         val commands = horizons.commandRegistry
         commands.registerCommand(ReinforceCommand(menu, service))
         ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
+    }
+
+    fun shutdown() {
+        if (::loader.isInitialized) loader.close()
     }
 
     companion object {

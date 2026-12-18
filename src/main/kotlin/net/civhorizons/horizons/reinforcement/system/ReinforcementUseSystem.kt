@@ -33,7 +33,13 @@ class ReinforcementUseSystem(
     ) {
         if (!event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val (_, existing) = service.store.get(event.chunkGrid, event.targetBlock) ?: return
+        val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
+        if (location.isLoading) {
+            event.isCancelled = true
+            playerRef.sendMessage(reinforcementTranslation("loading"))
+            return
+        }
+        val existing = service.store.get(location) ?: return
 
         if (!ReinforcementRules.canAccess(service.groupsApi.getGroup(existing.group), playerRef.uuid)) {
             event.isCancelled = true

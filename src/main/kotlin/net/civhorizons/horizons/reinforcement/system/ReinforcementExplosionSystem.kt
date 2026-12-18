@@ -16,9 +16,16 @@ class ReinforcementExplosionSystem(
     private val service: ReinforcementService,
 ) : WorldEventSystem<EntityStore, DamageBlockEvent>(DamageBlockEvent::class.java) {
 
+    @Suppress("ReturnCount")
     override fun handle(store: Store<EntityStore>, commandBuffer: CommandBuffer<EntityStore>, event: DamageBlockEvent) {
         if (!event.chunkGrid.isMainChunkGrid) return
-        val (location, existing) = service.store.get(event.chunkGrid, event.targetBlock) ?: return
+        val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
+        // Unknown blocks are protected
+        if (location.isLoading) {
+            event.isCancelled = true
+            return
+        }
+        val existing = service.store.get(location) ?: return
 
         val damage = event.damage * service.config.explosionDamageMultiplier
         if (ReinforcementRules.applyDamage(existing, damage)) {

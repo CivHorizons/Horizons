@@ -26,10 +26,17 @@ repositories {
 }
 
 dependencies {
+    implementation("org.postgresql:postgresql:42.7.15")
+    implementation("com.zaxxer:HikariCP:7.1.0")
+    implementation("org.flywaydb:flyway-core:13.15.0")
+    implementation("org.flywaydb:flyway-database-postgresql:13.15.0")
+
     testImplementation(kotlin("test"))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
 }
 
 // The Hytale server jar is provided by hytale-tools on the main compile classpath only.
@@ -75,6 +82,15 @@ tasks {
     shadowJar {
         archiveBaseName.set(rootProject.name)
         archiveClassifier.set("")
+        // Flyway and the Postgres driver find their plugins through service files. Shadow only merges
+        // duplicates it is allowed to include. Other duplicates (only META-INF/LICENSE.txt so far) are harmless:
+        // the first copy wins.
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        mergeServiceFiles()
+        val libs = "net.civhorizons.horizons.libs"
+        relocate("org.postgresql", "$libs.postgresql")
+        relocate("com.zaxxer.hikari", "$libs.hikari")
+        relocate("org.flywaydb", "$libs.flywaydb")
     }
 
     build {
