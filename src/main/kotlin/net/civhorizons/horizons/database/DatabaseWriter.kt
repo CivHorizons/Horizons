@@ -12,7 +12,7 @@ import javax.sql.DataSource
 import kotlin.math.min
 
 /**
- * One kind of record the [DatabaseWriter] saves, such as groups or reinforcements.
+ * One type of record the [DatabaseWriter] saves, such as groups or reinforcements.
  */
 interface WriteDomain<K : Any, V : Any> {
     val name: String
@@ -26,10 +26,10 @@ interface WriteDomain<K : Any, V : Any> {
 /**
  * Saves changes to Postgres in the background, so game threads never wait on the database.
  *
- * Game code [Channel.enqueue]s a snapshot of each changed record. Changes to the same key collapse into the latest
- * one, and every [DatabaseConfig.flushIntervalMs] all pending changes are written in a single transaction, one
- * domain after another in the order they were [register]ed. Register a domain before any domain that references it,
- * so foreign keys always hold.
+ * Game code [Channel.enqueue]s a snapshot of each changed record. Changes to the same key collapse into the latest one.
+ *
+ * Every [DatabaseConfig.flushIntervalMs], all pending changes are written in a single transaction
+ * in the order they were [register]ed. Register a domain before any domain that references it, so foreign keys always hold.
  *
  * A failed flush is rolled back and retried with backoff. Its changes stay pending unless a newer change to the same
  * key arrived meanwhile.
@@ -57,7 +57,7 @@ class DatabaseWriter(
         }
 
         /**
-         * Every change not yet committed, the newest per key. Loaders lay this over what they read from the
+         * Every change not yet committed. Loaders lay this over what they read from the
          * database. Take it before querying, so anything missing from it was already committed.
          */
         fun snapshot(): Map<K, V> = HashMap(inFlight).apply { putAll(pending) }

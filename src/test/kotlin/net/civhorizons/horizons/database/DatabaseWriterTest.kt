@@ -2,7 +2,7 @@ package net.civhorizons.horizons.database
 
 import net.civhorizons.horizons.groups.GroupRepository
 import net.civhorizons.horizons.groups.GroupWriteDomain
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementChange
 import net.civhorizons.horizons.reinforcement.ReinforcementKey
 import net.civhorizons.horizons.reinforcement.ReinforcementRepository
@@ -33,7 +33,7 @@ class DatabaseWriterTest {
     fun `changes to one key collapse into the latest`() {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
-        val group = GroupComponent.createDefault("First", UUID.randomUUID(), "Alice")
+        val group = Group.createDefault("First", UUID.randomUUID(), "Alice")
         groups.enqueue(group.uuid, group.deepCopy())
         group.name = "Second"
         groups.enqueue(group.uuid, group.deepCopy())
@@ -49,7 +49,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         val reinforcements = writer.register(ReinforcementWriteDomain)
-        val group = GroupComponent.createDefault("Owners", UUID.randomUUID(), "Alice")
+        val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
 
         // Queued in the opposite order to registration, in the same batch
         val key = ReinforcementKey(world, 1, 2, 3)
@@ -110,7 +110,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         repeat(3) {
-            val group = GroupComponent.createDefault("Group $it", UUID.randomUUID(), "Alice")
+            val group = Group.createDefault("Group $it", UUID.randomUUID(), "Alice")
             groups.enqueue(group.uuid, group)
         }
         writer.start()

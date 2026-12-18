@@ -1,8 +1,7 @@
-package net.civhorizons.horizons.groups.resource
+package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
-import net.civhorizons.horizons.groups.GroupActionResult
 import java.util.EnumMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -13,9 +12,10 @@ import java.util.concurrent.ConcurrentHashMap
  */
 // Guard clauses read as the rule list for each operation, and the group owns all of its rules.
 @Suppress("ReturnCount", "TooManyFunctions")
-class GroupComponent(
+class Group(
     var uuid: UUID = UUID.randomUUID(),
     var name: String = "",
+
     var roles: Array<GroupRole> = arrayOf(),
     var membership: MutableMap<UUID, GroupMembershipData> = ConcurrentHashMap(),
     var invites: MutableMap<UUID, GroupInviteData> = ConcurrentHashMap(),
@@ -31,7 +31,7 @@ class GroupComponent(
      * A copy sharing nothing mutable with this group, to hand to the database writer. Take it while holding the
      * group's lock.
      */
-    fun deepCopy(): GroupComponent = GroupComponent(
+    fun deepCopy(): Group = Group(
         uuid = uuid,
         name = name,
         roles = Array(roles.size) { roles[it].copy() },
@@ -264,7 +264,7 @@ class GroupComponent(
         /**
          * Create a group with the default roles, Owner, Admin, and Member, and the creator as Owner.
          */
-        fun createDefault(name: String, creator: UUID, creatorName: String): GroupComponent {
+        fun createDefault(name: String, creator: UUID, creatorName: String): Group {
             val ownerRole = GroupRole(
                 name = DEFAULT_OWNER_ROLE,
                 permissions = GroupRole.Permission.entries.associateWith { true },
@@ -290,7 +290,7 @@ class GroupComponent(
                 kind = GroupRole.Kind.MEMBER,
             )
 
-            return GroupComponent(
+            return Group(
                 name = name,
                 roles = arrayOf(ownerRole, adminRole, memberRole),
                 membership = ConcurrentHashMap(mapOf(

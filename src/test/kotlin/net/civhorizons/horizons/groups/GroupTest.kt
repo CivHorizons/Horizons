@@ -1,10 +1,8 @@
-package net.civhorizons.horizons.groups.resource
+package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.groups.GroupActionResult
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Kind
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group.GroupRole
+import net.civhorizons.horizons.groups.Group.GroupRole.Kind
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class GroupComponentTest {
+class GroupTest {
 
     private val owner = UUID.randomUUID()
     private val admin = UUID.randomUUID()
@@ -22,25 +20,25 @@ class GroupComponentTest {
     /**
      * Owner "Alice", Admin "Dana", Member "Bob".
      */
-    private fun group(): GroupComponent {
-        val group = GroupComponent.createDefault("Test", owner, "Alice")
+    private fun group(): Group {
+        val group = Group.createDefault("Test", owner, "Alice")
         group.join(admin, "Dana")
         group.join(member, "Bob")
         group.setRole(owner, admin, group.role("Admin").uuid)
         return group
     }
 
-    private fun GroupComponent.join(player: UUID, name: String) {
-        invites[player] = GroupComponent.GroupInviteData(owner, name)
+    private fun Group.join(player: UUID, name: String) {
+        invites[player] = Group.GroupInviteData(owner, name)
         acceptInvite(player, name)
     }
 
-    private fun GroupComponent.role(name: String) = roles.first { it.name == name }
+    private fun Group.role(name: String) = roles.first { it.name == name }
 
     /**
      * Insert a custom role just above Member without going through createRole.
      */
-    private fun GroupComponent.addRole(name: String, vararg permissions: Permission): GroupRole {
+    private fun Group.addRole(name: String, vararg permissions: Permission): GroupRole {
         val role = GroupRole(name = name, permissions = permissions.associateWith { true })
         roles = roles.toMutableList().apply { add(lastIndex, role) }.toTypedArray()
         return role
@@ -50,7 +48,7 @@ class GroupComponentTest {
 
     @Test
     fun `createDefault makes Owner, Admin, Member with the creator as Owner`() {
-        val group = GroupComponent.createDefault("Test", owner, "Alice")
+        val group = Group.createDefault("Test", owner, "Alice")
 
         assertEquals(listOf("Owner", "Admin", "Member"), group.roles.map { it.name })
         assertEquals(listOf(Kind.OWNER, Kind.CUSTOM, Kind.MEMBER), group.roles.map { it.kind })
@@ -316,7 +314,7 @@ class GroupComponentTest {
     /**
      * group() plus MANAGE_ROLES for Admin.
      */
-    private fun managedGroup(): GroupComponent {
+    private fun managedGroup(): Group {
         val group = group()
         group.role("Admin").permissions += Permission.MANAGE_ROLES to true
         return group
@@ -489,11 +487,11 @@ class GroupComponentTest {
 
     @Test
     fun `validateName trims and bounds length`() {
-        val max = GroupComponent.MAX_NAME_LENGTH
-        assertEquals("Town", GroupComponent.validateName("  Town  "))
-        assertNull(GroupComponent.validateName("   "))
-        assertNull(GroupComponent.validateName("x".repeat(max + 1)))
-        assertEquals("x".repeat(max), GroupComponent.validateName("x".repeat(max)))
+        val max = Group.MAX_NAME_LENGTH
+        assertEquals("Town", Group.validateName("  Town  "))
+        assertNull(Group.validateName("   "))
+        assertNull(Group.validateName("x".repeat(max + 1)))
+        assertEquals("x".repeat(max), Group.validateName("x".repeat(max)))
     }
 
     @Test

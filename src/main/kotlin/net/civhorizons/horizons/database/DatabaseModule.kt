@@ -13,8 +13,7 @@ import javax.sql.DataSource
 /**
  * The Postgres connection pool, schema migrations, and the background writer every other module saves through.
  *
- * Set up before any module that stores data. If the database can't be reached, setup throws and the server
- * refuses to start, since running without it would leave reinforcements unenforced.
+ * If the database can't be reached, setup throws.
  */
 class DatabaseModule(private val configHandle: Config<DatabaseConfig>) {
 

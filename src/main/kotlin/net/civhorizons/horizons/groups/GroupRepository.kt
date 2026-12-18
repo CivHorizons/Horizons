@@ -5,30 +5,25 @@ import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.textArray
 import net.civhorizons.horizons.database.uuid
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupInviteData
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupMembershipData
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole
+import net.civhorizons.horizons.groups.Group.GroupInviteData
+import net.civhorizons.horizons.groups.Group.GroupMembershipData
+import net.civhorizons.horizons.groups.Group.GroupRole
 import java.sql.Connection
 import java.sql.Timestamp
 import java.util.EnumMap
 import java.util.UUID
 import javax.sql.DataSource
 
-/**
- * Reads groups from Postgres. Writes go through [GroupWriteDomain] and [GroupInviteWriteDomain] on the database
- * writer.
- */
 class GroupRepository(private val dataSource: DataSource) {
 
     /**
      * Every group, including deleted ones, keyed by UUID, with their pending invites.
      */
-    fun loadAll(): Map<UUID, GroupComponent> = dataSource.connection.use { connection ->
-        val groups = LinkedHashMap<UUID, GroupComponent>()
+    fun loadAll(): Map<UUID, Group> = dataSource.connection.use { connection ->
+        val groups = LinkedHashMap<UUID, Group>()
         connection.query("SELECT id, name, deleted FROM horizons_group") { row ->
             val id = row.uuid("id")
-            groups[id] = GroupComponent(uuid = id, name = row.getString("name"), deleted = row.getBoolean("deleted"))
+            groups[id] = Group(uuid = id, name = row.getString("name"), deleted = row.getBoolean("deleted"))
         }
 
         val roles = HashMap<UUID, MutableList<GroupRole>>()
@@ -93,10 +88,10 @@ class GroupRepository(private val dataSource: DataSource) {
  *
  * Register it before any domain that references groups.
  */
-object GroupWriteDomain : WriteDomain<UUID, GroupComponent> {
+object GroupWriteDomain : WriteDomain<UUID, Group> {
     override val name = "groups"
 
-    override fun flush(connection: Connection, batch: Map<UUID, GroupComponent>) {
+    override fun flush(connection: Connection, batch: Map<UUID, Group>) {
         val groups = batch.values
         connection.batch(
             """
@@ -125,7 +120,7 @@ object GroupWriteDomain : WriteDomain<UUID, GroupComponent> {
         }
     }
 
-    private fun upsertRoles(connection: Connection, groups: Collection<GroupComponent>) {
+    private fun upsertRoles(connection: Connection, groups: Collection<Group>) {
         val roles = groups.flatMap { group -> group.roles.mapIndexed { rank, role -> Triple(group, rank, role) } }
         connection.batch(
             """
@@ -145,7 +140,7 @@ object GroupWriteDomain : WriteDomain<UUID, GroupComponent> {
         }
     }
 
-    private fun upsertMembers(connection: Connection, groups: Collection<GroupComponent>) {
+    private fun upsertMembers(connection: Connection, groups: Collection<Group>) {
         val members = groups.flatMap { group ->
             group.membership.mapNotNull { (player, data) ->
                 // Members hold exactly one role. Fall back to Member if theirs is somehow gone.

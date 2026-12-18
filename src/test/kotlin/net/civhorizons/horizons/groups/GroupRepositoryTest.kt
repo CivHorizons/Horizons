@@ -2,9 +2,8 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupInviteData
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group.GroupInviteData
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.sql.Timestamp
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -21,7 +20,7 @@ class GroupRepositoryTest {
     private val invitee = UUID.randomUUID()
 
     private lateinit var writer: DatabaseWriter
-    private lateinit var groups: DatabaseWriter.Channel<UUID, GroupComponent>
+    private lateinit var groups: DatabaseWriter.Channel<UUID, Group>
     private lateinit var invites: DatabaseWriter.Channel<UUID, InviteRecord>
 
     @BeforeTest
@@ -32,12 +31,12 @@ class GroupRepositoryTest {
         invites = writer.register(GroupInviteWriteDomain)
     }
 
-    private fun save(group: GroupComponent) {
+    private fun save(group: Group) {
         groups.enqueue(group.uuid, group.deepCopy())
         assertTrue(writer.flushOnce())
     }
 
-    private fun load(uuid: UUID): GroupComponent = GroupRepository(TestDatabase.dataSource).loadAll().getValue(uuid)
+    private fun load(uuid: UUID): Group = GroupRepository(TestDatabase.dataSource).loadAll().getValue(uuid)
 
     private fun <T> queryOne(sql: String, vararg params: Any?, read: (java.sql.ResultSet) -> T): T =
         TestDatabase.dataSource.connection.use { connection ->
@@ -58,8 +57,8 @@ class GroupRepositoryTest {
     /**
      * Bob, a member who joined through an invite.
      */
-    private fun groupWithMember(): GroupComponent {
-        val group = GroupComponent.createDefault("Test", owner, "Alice")
+    private fun groupWithMember(): Group {
+        val group = Group.createDefault("Test", owner, "Alice")
         group.invites[member] = GroupInviteData(owner, "Bob")
         group.acceptInvite(member, "Bob")
         return group
@@ -141,7 +140,7 @@ class GroupRepositoryTest {
 
     @Test
     fun `invites are logged with their outcome`() {
-        val group = GroupComponent.createDefault("Test", owner, "Alice")
+        val group = Group.createDefault("Test", owner, "Alice")
         save(group)
         val accepted = GroupInviteData(owner, "Bob")
         val revoked = GroupInviteData(owner, "Carol")

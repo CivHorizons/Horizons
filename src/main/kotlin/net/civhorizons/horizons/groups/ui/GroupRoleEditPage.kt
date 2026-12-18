@@ -12,10 +12,10 @@ import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Kind
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole
+import net.civhorizons.horizons.groups.Group.GroupRole.Kind
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
@@ -66,7 +66,7 @@ class GroupRoleEditPage(
     }
 
     private fun buildPermissions(
-        group: GroupComponent,
+        group: Group,
         role: GroupRole,
         canEdit: Boolean,
         commands: UICommandBuilder,

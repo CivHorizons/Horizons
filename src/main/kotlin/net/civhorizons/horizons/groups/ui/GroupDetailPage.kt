@@ -15,8 +15,8 @@ import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
@@ -73,7 +73,7 @@ class GroupDetailPage(
         }
     }
 
-    private fun buildMembers(group: GroupComponent, commands: UICommandBuilder, events: UIEventBuilder) {
+    private fun buildMembers(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
         val me = playerRef.uuid
         val canRemove = group.hasPermission(me, Permission.REMOVE_MEMBERS)
         val canAssign = group.hasPermission(me, Permission.ASSIGN_ROLES)
@@ -112,7 +112,7 @@ class GroupDetailPage(
     }
 
     private fun buildInvites(
-        group: GroupComponent,
+        group: Group,
         canInvite: Boolean,
         commands: UICommandBuilder,
         events: UIEventBuilder,
@@ -147,7 +147,7 @@ class GroupDetailPage(
         }
     }
 
-    private fun setRole(group: GroupComponent, target: UUID, roleValue: String?) {
+    private fun setRole(group: Group, target: UUID, roleValue: String?) {
         val roleUuid = roleValue?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         if (roleUuid == null) {
             refresh(GroupActionResult.Error.ROLE_NOT_FOUND.toMessage())
@@ -163,13 +163,13 @@ class GroupDetailPage(
         })
     }
 
-    private fun revokeInvite(group: GroupComponent, target: UUID) {
+    private fun revokeInvite(group: Group, target: UUID) {
         val name = group.invites[target]?.username.orEmpty()
         val result = groupsApi.revokeInvite(playerRef, selectedGroup, target)
         refresh(result.toMessage { groupsTranslation("ui.detail.revoked").param("player", name) })
     }
 
-    private fun confirmDelete(ref: Ref<EntityStore>, store: Store<EntityStore>, group: GroupComponent) {
+    private fun confirmDelete(ref: Ref<EntityStore>, store: Store<EntityStore>, group: Group) {
         navigate(ref, store, ConfirmPage(
             playerRef,
             title = groupsTranslation("ui.detail.deleteconfirm.title"),
@@ -189,7 +189,7 @@ class GroupDetailPage(
         ))
     }
 
-    private fun confirmRemove(ref: Ref<EntityStore>, store: Store<EntityStore>, group: GroupComponent, target: UUID) {
+    private fun confirmRemove(ref: Ref<EntityStore>, store: Store<EntityStore>, group: Group, target: UUID) {
         val name = group.memberName(target)
         navigate(ref, store, ConfirmPage(
             playerRef,

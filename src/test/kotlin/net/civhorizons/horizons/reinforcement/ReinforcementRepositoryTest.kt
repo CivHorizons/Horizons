@@ -4,7 +4,7 @@ import com.hypixel.hytale.math.util.ChunkUtil
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.GroupWriteDomain
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.util.UUID
@@ -17,7 +17,7 @@ class ReinforcementRepositoryTest {
 
     private val world = UUID.randomUUID()
     private val otherWorld = UUID.randomUUID()
-    private val group = GroupComponent.createDefault("Owners", UUID.randomUUID(), "Alice")
+    private val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
     private val repository = ReinforcementRepository(TestDatabase.dataSource)
 
     private lateinit var writer: DatabaseWriter

@@ -19,10 +19,11 @@ import net.civhorizons.horizons.world.WorldModule
 
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
-    // Created first so the other modules can register their tabs during setup
+    // Early runs. These modules MUST be created first, for others to use them and to run critical setup
     val menuModule = MenuModule()
-    // Set up before every module that stores data
     val databaseModule = DatabaseModule(withConfig("Config/Database", DatabaseConfig.CODEC))
+
+    // Other modules, usually feature ones.
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
     val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
@@ -35,7 +36,10 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     override fun setup() {
         LOGGER.atInfo().log("Horizons is starting...")
 
+        // Early setups, these ones should remain first
         databaseModule.setup()
+
+        // The rest of the setups
         groupsModule.setup()
         reinforcementModule.setup()
         worldModule.setup()
@@ -47,7 +51,8 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
     override fun shutdown() {
         reinforcementModule.shutdown()
-        // Save what the worlds changed before the pool closes
+
+        // Shut down the database module last, so data can be saved accurately
         databaseModule.shutdown()
     }
 

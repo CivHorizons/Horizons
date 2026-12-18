@@ -82,9 +82,6 @@ tasks {
     shadowJar {
         archiveBaseName.set(rootProject.name)
         archiveClassifier.set("")
-        // Flyway and the Postgres driver find their plugins through service files. Shadow only merges
-        // duplicates it is allowed to include. Other duplicates (only META-INF/LICENSE.txt so far) are harmless:
-        // the first copy wins.
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
         mergeServiceFiles()
         val libs = "net.civhorizons.horizons.libs"

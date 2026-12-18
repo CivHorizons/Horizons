@@ -15,7 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementEffects
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
@@ -123,7 +123,7 @@ class ReinforcementInfoSparkleSystem(
         val config = service.config
         val foreign = ReinforcementEffects.colorOf(config.foreignParticleColor)
         val materialColors = HashMap<String, Color>()
-        val groups = HashMap<UUID, GroupComponent?>()
+        val groups = HashMap<UUID, Group?>()
 
         blocks.forEach { block ->
             val r = block.reinforcement
