@@ -11,7 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.ParticleUtil
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.world.WorldSound
@@ -44,7 +44,7 @@ class ReinforcementService(
     /**
      * The active groups [player] can reinforce to, sorted by name.
      */
-    fun reinforceableGroups(player: UUID): List<GroupComponent> = groupsApi.getGroups().values
+    fun reinforceableGroups(player: UUID): List<Group> = groupsApi.getGroups().values
         .filter { ReinforcementRules.canReinforce(it, player) }
         .sortedBy { it.name.lowercase() }
 

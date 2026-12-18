@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.reinforcement
 
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.util.UUID
 
@@ -12,14 +12,14 @@ import java.util.UUID
  */
 object ReinforcementRules {
 
-    private fun holds(group: GroupComponent?, player: UUID, permission: Permission): Boolean =
+    private fun holds(group: Group?, player: UUID, permission: Permission): Boolean =
         group != null && !group.deleted && group.hasPermission(player, permission)
 
-    fun canReinforce(group: GroupComponent?, player: UUID): Boolean = holds(group, player, Permission.REINFORCE)
+    fun canReinforce(group: Group?, player: UUID): Boolean = holds(group, player, Permission.REINFORCE)
 
-    fun canAccess(group: GroupComponent?, player: UUID): Boolean = holds(group, player, Permission.ACCESS)
+    fun canAccess(group: Group?, player: UUID): Boolean = holds(group, player, Permission.ACCESS)
 
-    fun canBypass(group: GroupComponent?, player: UUID, bypassEnabled: Boolean): Boolean =
+    fun canBypass(group: Group?, player: UUID, bypassEnabled: Boolean): Boolean =
         bypassEnabled && holds(group, player, Permission.BYPASS)
 
     /**

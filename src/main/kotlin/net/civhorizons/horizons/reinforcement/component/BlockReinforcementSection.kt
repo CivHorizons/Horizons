@@ -1,9 +1,5 @@
 package net.civhorizons.horizons.reinforcement.component
 
-import com.hypixel.hytale.codec.Codec
-import com.hypixel.hytale.codec.KeyedCodec
-import com.hypixel.hytale.codec.builder.BuilderCodec
-import com.hypixel.hytale.codec.codecs.map.Short2ObjectMapCodec
 import com.hypixel.hytale.component.Component
 import com.hypixel.hytale.math.util.ChunkUtil
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
@@ -12,17 +8,29 @@ import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
 import java.util.UUID
 
 /**
- * The reinforced blocks of one chunk section, keyed by section block index.
+ * The reinforced blocks of one loaded chunk section, keyed by section block index.
  *
- * This component is added to sections via [net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem].
+ * Postgres holds the reinforcements; this is the live copy for a loaded section. It's never saved with the chunk.
+ * Each section starts [State.LOADING] and becomes [State.READY] once
+ * [net.civhorizons.horizons.reinforcement.ReinforcementLoader] has filled it. While loading, nothing is known about
+ * its blocks, so every block in it must be treated as protected.
+ *
+ * Added to sections by [net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem].
  *
  * Not thread safe. Only touch this on the world thread.
  */
-class BlockReinforcementSection : Component<ChunkStore> {
+class BlockReinforcementSection(var state: State = State.LOADING) : Component<ChunkStore> {
+
+    enum class State {
+        LOADING,
+        READY,
+    }
 
     private var reinforcements: Short2ObjectMap<BlockReinforcement>? = null
 
     val size: Int get() = reinforcements?.size ?: 0
+
+    val isLoading: Boolean get() = state == State.LOADING
 
     fun isEmpty(): Boolean = reinforcements == null
 
@@ -47,7 +55,16 @@ class BlockReinforcementSection : Component<ChunkStore> {
         reinforcements?.short2ObjectEntrySet()?.forEach { action(it.shortKey.toInt(), it.value) }
     }
 
-    override fun clone(): BlockReinforcementSection = BlockReinforcementSection().also { copy ->
+    /**
+     * Replace the contents with what was loaded, keyed by world position, and mark the section ready.
+     */
+    fun fill(entries: Map<BlockPos, BlockReinforcement>) {
+        reinforcements = null
+        entries.forEach { (pos, reinforcement) -> put(pos.x, pos.y, pos.z, reinforcement) }
+        state = State.READY
+    }
+
+    override fun clone(): BlockReinforcementSection = BlockReinforcementSection(state).also { copy ->
         reinforcements?.let { map ->
             copy.reinforcements = Short2ObjectOpenHashMap<BlockReinforcement>(map.size).apply {
                 map.short2ObjectEntrySet().forEach { put(it.shortKey, it.value.copy()) }
@@ -55,34 +72,15 @@ class BlockReinforcementSection : Component<ChunkStore> {
         }
     }
 
-    private fun setSerialized(entries: Short2ObjectMap<BlockReinforcement>) {
-        // A negative key is bad, possibly corrupt.
-        entries.short2ObjectEntrySet().removeIf { it.shortKey < 0 || it.value.health <= 0f }
-        reinforcements = entries.takeUnless { it.isEmpty() }
-    }
-
-    companion object {
-        const val VERSION = 0
-
-        private fun key(x: Int, y: Int, z: Int): Short = ChunkUtil.indexBlock(x, y, z).toShort()
-
-        val CODEC: BuilderCodec<BlockReinforcementSection> = BuilderCodec
-            .builder(BlockReinforcementSection::class.java, ::BlockReinforcementSection)
-            .versioned()
-            .codecVersion(VERSION)
-            .append(
-                KeyedCodec(
-                    "Reinforcements",
-                    Short2ObjectMapCodec(BlockReinforcement.CODEC, ::Short2ObjectOpenHashMap, false),
-                ),
-                { section, entries -> section.setSerialized(entries) },
-                { it.reinforcements },
-            )
-            .documentation("Reinforced blocks by section block index.")
-            .add()
-            .build()
+    private companion object {
+        fun key(x: Int, y: Int, z: Int): Short = ChunkUtil.indexBlock(x, y, z).toShort()
     }
 }
+
+/**
+ * A block position in world coordinates.
+ */
+data class BlockPos(val x: Int, val y: Int, val z: Int)
 
 /**
  * One reinforced block.
@@ -101,16 +99,4 @@ data class BlockReinforcement(
     var maxHealth: Float = 0f,
     var blockId: String = "",
     var createdAt: Long = 0L,
-) {
-    companion object {
-        val CODEC: BuilderCodec<BlockReinforcement> = BuilderCodec
-            .builder(BlockReinforcement::class.java, ::BlockReinforcement)
-            .append(KeyedCodec("Group", Codec.UUID_BINARY), { r, v -> r.group = v }, { it.group }).add()
-            .append(KeyedCodec("Material", Codec.STRING), { r, v -> r.material = v }, { it.material }).add()
-            .append(KeyedCodec("Health", Codec.FLOAT), { r, v -> r.health = v }, { it.health }).add()
-            .append(KeyedCodec("MaxHealth", Codec.FLOAT), { r, v -> r.maxHealth = v }, { it.maxHealth }).add()
-            .append(KeyedCodec("BlockId", Codec.STRING), { r, v -> r.blockId = v }, { it.blockId }).add()
-            .append(KeyedCodec("CreatedAt", Codec.LONG), { r, v -> r.createdAt = v }, { it.createdAt }).add()
-            .build()
-    }
-}
+)

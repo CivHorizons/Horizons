@@ -4,7 +4,7 @@ import com.hypixel.hytale.server.core.command.system.CommandSender
 import com.hypixel.hytale.server.core.command.system.ParseResult
 import com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType
 import com.hypixel.hytale.server.core.command.system.suggestion.SuggestionResult
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import java.util.UUID
 
 /**
@@ -16,7 +16,7 @@ import java.util.UUID
 class GroupArgType(
     usage: String,
     private val greedy: Boolean = false,
-    private val groups: (UUID) -> Collection<GroupComponent>,
+    private val groups: (UUID) -> Collection<Group>,
 ) : SingleArgumentType<String>("horizons-groups.command.group.name", usage) {
 
     override fun parse(input: String, parseResult: ParseResult): String = input
@@ -36,7 +36,7 @@ class GroupArgType(
         /**
          * The names of [groups] that start with [entered], ignoring case, in alphabetical order.
          */
-        fun suggestions(entered: String, groups: Collection<GroupComponent>): List<String> =
+        fun suggestions(entered: String, groups: Collection<Group>): List<String> =
             groups.map { it.name }
                 .filter { it.startsWith(entered.trimStart(), ignoreCase = true) }
                 .sortedBy { it.lowercase() }

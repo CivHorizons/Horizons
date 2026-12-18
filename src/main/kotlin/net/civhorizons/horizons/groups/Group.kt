@@ -1,16 +1,7 @@
-package net.civhorizons.horizons.groups.resource
+package net.civhorizons.horizons.groups
 
-import com.hypixel.hytale.codec.Codec
-import com.hypixel.hytale.codec.KeyedCodec
-import com.hypixel.hytale.codec.builder.BuilderCodec
-import com.hypixel.hytale.codec.codecs.EnumCodec
-import com.hypixel.hytale.codec.codecs.array.ArrayCodec
-import com.hypixel.hytale.codec.codecs.map.EnumMapCodec
-import com.hypixel.hytale.codec.codecs.map.MapCodec
-import com.hypixel.hytale.codec.codecs.set.SetCodec
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
-import net.civhorizons.horizons.groups.GroupActionResult
 import java.util.EnumMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -21,18 +12,33 @@ import java.util.concurrent.ConcurrentHashMap
  */
 // Guard clauses read as the rule list for each operation, and the group owns all of its rules.
 @Suppress("ReturnCount", "TooManyFunctions")
-class GroupComponent(
+class Group(
     var uuid: UUID = UUID.randomUUID(),
     var name: String = "",
+
     var roles: Array<GroupRole> = arrayOf(),
     var membership: MutableMap<UUID, GroupMembershipData> = ConcurrentHashMap(),
     var invites: MutableMap<UUID, GroupInviteData> = ConcurrentHashMap(),
     /**
      * Deleted groups stay loaded so what they own, like reinforcements, doesn't vanish, but nobody can interact
-     * with them or through them. An admin recovers one by setting this back to false in its file and restarting.
+     * with them or through them. An admin recovers one by setting `deleted` back to false in the database and
+     * restarting.
      */
     var deleted: Boolean = false,
 ) {
+
+    /**
+     * A copy sharing nothing mutable with this group, to hand to the database writer. Take it while holding the
+     * group's lock.
+     */
+    fun deepCopy(): Group = Group(
+        uuid = uuid,
+        name = name,
+        roles = Array(roles.size) { roles[it].copy() },
+        membership = ConcurrentHashMap(membership.mapValues { it.value.copy() }),
+        invites = ConcurrentHashMap(invites.mapValues { it.value.copy() }),
+        deleted = deleted,
+    )
 
     /**
      * Return true if the player's role grants the permission. Owners hold every permission.
@@ -258,7 +264,7 @@ class GroupComponent(
         /**
          * Create a group with the default roles, Owner, Admin, and Member, and the creator as Owner.
          */
-        fun createDefault(name: String, creator: UUID, creatorName: String): GroupComponent {
+        fun createDefault(name: String, creator: UUID, creatorName: String): Group {
             val ownerRole = GroupRole(
                 name = DEFAULT_OWNER_ROLE,
                 permissions = GroupRole.Permission.entries.associateWith { true },
@@ -284,7 +290,7 @@ class GroupComponent(
                 kind = GroupRole.Kind.MEMBER,
             )
 
-            return GroupComponent(
+            return Group(
                 name = name,
                 roles = arrayOf(ownerRole, adminRole, memberRole),
                 membership = ConcurrentHashMap(mapOf(
@@ -292,72 +298,28 @@ class GroupComponent(
                 ))
             )
         }
-
-        val CODEC = BuilderCodec.builder(GroupComponent::class.java, ::GroupComponent)
-            .append(KeyedCodec("UUID", Codec.UUID_BINARY),
-                { group, uuid -> group.uuid = uuid},
-                { it.uuid }
-            ).add()
-            .append(KeyedCodec("Name", Codec.STRING),
-                { group, name -> group.name = name },
-                { it.name },
-            ).add()
-            .append(KeyedCodec("Roles", GroupRole.CODEC_ARRAY),
-                { group, roles -> group.roles = roles },
-                { it.roles }
-            ).add()
-            .append(KeyedCodec("Membership", MapCodec(GroupMembershipData.CODEC, ::ConcurrentHashMap)),
-                { group, membership ->
-                    group.membership = ConcurrentHashMap(membership.mapKeys { UUID.fromString(it.key) })
-                },
-                { group -> group.membership.mapKeys { it.key.toString() } }
-            ).add()
-            .append(KeyedCodec("Invites", MapCodec(GroupInviteData.CODEC, ::ConcurrentHashMap)),
-                { group, invites -> group.invites = ConcurrentHashMap(invites.mapKeys { UUID.fromString(it.key) }) },
-                { group -> group.invites.mapKeys { it.key.toString() } }
-            ).add()
-            .append(KeyedCodec("Deleted", Codec.BOOLEAN),
-                { group, deleted -> group.deleted = deleted },
-                { it.deleted }
-            ).add()
-            .build()
     }
 
+    /**
+     * @param joinedAt epoch milliseconds when they joined
+     */
     data class GroupMembershipData(
         var roles: Set<UUID> = setOf(),
         var username: String = "",
-    ) {
-        companion object {
-            val CODEC = BuilderCodec.builder(GroupMembershipData::class.java, ::GroupMembershipData)
-                .append(KeyedCodec("Roles", SetCodec(Codec.UUID_STRING, ::HashSet, false)),
-                    { data, roles -> data.roles = roles},
-                    { it.roles }
-                ).add()
-                .append(KeyedCodec("Username", Codec.STRING),
-                    { data, username -> data.username = username },
-                    { it.username }
-                ).add()
-            .build()
-        }
-    }
+        var joinedAt: Long = System.currentTimeMillis(),
+    )
 
+    /**
+     * A pending invite. Invites are also kept as a log in the database, under [id].
+     *
+     * @param createdAt epoch milliseconds when it was sent
+     */
     data class GroupInviteData(
         var inviter: UUID = UUID(0, 0),
         var username: String = "",
-    ) {
-        companion object {
-            val CODEC = BuilderCodec.builder(GroupInviteData::class.java, ::GroupInviteData)
-                .append(KeyedCodec("Inviter", Codec.UUID_STRING),
-                    { data, inviter -> data.inviter = inviter },
-                    { it.inviter }
-                ).add()
-                .append(KeyedCodec("Username", Codec.STRING),
-                    { data, username -> data.username = username },
-                    { it.username }
-                ).add()
-                .build()
-        }
-    }
+        var id: UUID = UUID.randomUUID(),
+        var createdAt: Long = System.currentTimeMillis(),
+    )
 
     data class GroupRole(
         var uuid: UUID = UUID.randomUUID(),
@@ -365,31 +327,6 @@ class GroupComponent(
         var permissions: Map<Permission, Boolean> = EnumMap(Permission::class.java),
         var kind: Kind = Kind.CUSTOM,
     ) {
-        companion object {
-
-            val CODEC = BuilderCodec.builder(GroupRole::class.java, ::GroupRole)
-                .append(KeyedCodec("UUID", Codec.UUID_STRING),
-                    { role, uuid -> role.uuid = uuid},
-                    { it.uuid }
-                ).add()
-                .append(KeyedCodec("Name", Codec.STRING),
-                    { role, name -> role.name = name },
-                    { it.name },
-                ).add()
-                .append(KeyedCodec("Permissions", EnumMapCodec(Permission::class.java, Codec.BOOLEAN)),
-                    { role, permissions -> role.permissions = permissions },
-                    { it.permissions }
-                ).add()
-                .append(KeyedCodec("Kind", EnumCodec(Kind::class.java)),
-                    { role, kind -> role.kind = kind },
-                    { it.kind }
-                ).add()
-                .build()
-
-            // ArrayCodec fills the array by index, so it must be allocated at the requested size
-            val CODEC_ARRAY = ArrayCodec<GroupRole>(CODEC) { size -> Array(size) { GroupRole() } }
-        }
-
         /**
          * Owner and Member are protected: they always exist, Owner first and Member last.
          */

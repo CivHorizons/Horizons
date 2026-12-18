@@ -24,6 +24,7 @@ refund.full=Your inventory is full, so the {material} was lost.
 break.reinforced=This block is reinforced.
 break.through=You broke through the reinforcement.
 use.locked=This block is locked by a reinforcement.
+loading=Reinforcements here are still loading. Try again in a moment.
 
 ui.title=Reinforcement
 ui.heading=Reinforcement

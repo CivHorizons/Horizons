@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -19,7 +19,7 @@ class GroupChat(val groupsApi: GroupsAPI) {
      */
     private val focus = ConcurrentHashMap<UUID, UUID>()
 
-    fun focus(player: PlayerRef, group: GroupComponent) {
+    fun focus(player: PlayerRef, group: Group) {
         focus[player.uuid] = group.uuid
     }
 
@@ -31,7 +31,7 @@ class GroupChat(val groupsApi: GroupsAPI) {
     /**
      * Send one message to the group, without changing the sender's focus.
      */
-    fun send(sender: PlayerRef, group: GroupComponent, content: String) {
+    fun send(sender: PlayerRef, group: Group, content: String) {
         val message = format(group, sender, content)
         recipients(sender, group).forEach { it.sendMessage(message) }
         ChatModule.LOGGER.atInfo().log("[%s] %s: %s", group.name, sender.username, content)
@@ -56,19 +56,19 @@ class GroupChat(val groupsApi: GroupsAPI) {
         return group != null
     }
 
-    private fun recipients(sender: PlayerRef, group: GroupComponent): List<PlayerRef> =
+    private fun recipients(sender: PlayerRef, group: Group): List<PlayerRef> =
         group.membership.keys
             .mapNotNull { Universe.get().getPlayer(it) }
             .filter { !it.hiddenPlayersManager.isPlayerHidden(sender.uuid) }
 
-    private fun format(group: GroupComponent, sender: PlayerRef, content: String): Message =
+    private fun format(group: Group, sender: PlayerRef, content: String): Message =
         chatTranslation("group.message")
             .param("group", group.name)
             .param("username", sender.username)
             .param("message", content)
 
     sealed interface Target {
-        data class Found(val group: GroupComponent, val message: String) : Target
+        data class Found(val group: Group, val message: String) : Target
         data class NotFound(val name: String) : Target
         data class Ambiguous(val name: String) : Target
     }
@@ -78,7 +78,7 @@ class GroupChat(val groupsApi: GroupsAPI) {
          * Split command text into one of [groups] and the message after its name. Names can contain spaces,
          * so the longest name that the text starts with wins, as long as a space or the end of the text follows.
          */
-        fun findTarget(text: String, groups: Collection<GroupComponent>): Target {
+        fun findTarget(text: String, groups: Collection<Group>): Target {
             val input = text.trim()
             val matches = groups.filter { input.startsWithName(it.name) }
             val longest = matches.maxOfOrNull { it.name.length }

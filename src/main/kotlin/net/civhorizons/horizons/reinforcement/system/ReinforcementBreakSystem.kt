@@ -20,6 +20,8 @@ import net.civhorizons.horizons.reinforcement.reinforcementTranslation
  * This really just stops creative breaks, block replacement, and pickup.
  *
  * A bypassing member's break removes the reinforcement and gives the material back.
+ *
+ * Nothing breaks while the section's reinforcements are still loading.
  */
 class ReinforcementBreakSystem(
     private val service: ReinforcementService,
@@ -39,9 +41,15 @@ class ReinforcementBreakSystem(
             return
         }
 
-        val (location, existing) = service.store.get(event.chunkGrid, event.targetBlock) ?: return
-
+        val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType())
+        if (location.isLoading) {
+            event.isCancelled = true
+            playerRef?.sendMessage(reinforcementTranslation("loading"))
+            return
+        }
+        val existing = service.store.get(location) ?: return
+
         val group = service.groupsApi.getGroup(existing.group)
         val bypass = playerRef != null && service.players[playerRef.uuid].bypass
 

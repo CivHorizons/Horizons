@@ -13,7 +13,7 @@ import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.resource.GroupComponent
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
@@ -52,7 +52,7 @@ class GroupInvitePage(
         buildPlayerList(group, commands, events)
     }
 
-    private fun buildPlayerList(group: GroupComponent, commands: UICommandBuilder, events: UIEventBuilder) {
+    private fun buildPlayerList(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
         val query = search.trim().lowercase()
         val candidates = Universe.get().players
             .filter { !group.isMember(it.uuid) && !group.invites.containsKey(it.uuid) }

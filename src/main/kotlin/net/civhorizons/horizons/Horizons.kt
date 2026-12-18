@@ -3,9 +3,13 @@ package net.civhorizons.horizons
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.Constants
 import com.hypixel.hytale.server.core.HytaleServer
+import com.hypixel.hytale.server.core.Message
+import com.hypixel.hytale.server.core.ShutdownReason
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
 import net.civhorizons.horizons.chat.ChatModule
+import net.civhorizons.horizons.database.DatabaseConfig
+import net.civhorizons.horizons.database.DatabaseModule
 import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.menu.MenuModule
@@ -17,8 +21,11 @@ import net.civhorizons.horizons.world.WorldModule
 
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
-    // Created first so the other modules can register their tabs during setup
+    // Early runs. These modules MUST be created first, for others to use them and to run critical setup
     val menuModule = MenuModule()
+    val databaseModule = DatabaseModule(withConfig("Config/Database", DatabaseConfig.CODEC))
+
+    // Other modules, usually feature ones.
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
     val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
@@ -28,9 +35,30 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         instance = this
     }
 
+    /**
+     * Hytale catches a failed setup and keeps running without the plugin, which would leave every block
+     * unprotected. Stop the server instead.
+     */
+    @Suppress("TooGenericExceptionCaught")
     override fun setup() {
+        try {
+            setupModules()
+        } catch (e: Throwable) {
+            LOGGER.atSevere().withCause(e).log("Horizons failed to start, stopping the server")
+            HytaleServer.get().shutdownServer(
+                ShutdownReason.MOD_ERROR.withMessage(Message.raw("Horizons failed to start: ${e.message}")),
+            )
+            throw e
+        }
+    }
+
+    private fun setupModules() {
         LOGGER.atInfo().log("Horizons is starting...")
 
+        // Early setups, these ones should remain first
+        databaseModule.setup()
+
+        // The rest of the setups
         groupsModule.setup()
         reinforcementModule.setup()
         worldModule.setup()
@@ -38,6 +66,13 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
         // Dummy tab for trying out the menu; remove before release
         SandboxPage.register(menuModule)
+    }
+
+    override fun shutdown() {
+        reinforcementModule.shutdown()
+
+        // Shut down the database module last, so data can be saved accurately
+        databaseModule.shutdown()
     }
 
     companion object {

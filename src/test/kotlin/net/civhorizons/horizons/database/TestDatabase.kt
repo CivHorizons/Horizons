@@ -1,0 +1,35 @@
+package net.civhorizons.horizons.database
+
+import com.zaxxer.hikari.HikariDataSource
+import org.testcontainers.postgresql.PostgreSQLContainer
+
+/**
+ * One throwaway Postgres for the whole test run, migrated with the real migrations. Needs Docker.
+ */
+object TestDatabase {
+    private val container: PostgreSQLContainer by lazy {
+        PostgreSQLContainer("postgres:17").also { it.start() }
+    }
+
+    val dataSource: HikariDataSource by lazy {
+        Postgres.createPool(
+            DatabaseConfig(jdbcUrl = container.jdbcUrl, username = container.username, password = container.password),
+        ).also(Postgres::migrate)
+    }
+
+    fun logSevere(message: String, cause: Throwable?) {
+        System.err.println(message)
+        cause?.printStackTrace()
+    }
+
+    /**
+     * Empty every table, for a fresh start in each test.
+     */
+    fun reset() {
+        dataSource.connection.use { connection ->
+            connection.createStatement().use {
+                it.execute("TRUNCATE reinforcement, group_invite, group_member, group_role, horizons_group")
+            }
+        }
+    }
+}

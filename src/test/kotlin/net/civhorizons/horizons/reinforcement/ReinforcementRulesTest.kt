@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.reinforcement
 
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.util.UUID
 import kotlin.test.Test
@@ -16,8 +16,8 @@ class ReinforcementRulesTest {
     private val member = UUID.randomUUID()
     private val outsider = UUID.randomUUID()
 
-    private fun group(): GroupComponent {
-        val group = GroupComponent.createDefault("Test", owner, "Alice")
+    private fun group(): Group {
+        val group = Group.createDefault("Test", owner, "Alice")
         listOf(admin to "Bob", member to "Carol").forEach { (player, name) ->
             group.invite(owner, player, name)
             group.acceptInvite(player, name)

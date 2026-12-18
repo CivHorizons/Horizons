@@ -11,9 +11,9 @@ import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Kind
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Kind
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
@@ -58,7 +58,7 @@ class GroupRolesPage(
         buildRoles(group, commands, events)
     }
 
-    private fun buildRoles(group: GroupComponent, commands: UICommandBuilder, events: UIEventBuilder) {
+    private fun buildRoles(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
         val me = playerRef.uuid
 
         group.roles.forEachIndexed { i, role ->
@@ -112,7 +112,7 @@ class GroupRolesPage(
         refresh((result as? GroupActionResult.Error)?.toMessage())
     }
 
-    private fun confirmDelete(ref: Ref<EntityStore>, store: Store<EntityStore>, group: GroupComponent, role: UUID) {
+    private fun confirmDelete(ref: Ref<EntityStore>, store: Store<EntityStore>, group: Group, role: UUID) {
         val target = group.findRole(role)
         if (target == null) {
             refresh(GroupActionResult.Error.ROLE_NOT_FOUND.toMessage())

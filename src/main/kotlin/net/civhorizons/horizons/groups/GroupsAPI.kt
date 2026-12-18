@@ -1,49 +1,50 @@
 package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import net.civhorizons.horizons.groups.GroupsModule.GroupDataStore
-import net.civhorizons.horizons.groups.resource.GroupComponent
-import net.civhorizons.horizons.groups.resource.GroupComponent.GroupRole.Permission
-import net.civhorizons.horizons.util.loadAllUUIDs
-import net.civhorizons.horizons.util.save
+import net.civhorizons.horizons.database.DatabaseWriter
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
-class GroupsAPI(val storage: GroupDataStore) {
+class GroupsAPI(
+    private val repository: GroupRepository,
+    private val writes: DatabaseWriter.Channel<UUID, Group>,
+    private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+) {
 
     /**
-     * Every group in the universe, keyed by UUID, including deleted ones. Each group is also saved to its own
-     * file in [storage].
+     * Every group in the universe, keyed by UUID, including deleted ones. This is the live copy: changes are
+     * saved to the database in the background.
      */
-    private val groups = ConcurrentHashMap<UUID, GroupComponent>()
+    private val groups = ConcurrentHashMap<UUID, Group>()
 
     /**
-     * Load every group from disk. Called once while the module sets up.
+     * Load every group from the database. Called once while the module sets up.
      */
     fun load() {
-        groups.putAll(storage.loadAllUUIDs())
+        groups.putAll(repository.loadAll())
     }
 
     /**
      * Get a single group by UUID, even if it is deleted. Use this to resolve what a group owns, such as
-     * reinforcements, and check [GroupComponent.deleted] before letting anyone act through it.
+     * reinforcements, and check [Group.deleted] before letting anyone act through it.
      */
-    fun getGroup(uuid: UUID): GroupComponent? {
+    fun getGroup(uuid: UUID): Group? {
         return groups[uuid]
     }
 
     /**
      * Get a group players can still interact with: one that isn't deleted.
      */
-    fun getActiveGroup(uuid: UUID): GroupComponent? = getGroup(uuid)?.takeUnless { it.deleted }
+    fun getActiveGroup(uuid: UUID): Group? = getGroup(uuid)?.takeUnless { it.deleted }
 
     /**
      * Get an active group only if the player is on it. Group-scoped actions treat
      * "not a member" the same as "doesn't exist" so UUIDs can't be probed.
      */
-    fun getMemberGroup(player: PlayerRef, groupUuid: UUID): GroupComponent? =
+    fun getMemberGroup(player: PlayerRef, groupUuid: UUID): Group? =
         getActiveGroup(groupUuid)?.takeIf { it.isMember(player.uuid) }
 
     /**
@@ -51,31 +52,31 @@ class GroupsAPI(val storage: GroupDataStore) {
      *
      * Groups are already loaded when the module starts.
      */
-    fun getGroups(): Map<UUID, GroupComponent> {
+    fun getGroups(): Map<UUID, Group> {
         return groups
     }
 
     /**
      * Only get active Groups a player is on
      */
-    fun getGroups(player: PlayerRef): Map<UUID, GroupComponent> = getGroups(player.uuid)
+    fun getGroups(player: PlayerRef): Map<UUID, Group> = getGroups(player.uuid)
 
     /**
      * Only get active Groups a player is on
      */
-    fun getGroups(player: UUID): Map<UUID, GroupComponent> {
+    fun getGroups(player: UUID): Map<UUID, Group> {
         return getGroups().filterValues { !it.deleted && it.isMember(player) }
     }
 
     /**
      * Active groups the player has a pending invite to
      */
-    fun getInvitesFor(player: PlayerRef): Map<UUID, GroupComponent> {
+    fun getInvitesFor(player: PlayerRef): Map<UUID, Group> {
         return getGroups().filterValues { !it.deleted && it.invites.containsKey(player.uuid) }
     }
 
     /**
-     * Add a new group and save it to disk, or update an existing one.
+     * Add a new group and save it, or update an existing one.
      * Matching is done via the group's UUID.
      *
      * ```kotlin
@@ -84,10 +85,10 @@ class GroupsAPI(val storage: GroupDataStore) {
      * groupsApi.createOrUpdateGroup(group)
      * ```
      */
-    fun createOrUpdateGroup(group: GroupComponent): GroupComponent {
+    fun createOrUpdateGroup(group: Group): Group {
         synchronized(group) {
             groups[group.uuid] = group
-            storage.save(group.uuid, group)
+            save(group)
         }
         return group
     }
@@ -95,16 +96,20 @@ class GroupsAPI(val storage: GroupDataStore) {
     /**
      * Create a new group with the default roles, Owner and Member, and the player as Owner.
      *
-     * Returns null if the name is invalid. See [GroupComponent.validateName].
+     * Returns null if the name is invalid. See [Group.validateName].
      */
-    fun createNewGroup(playerRef: PlayerRef, name: String): GroupComponent? {
-        val validName = GroupComponent.validateName(name) ?: return null
-        return createOrUpdateGroup(GroupComponent.createDefault(validName, playerRef.uuid, playerRef.username))
+    fun createNewGroup(playerRef: PlayerRef, name: String): Group? {
+        val validName = Group.validateName(name) ?: return null
+        return createOrUpdateGroup(Group.createDefault(validName, playerRef.uuid, playerRef.username))
     }
 
     fun invitePlayer(actor: PlayerRef, groupUuid: UUID, target: PlayerRef): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        val result = mutate(group) { group.invite(actor.uuid, target.uuid, target.username) }
+        val result = mutate(group) {
+            group.invite(actor.uuid, target.uuid, target.username).also {
+                if (it == GroupActionResult.Success) logInvite(group, target.uuid)
+            }
+        }
 
         if (result == GroupActionResult.Success) {
             target.sendMessage(groupsTranslation("invite.received").param("name", group.name))
@@ -114,17 +119,29 @@ class GroupsAPI(val storage: GroupDataStore) {
 
     fun acceptInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
         val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
-        return mutate(group) { group.acceptInvite(player.uuid, player.username) }
+        return mutate(group) {
+            closeInvite(group, player.uuid, { group.acceptInvite(player.uuid, player.username) }) {
+                it.copy(acceptedAt = System.currentTimeMillis())
+            }
+        }
     }
 
     fun declineInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
         val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
-        return mutate(group) { group.declineInvite(player.uuid) }
+        return mutate(group) {
+            closeInvite(group, player.uuid, { group.declineInvite(player.uuid) }) {
+                it.copy(declinedAt = System.currentTimeMillis())
+            }
+        }
     }
 
     fun revokeInvite(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.revokeInvite(actor.uuid, target) }
+        return mutate(group) {
+            closeInvite(group, target, { group.revokeInvite(actor.uuid, target) }) {
+                it.copy(revokedAt = System.currentTimeMillis(), revokedBy = actor.uuid)
+            }
+        }
     }
 
     fun removeMember(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
@@ -180,7 +197,7 @@ class GroupsAPI(val storage: GroupDataStore) {
 
     /**
      * Mark a group deleted. It stays loaded so whatever it owns keeps resolving, but nobody can interact with it.
-     * See [GroupComponent.deleted].
+     * See [Group.deleted].
      */
     fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
@@ -209,11 +226,44 @@ class GroupsAPI(val storage: GroupDataStore) {
      * may have deleted or replaced the group since it was looked up, so those groups aren't changed.
      */
     private fun mutate(
-        group: GroupComponent,
+        group: Group,
         change: () -> GroupActionResult,
     ): GroupActionResult = synchronized(group) {
         if (group.deleted || groups[group.uuid] !== group) return GroupActionResult.Error.NOT_FOUND
 
-        change().also { if (it == GroupActionResult.Success) storage.save(group.uuid, group) }
+        change().also { if (it == GroupActionResult.Success) save(group) }
+    }
+
+    /**
+     * Log [player]'s new pending invite to [group]. Call while holding the group's lock.
+     */
+    private fun logInvite(group: Group, player: UUID) {
+        val invite = group.invites[player] ?: return
+        inviteLog.enqueue(invite.id, InviteRecord(group.uuid, player, invite.copy()))
+    }
+
+    /**
+     * Run [change], which answers or withdraws [player]'s invite to [group], and log how it ended if it succeeded.
+     * Call while holding the group's lock.
+     */
+    private fun closeInvite(
+        group: Group,
+        player: UUID,
+        change: () -> GroupActionResult,
+        outcome: (InviteRecord) -> InviteRecord,
+    ): GroupActionResult {
+        val invite = group.invites[player]
+        return change().also { result ->
+            if (result == GroupActionResult.Success && invite != null) {
+                inviteLog.enqueue(invite.id, outcome(InviteRecord(group.uuid, player, invite.copy())))
+            }
+        }
+    }
+
+    /**
+     * Queue a snapshot of [group] for the database. Call while holding its lock, so the snapshot is consistent.
+     */
+    private fun save(group: Group) {
+        writes.enqueue(group.uuid, group.deepCopy())
     }
 }
