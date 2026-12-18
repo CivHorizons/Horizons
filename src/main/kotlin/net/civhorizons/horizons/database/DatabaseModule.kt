@@ -48,7 +48,8 @@ class DatabaseModule(private val configHandle: Config<DatabaseConfig>) {
     }
 
     /**
-     * Save what's pending and close the pool. Call after the worlds have stopped changing things.
+     * Save what's pending and close the pool. Call after the worlds have stopped changing things,
+     * anything enqueued afterwards is logged as lost.
      */
     fun shutdown() {
         if (!::pool.isInitialized) return

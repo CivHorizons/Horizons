@@ -26,6 +26,17 @@ class ReinforcementStore(
     private val writes: DatabaseWriter.Channel<ReinforcementKey, ReinforcementChange>,
 ) {
 
+    // Set from the shutdown thread while worlds still tick
+    @Volatile
+    private var closed = false
+
+    /**
+     * Refuse every change from now on
+     */
+    fun close() {
+        closed = true
+    }
+
     /**
      * A loaded block's section, its origin position, and the block type there.
      */
@@ -35,14 +46,16 @@ class ReinforcementStore(
         val origin: Vector3i,
         val blockType: BlockType?,
         val section: BlockReinforcementSection?,
+        private val storeClosed: Boolean = false,
     ) {
         val isEmpty: Boolean get() = blockType == null || blockType.id == BlockType.EMPTY_KEY
 
         /**
-         * The section's reinforcements haven't arrived from the database yet. Nothing is known about this block,
-         * so treat it as protected: refuse anything that would break, open, or reinforce it.
+         * The section's reinforcements haven't arrived from the database yet, or the server is shutting down and
+         * changes can no longer be saved. Treat the block as protected: refuse anything that would break, open, or
+         * reinforce it.
          */
-        val isLoading: Boolean get() = section == null || section.isLoading
+        val isLoading: Boolean get() = storeClosed || section == null || section.isLoading
 
         val key: ReinforcementKey get() = ReinforcementKey(grid.world.worldConfig.uuid, origin.x, origin.y, origin.z)
     }
@@ -68,19 +81,19 @@ class ReinforcementStore(
         }
         val originBlocks = grid.store.getComponent(originRef, BlockSection.getComponentType()) ?: return null
         val blockType = BlockType.getAssetMap().getAsset(originBlocks.get(origin.x, origin.y, origin.z))
-        return Location(grid, originRef, origin, blockType, grid.store.getComponent(originRef, sectionType))
+        return Location(grid, originRef, origin, blockType, grid.store.getComponent(originRef, sectionType), closed)
     }
 
     /**
-     * The reinforcement on the block at [location], if any. Always null while the section is loading: check
-     * [Location.isLoading] first.
+     * The reinforcement on the block at [location], if any. Always null while [Location.isLoading], so check
+     * that first.
      *
      * A reinforcement left on a block that is now empty, because something we can't intercept removed it
      * (fluids, fire, physics, commands), is dropped.
      */
     @Suppress("ReturnCount")
     fun get(location: Location): BlockReinforcement? {
-        val section = location.section?.takeUnless { it.isLoading } ?: return null
+        val section = location.section?.takeUnless { location.isLoading } ?: return null
         val origin = location.origin
         val reinforcement = section[origin.x, origin.y, origin.z] ?: return null
         if (location.isEmpty) {
@@ -91,10 +104,10 @@ class ReinforcementStore(
     }
 
     /**
-     * Set the reinforcement at [location]. Ignored while the section is loading.
+     * Set the reinforcement at [location]. Ignored while [Location.isLoading].
      */
     fun put(location: Location, reinforcement: BlockReinforcement) {
-        val section = location.section?.takeUnless { it.isLoading } ?: return
+        val section = location.section?.takeUnless { location.isLoading } ?: return
         val origin = location.origin
         section.put(origin.x, origin.y, origin.z, reinforcement)
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))
@@ -102,7 +115,7 @@ class ReinforcementStore(
 
     @Suppress("ReturnCount")
     fun remove(location: Location): BlockReinforcement? {
-        val section = location.section?.takeUnless { it.isLoading } ?: return null
+        val section = location.section?.takeUnless { location.isLoading } ?: return null
         val origin = location.origin
         val removed = section.remove(origin.x, origin.y, origin.z) ?: return null
         writes.enqueue(location.key, ReinforcementChange.Delete)
@@ -113,7 +126,7 @@ class ReinforcementStore(
      * Save a reinforcement whose health was changed in place.
      */
     fun markNeedsSaving(location: Location) {
-        val section = location.section?.takeUnless { it.isLoading } ?: return
+        val section = location.section?.takeUnless { location.isLoading } ?: return
         val origin = location.origin
         val reinforcement = section[origin.x, origin.y, origin.z] ?: return
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))

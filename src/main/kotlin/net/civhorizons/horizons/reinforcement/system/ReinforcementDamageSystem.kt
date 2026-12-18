@@ -83,7 +83,7 @@ class ReinforcementDamageSystem(
         event.isCancelled = true
         val mode = playerRef?.let { service.players[it.uuid].mode }
         if (mode == Mode.INFO || mode == Mode.REINFORCE) {
-            playerRef?.sendMessage(reinforcementTranslation("loading"))
+            playerRef.sendMessage(reinforcementTranslation("loading"))
         } else {
             service.playBlocked(location, commandBuffer)
         }

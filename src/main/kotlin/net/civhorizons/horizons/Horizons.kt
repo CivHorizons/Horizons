@@ -3,6 +3,8 @@ package net.civhorizons.horizons
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.Constants
 import com.hypixel.hytale.server.core.HytaleServer
+import com.hypixel.hytale.server.core.Message
+import com.hypixel.hytale.server.core.ShutdownReason
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
 import net.civhorizons.horizons.chat.ChatModule
@@ -33,7 +35,24 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         instance = this
     }
 
+    /**
+     * Hytale catches a failed setup and keeps running without the plugin, which would leave every block
+     * unprotected. Stop the server instead.
+     */
+    @Suppress("TooGenericExceptionCaught")
     override fun setup() {
+        try {
+            setupModules()
+        } catch (e: Throwable) {
+            LOGGER.atSevere().withCause(e).log("Horizons failed to start, stopping the server")
+            HytaleServer.get().shutdownServer(
+                ShutdownReason.MOD_ERROR.withMessage(Message.raw("Horizons failed to start: ${e.message}")),
+            )
+            throw e
+        }
+    }
+
+    private fun setupModules() {
         LOGGER.atInfo().log("Horizons is starting...")
 
         // Early setups, these ones should remain first

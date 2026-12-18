@@ -83,6 +83,7 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
     }
 
     fun shutdown() {
+        if (::service.isInitialized) service.store.close()
         if (::loader.isInitialized) loader.close()
     }
 
