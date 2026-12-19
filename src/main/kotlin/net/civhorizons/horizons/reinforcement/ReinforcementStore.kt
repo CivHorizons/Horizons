@@ -11,6 +11,26 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import org.joml.Vector3i
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Told when a block gains, changes or loses its reinforcement. Called on the world thread, after the change.
+ */
+interface ReinforcementListener {
+    /**
+     * [location] now holds [reinforcement]. [previous] is what it held before, if anything.
+     */
+    fun onReinforced(
+        location: ReinforcementStore.Location,
+        reinforcement: BlockReinforcement,
+        previous: BlockReinforcement?,
+    )
+
+    /**
+     * [location] lost [removed]. The block itself may still be there.
+     */
+    fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement)
+}
 
 /**
  * Reads and writes reinforcements by world block position. Call only on the world thread.
@@ -29,6 +49,12 @@ class ReinforcementStore(
     // Set from the shutdown thread while worlds still tick
     @Volatile
     private var closed = false
+
+    private val listeners = CopyOnWriteArrayList<ReinforcementListener>()
+
+    fun addListener(listener: ReinforcementListener) {
+        listeners.add(listener)
+    }
 
     /**
      * Refuse every change from now on
@@ -109,8 +135,10 @@ class ReinforcementStore(
     fun put(location: Location, reinforcement: BlockReinforcement) {
         val section = location.section?.takeUnless { location.isLoading } ?: return
         val origin = location.origin
+        val previous = section[origin.x, origin.y, origin.z]
         section.put(origin.x, origin.y, origin.z, reinforcement)
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))
+        listeners.forEach { it.onReinforced(location, reinforcement, previous) }
     }
 
     @Suppress("ReturnCount")
@@ -119,6 +147,7 @@ class ReinforcementStore(
         val origin = location.origin
         val removed = section.remove(origin.x, origin.y, origin.z) ?: return null
         writes.enqueue(location.key, ReinforcementChange.Delete)
+        listeners.forEach { it.onRemoved(location, removed) }
         return removed
     }
 
