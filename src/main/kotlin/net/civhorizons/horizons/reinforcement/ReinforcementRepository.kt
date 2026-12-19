@@ -1,6 +1,6 @@
 package net.civhorizons.horizons.reinforcement
 
-import com.hypixel.hytale.math.util.ChunkUtil
+import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.bind
@@ -12,15 +12,6 @@ import java.sql.Connection
 import java.sql.Timestamp
 import java.util.UUID
 import javax.sql.DataSource
-
-/**
- * A chunk section's coordinates: world block coordinates shifted right by [ChunkUtil.BITS].
- */
-data class SectionPos(val x: Int, val y: Int, val z: Int) {
-    companion object {
-        fun of(x: Int, y: Int, z: Int) = SectionPos(x shr ChunkUtil.BITS, y shr ChunkUtil.BITS, z shr ChunkUtil.BITS)
-    }
-}
 
 /**
  * Where a reinforcement is, across every world.
