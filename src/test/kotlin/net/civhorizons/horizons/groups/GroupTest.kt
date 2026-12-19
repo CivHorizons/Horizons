@@ -60,11 +60,14 @@ class GroupTest {
                 Permission.REINFORCE,
                 Permission.BYPASS,
                 Permission.ACCESS,
+                Permission.RECEIVE_ALERTS,
+                Permission.READ_LOGS,
+                Permission.MANAGE_SURVEILLANCE,
             ),
             group.role("Admin").permissions.filterValues { it }.keys,
         )
         assertEquals(
-            setOf(Permission.REINFORCE, Permission.ACCESS),
+            setOf(Permission.REINFORCE, Permission.ACCESS, Permission.RECEIVE_ALERTS, Permission.READ_LOGS),
             group.role("Member").permissions.filterValues { it }.keys,
         )
         assertEquals(setOf(group.role("Owner").uuid), group.membership.getValue(owner).roles)
