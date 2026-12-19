@@ -283,12 +283,36 @@ class SurveillanceService(
     fun listBlocks(groups: Collection<UUID>, onLoaded: (List<ListedBlock>?) -> Unit) {
         executor.execute {
             val blocks = try {
-                repository.listForGroups(groups)
+                // Taken before the query, so a change missing from it was saved before the query ran
+                val pending = blockWrites.snapshot()
+                withPending(repository.listForGroups(groups), pending, groups.toSet())
             } catch (e: Exception) {
                 SurveillanceModule.LOGGER.atSevere().withCause(e).log("Listing surveillance blocks failed")
                 null
             }
             onLoaded(blocks)
+        }
+    }
+
+    companion object {
+        /**
+         * [rows] from the database with the changes not saved yet applied over them, sorted by name like the rows.
+         */
+        fun withPending(
+            rows: List<ListedBlock>,
+            pending: Map<SurveillanceKey, SurveillanceChange>,
+            groups: Set<UUID>,
+        ): List<ListedBlock> {
+            val byKey = rows.associateByTo(LinkedHashMap()) { SurveillanceKey(it.world, it.pos.x, it.pos.y, it.pos.z) }
+            pending.forEach { (key, change) ->
+                val block = (change as? SurveillanceChange.Upsert)?.block
+                if (block != null && block.group in groups) {
+                    byKey[key] = ListedBlock(key.world, key.pos, block)
+                } else {
+                    byKey.remove(key)
+                }
+            }
+            return byKey.values.sortedWith(compareBy({ it.block.name }, { it.block.id }))
         }
     }
 
