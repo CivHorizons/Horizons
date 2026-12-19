@@ -1,0 +1,24 @@
+Group {
+  LayoutMode: Left;
+  Padding: (Full: 4);
+
+  Label #Time {
+    Anchor: (Width: 150);
+    Style: (TextColor: #ffffff(0.5));
+  }
+
+  Label #Player {
+    Anchor: (Width: 160, Right: 8);
+    Style: (RenderBold: true);
+  }
+
+  Label #Text {
+    FlexWeight: 1;
+    Style: (Wrap: true);
+  }
+
+  Label #Where {
+    Anchor: (Width: 140, Left: 8);
+    Style: (TextColor: #ffffff(0.5), HorizontalAlignment: End);
+  }
+}
