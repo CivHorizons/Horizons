@@ -4,163 +4,164 @@ import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
 import java.util.UUID
 
 /**
  * Group roles and their permissions, and removing members.
  */
+@Scenarios
 class GroupRoleScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `each default role sees only the buttons it may use`() = scenario {
+        val owner = puppet("Owner")
+        val admin = puppet("Admin", near = owner)
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Club", admin, member)
+        owner.assignRole(group, admin, Group.DEFAULT_ADMIN_ROLE)
 
-        scenario("each default role sees only the buttons it may use") {
-            val owner = puppet("Owner")
-            val admin = puppet("Admin", 2, 1, 0)
-            val member = puppet("Member", -2, 1, 0)
-            val group = createGroup("Club", owner, admin, member)
-            assignRole(owner, group, admin, Group.DEFAULT_ADMIN_ROLE)
+        owner.openGroup(group).apply {
+            expectShown("#InviteButton")
+            expectShown("#DeleteButton")
+            expectShown("#RolesButton")
+        }
 
-            openGroup(owner, group)
-            expectShown(owner, "#InviteButton")
-            expectShown(owner, "#DeleteButton")
-            expectShown(owner, "#RolesButton")
+        admin.openGroup(group).apply {
+            expectShown("#InviteButton")
+            expectShown("#DeleteButton", shown = false)
+            expectShown("#RolesButton", shown = false)
+        }
 
-            openGroup(admin, group)
-            expectShown(admin, "#InviteButton")
-            expectShown(admin, "#DeleteButton", shown = false)
-            expectShown(admin, "#RolesButton", shown = false)
+        member.openGroup(group).apply {
+            expectShown("#InviteButton", shown = false)
+            expectShown("#DeleteButton", shown = false)
+            expectShown("#RolesButton", shown = false)
+        }
+    }
 
-            openGroup(member, group)
-            expectShown(member, "#InviteButton", shown = false)
-            expectShown(member, "#DeleteButton", shown = false)
-            expectShown(member, "#RolesButton", shown = false)
-        },
+    @Scenario
+    fun `an owner removes a member after confirming`() = scenario {
+        val owner = puppet("Owner")
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Club", member)
 
-        scenario("an owner removes a member after confirming") {
-            val owner = puppet("Owner")
-            val member = puppet("Member", 2, 1, 0)
-            val group = createGroup("Club", owner, member)
+        val detail = owner.openGroup(group)
+        owner.click(detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RemoveButton"))
+        owner.expectPage("ConfirmPage")
+        owner.click("#ConfirmButton")
+        owner.expectPage("GroupDetailPage")
 
-            val detail = openGroup(owner, group)
-            click(owner, detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RemoveButton"))
-            expectPage(owner, "ConfirmPage")
-            click(owner, "#ConfirmButton")
-            expectPage(owner, "GroupDetailPage")
+        expectNotMember(group, member)
+    }
 
-            expectNotMember(group, member)
-        },
+    @Scenario
+    fun `an admin can't remove or re-role another admin or the owner`() = scenario {
+        val owner = puppet("Owner")
+        val admin = puppet("Admin", near = owner)
+        val otherAdmin = puppet("Admin2", near = owner)
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Club", admin, otherAdmin, member)
+        owner.assignRole(group, admin, Group.DEFAULT_ADMIN_ROLE)
+        owner.assignRole(group, otherAdmin, Group.DEFAULT_ADMIN_ROLE)
 
-        scenario("an admin can't remove or re-role another admin or the owner") {
-            val owner = puppet("Owner")
-            val admin = puppet("Admin", 2, 1, 0)
-            val otherAdmin = puppet("Admin2", -2, 1, 0)
-            val member = puppet("Member", 0, 1, 2)
-            val group = createGroup("Club", owner, admin, otherAdmin, member)
-            assignRole(owner, group, admin, Group.DEFAULT_ADMIN_ROLE)
-            assignRole(owner, group, otherAdmin, Group.DEFAULT_ADMIN_ROLE)
+        val detail = admin.openGroup(group)
+        detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RemoveButton")
+        detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
+        detail.expectNothingBoundTo(owner.uuid.toString())
+        detail.expectNothingBoundTo(otherAdmin.uuid.toString())
+        expect("removing the other admin through the API is refused") {
+            val result = groups.removeMember(admin.playerRef, group.uuid, otherAdmin.uuid)
+            if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
+        }
+        expectMember(group, otherAdmin, Group.DEFAULT_ADMIN_ROLE)
+        expectMember(group, owner, Group.DEFAULT_OWNER_ROLE)
+    }
 
-            val detail = openGroup(admin, group)
-            expect("${admin.name} can remove and re-role only ${member.name}") {
-                for (target in listOf(owner, otherAdmin)) {
-                    val bound = detail.boundTo(target.uuid.toString())
-                    if (bound.isNotEmpty()) fail("It can click $bound for ${target.name}")
-                }
-                val forMember = detail.boundTo(member.uuid.toString())
-                val controls = listOf("#RemoveButton", "#RoleDropdown")
-                if (!controls.all { control -> forMember.any { it.endsWith(control) } }) {
-                    fail("It can't act on ${member.name} either: $forMember")
-                }
-            }
-            expect("removing the other admin through the API is refused") {
-                val result = groups.removeMember(checkNotNull(admin.playerRef), group.uuid, otherAdmin.uuid)
-                if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
-            }
-            expectMember(group, otherAdmin, Group.DEFAULT_ADMIN_ROLE)
-            expectMember(group, owner, Group.DEFAULT_OWNER_ROLE)
-        },
+    @Scenario
+    fun `promoting a member to Admin lets them invite`() = scenario {
+        val owner = puppet("Owner")
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Club", member)
 
-        scenario("promoting a member to Admin lets them invite") {
-            val owner = puppet("Owner")
-            val member = puppet("Member", 2, 1, 0)
-            val group = createGroup("Club", owner, member)
+        val detail = owner.openGroup(group)
+        val adminRole = role(group, Group.DEFAULT_ADMIN_ROLE)
+        val dropdown = detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
+        owner.click(dropdown, adminRole.uuid.toString())
+        expectMember(group, member, Group.DEFAULT_ADMIN_ROLE)
 
-            val detail = openGroup(owner, group)
-            val adminRole = role(group, Group.DEFAULT_ADMIN_ROLE)
-            val dropdown = detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
-            click(owner, dropdown, adminRole.uuid.toString())
-            expectMember(group, member, Group.DEFAULT_ADMIN_ROLE)
+        member.openGroup(group).expectShown("#InviteButton")
+    }
 
-            openGroup(member, group)
-            expectShown(member, "#InviteButton")
-        },
+    @Scenario
+    fun `a custom role's permissions apply to whoever holds it`() = scenario {
+        val owner = puppet("Owner")
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Club", member)
 
-        scenario("a custom role's permissions apply to whoever holds it") {
-            val owner = puppet("Owner")
-            val member = puppet("Member", 2, 1, 0)
-            val group = createGroup("Club", owner, member)
+        owner.openGroup(group)
+        owner.click("#RolesButton")
+        val roles = owner.expectPage("GroupRolesPage")
+        owner.click("#CreateButton", "Guard")
+        val roleNames = { current(group).roles.map { it.name } }
+        eventually("${group.name} has a role Guard", explain = { "Roles: ${roleNames()}" }) {
+            current(group).roles.any { it.name == "Guard" }
+        }
+        val guard = role(group, "Guard")
 
-            openGroup(owner, group)
-            click(owner, "#RolesButton")
-            expectPage(owner, "GroupRolesPage")
-            click(owner, "#CreateButton", "Guard")
-            val roleNames = { current(group).roles.map { it.name } }
-            eventually("${group.name} has a role Guard", explain = { "Roles: ${roleNames()}" }) {
-                current(group).roles.any { it.name == "Guard" }
-            }
-            val guard = role(group, "Guard")
+        owner.click(roles.selectorFor(guard.uuid.toString(), "#RoleList[", "#EditButton"))
+        val edit = owner.expectPage("GroupRoleEditPage")
+        owner.click("#RenameButton", "Gatekeeper")
+        eventually("the role is called Gatekeeper", explain = { "It is ${role(group, guard.uuid)}" }) {
+            role(group, guard.uuid) == "Gatekeeper"
+        }
 
-            click(owner, awaitBound(owner, guard.uuid.toString(), "#RoleList[", "#EditButton"))
-            expectPage(owner, "GroupRoleEditPage")
-            click(owner, "#RenameButton", "Gatekeeper")
-            eventually("the role is called Gatekeeper", explain = { "It is ${role(group, guard.uuid)}" }) {
-                role(group, guard.uuid) == "Gatekeeper"
-            }
+        val inviteToggle = "\"${Permission.INVITE_MEMBERS.name}\""
+        owner.click(edit.selectorFor(inviteToggle, "#PermissionList[", "#CheckBox"))
+        eventually("Gatekeeper may invite", explain = { "It may not" }) {
+            current(group).roles.first { it.uuid == guard.uuid }.permissions[Permission.INVITE_MEMBERS] == true
+        }
 
-            val inviteToggle = "\"${Permission.INVITE_MEMBERS.name}\""
-            click(owner, awaitBound(owner, inviteToggle, "#PermissionList[", "#CheckBox"))
-            eventually("Gatekeeper may invite", explain = { "It may not" }) {
-                current(group).roles.first { it.uuid == guard.uuid }.permissions[Permission.INVITE_MEMBERS] == true
-            }
+        val detail = owner.openGroup(group)
+        val dropdown = detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
+        owner.click(dropdown, guard.uuid.toString())
+        expectMember(group, member, "Gatekeeper")
 
-            val detail = openGroup(owner, group)
-            val dropdown = detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
-            click(owner, dropdown, guard.uuid.toString())
-            expectMember(group, member, "Gatekeeper")
+        member.openGroup(group).apply {
+            expectShown("#InviteButton")
+            expectShown("#DeleteButton", shown = false)
+        }
+    }
 
-            openGroup(member, group)
-            expectShown(member, "#InviteButton")
-            expectShown(member, "#DeleteButton", shown = false)
-        },
+    @Scenario
+    fun `a role can't be moved above the actor's own`() = scenario {
+        val owner = puppet("Owner")
+        val admin = puppet("Admin", near = owner)
+        val group = owner.createGroup("Club", admin)
+        owner.assignRole(group, admin, Group.DEFAULT_ADMIN_ROLE)
+        owner.setPermission(group, Group.DEFAULT_ADMIN_ROLE, Permission.MANAGE_ROLES, granted = true)
+        action("${owner.name} creates the role Guard") {
+            val result = groups.createRole(owner.playerRef, group.uuid, "Guard")
+            check(result == GroupActionResult.Success) { "It returned $result" }
+        }
+        val guard = role(group, "Guard")
+        val adminRank = { current(group).rankOf(role(group, Group.DEFAULT_ADMIN_ROLE).uuid) }
+        val guardRank = { current(group).rankOf(guard.uuid) }
 
-        scenario("a role can't be moved above the actor's own") {
-            val owner = puppet("Owner")
-            val admin = puppet("Admin", 2, 1, 0)
-            val group = createGroup("Club", owner, admin)
-            assignRole(owner, group, admin, Group.DEFAULT_ADMIN_ROLE)
-            setPermission(owner, group, Group.DEFAULT_ADMIN_ROLE, Permission.MANAGE_ROLES, granted = true)
-            action("${owner.name} creates the role Guard") {
-                val result = groups.createRole(checkNotNull(owner.playerRef), group.uuid, "Guard")
-                check(result == GroupActionResult.Success) { "It returned $result" }
-            }
-            val guard = role(group, "Guard")
-            val adminRank = { current(group).rankOf(role(group, Group.DEFAULT_ADMIN_ROLE).uuid) }
-            val guardRank = { current(group).rankOf(guard.uuid) }
-
-            openGroup(admin, group)
-            click(admin, "#RolesButton")
-            val roles = expectPage(admin, "GroupRolesPage")
-            expect("${admin.name} can edit Guard but not move it up") {
-                val bound = roles.boundTo(guard.uuid.toString())
-                if (bound.none { it.endsWith("#EditButton") }) fail("It can't edit it: $bound")
-                if (bound.any { it.endsWith("#UpButton") }) fail("It can move it up")
-            }
-            expect("moving Guard up through the API is refused") {
-                val result = groups.moveRole(checkNotNull(admin.playerRef), group.uuid, guard.uuid, up = true)
-                if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
-                if (guardRank() <= adminRank()) fail("Guard is at rank ${guardRank()}, Admin at ${adminRank()}")
-            }
-        },
-    )
+        admin.openGroup(group)
+        admin.click("#RolesButton")
+        val roles = admin.expectPage("GroupRolesPage")
+        roles.selectorFor(guard.uuid.toString(), suffix = "#EditButton")
+        expect("${admin.name} can't move Guard up") {
+            val up = roles.boundTo(guard.uuid.toString()).filter { it.endsWith("#UpButton") }
+            if (up.isNotEmpty()) fail("It can click $up")
+        }
+        expect("moving Guard up through the API is refused") {
+            val result = groups.moveRole(admin.playerRef, group.uuid, guard.uuid, up = true)
+            if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
+            if (guardRank() <= adminRank()) fail("Guard is at rank ${guardRank()}, Admin at ${adminRank()}")
+        }
+    }
 
     private fun GroupSteps.role(group: Group, uuid: UUID): String? =
         current(group).roles.find { it.uuid == uuid }?.name

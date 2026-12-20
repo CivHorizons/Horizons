@@ -1,11 +1,10 @@
 package net.civhorizons.horizons.groups
 
-import com.hypixel.hytale.server.core.universe.PlayerRef
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group.GroupRole
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
-import net.civhorizons.puppet.player.Puppet
-import net.civhorizons.puppet.player.PuppetPage
+import net.civhorizons.puppet.scenario.Actor
+import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.ScenarioContext
 
 /**
@@ -19,30 +18,28 @@ interface GroupSteps : ScenarioContext {
     val groups: GroupsAPI get() = Horizons.instance.groupsModule.api
 
     /**
-     * [owner] creates a group, then invites each of [members]
-     * The group is deleted when the scenario ends.
+     * Create a group, then invite each of [members], who accept. The group is deleted when the scenario ends.
      *
      * This run's tag is appended to the group name, to prevent clashes
      *
      * @return the group as it is once everyone has joined
      */
-    fun createGroup(name: String, owner: Puppet, vararg members: Puppet): Group {
+    fun Actor.createGroup(name: String, vararg members: Actor): Group {
+        val owner = this
         val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
 
         return action("${owner.name} creates group $name$joining") {
-            val ownerRef = owner.online()
-            val created = checkNotNull(groups.createNewGroup(ownerRef, uniqueName(name))) {
+            val created = checkNotNull(groups.createNewGroup(owner.playerRef, uniqueName(name))) {
                 "${owner.name} couldn't create group $name"
             }
 
             onCleanUp {
-                owner.playerRef?.let { groups.deleteGroup(it, created.uuid) }
+                owner.puppet.playerRef?.let { groups.deleteGroup(it, created.uuid) }
             }
 
             for (member in members) {
-                val memberRef = member.online()
-                groups.invitePlayer(ownerRef, created.uuid, memberRef)
-                groups.acceptInvite(memberRef, created.uuid)
+                groups.invitePlayer(owner.playerRef, created.uuid, member.playerRef)
+                groups.acceptInvite(member.playerRef, created.uuid)
             }
 
             // Read it again: the group returned by createNewGroup doesn't list the members who joined since
@@ -62,109 +59,72 @@ interface GroupSteps : ScenarioContext {
         checkNotNull(current(group).roles.find { it.name == name }) { "${group.name} has no role $name" }
 
     /**
-     * [by] invites [target] to [group], without the menu.
+     * Invite [target] to [group], without the menu.
      */
-    fun invite(by: Puppet, group: Group, target: Puppet) =
-        action("${by.name} invites ${target.name} to ${group.name}") {
-            groups.invitePlayer(by.online(), group.uuid, target.online()).succeeded()
+    fun Actor.invite(group: Group, target: Actor) = action("$name invites ${target.name} to ${group.name}") {
+        groups.invitePlayer(playerRef, group.uuid, target.playerRef).succeeded()
+    }
+
+    /**
+     * Give [target] the role [roleName] in [group], without the menu.
+     */
+    fun Actor.assignRole(group: Group, target: Actor, roleName: String) =
+        action("$name makes ${target.name} $roleName of ${group.name}") {
+            groups.setMemberRole(playerRef, group.uuid, target.uuid, role(group, roleName).uuid).succeeded()
         }
 
     /**
-     * [by] gives [target] the role [roleName] in [group], without the menu.
+     * Grant or take away [permission] from [roleName] in [group], without the menu.
      */
-    fun assignRole(by: Puppet, group: Group, target: Puppet, roleName: String) =
-        action("${by.name} makes ${target.name} $roleName of ${group.name}") {
-            groups.setMemberRole(by.online(), group.uuid, target.uuid, role(group, roleName).uuid).succeeded()
-        }
-
-    /**
-     * [by] grants or takes away [permission] from [roleName] in [group], without the menu.
-     */
-    fun setPermission(by: Puppet, group: Group, roleName: String, permission: Permission, granted: Boolean) =
-        action("${by.name} ${if (granted) "grants $permission to" else "takes $permission from"} $roleName") {
+    fun Actor.setPermission(group: Group, roleName: String, permission: Permission, granted: Boolean) =
+        action("$name ${if (granted) "grants $permission to" else "takes $permission from"} $roleName") {
             val role = role(group, roleName)
-            groups.setRolePermission(by.online(), group.uuid, role.uuid, permission, granted).succeeded()
+            groups.setRolePermission(playerRef, group.uuid, role.uuid, permission, granted).succeeded()
         }
 
     /**
-     * [by] removes [target] from [group], without the menu.
+     * Remove [target] from [group], without the menu.
      */
-    fun removeMember(by: Puppet, group: Group, target: Puppet) =
-        action("${by.name} removes ${target.name} from ${group.name}") {
-            groups.removeMember(by.online(), group.uuid, target.uuid).succeeded()
+    fun Actor.removeMember(group: Group, target: Actor) =
+        action("$name removes ${target.name} from ${group.name}") {
+            groups.removeMember(playerRef, group.uuid, target.uuid).succeeded()
         }
 
     /**
-     * [by] deletes [group], without the menu.
+     * Delete [group], without the menu.
      */
-    fun deleteGroup(by: Puppet, group: Group) = action("${by.name} deletes ${group.name}") {
-        groups.deleteGroup(by.online(), group.uuid).succeeded()
+    fun Actor.deleteGroup(group: Group) = action("$name deletes ${group.name}") {
+        groups.deleteGroup(playerRef, group.uuid).succeeded()
     }
 
     /**
-     * [puppet] opens /groups, then [group] from the sidebar.
+     * Open /groups, then [group] from the sidebar.
      */
-    fun openGroup(puppet: Puppet, group: Group): PuppetPage {
-        command(puppet, "groups")
-        val home = expectPage(puppet, "GroupsHomePage")
-        click(puppet, home.selectorFor(group.uuid.toString(), "#SidebarGroupList["))
-        return expectPage(puppet, "GroupDetailPage")
+    fun Actor.openGroup(group: Group): PageView {
+        command("groups")
+        val home = expectPage("GroupsHomePage")
+        click(home.selectorFor(group.uuid.toString(), "#SidebarGroupList["))
+        return expectPage("GroupDetailPage")
     }
 
     /**
-     * Expect [puppet] to be in [group], with the role [roleName] if given.
+     * Expect [actor] to be in [group], with the role [roleName] if given.
      */
-    fun expectMember(group: Group, puppet: Puppet, roleName: String? = null) {
+    fun expectMember(group: Group, actor: Actor, roleName: String? = null) {
         var found = "not a member"
-        eventually("${puppet.name} is ${roleName ?: "a member"} of ${group.name}", explain = { "It is $found" }) {
+        eventually("${actor.name} is ${roleName ?: "a member"} of ${group.name}", explain = { "It is $found" }) {
             val current = current(group)
-            found = current.roleOf(puppet.uuid)?.name ?: "not a member"
-            current.isMember(puppet.uuid) && (roleName == null || found == roleName)
+            found = current.roleOf(actor.uuid)?.name ?: "not a member"
+            current.isMember(actor.uuid) && (roleName == null || found == roleName)
         }
     }
 
-    fun expectNotMember(group: Group, puppet: Puppet) =
-        eventually("${puppet.name} isn't a member of ${group.name}", explain = { "It still is" }) {
-            !current(group).isMember(puppet.uuid)
-        }
-
-    /**
-     * The selector on this page bound to [id], such as a group's or player's UUID, that starts with [prefix] and
-     * ends with [suffix].
-     */
-    fun PuppetPage.selectorFor(id: String, prefix: String = "", suffix: String = ""): String =
-        boundTo(id).firstOrNull { it.startsWith(prefix) && it.endsWith(suffix) }
-            ?: fail("Nothing on $key starting $prefix and ending $suffix is bound to $id. Bound: ${bindings.keys}")
-
-    /**
-     * Wait until [puppet]'s page binds something to [id] that starts with [prefix] and ends with [suffix], as a page
-     * does once it has been rebuilt with it.
-     *
-     * @return its selector
-     */
-    fun awaitBound(puppet: Puppet, id: String, prefix: String = "", suffix: String = ""): String {
-        var found: String? = null
-        eventually("${puppet.name}'s page has $prefix...$suffix for $id", explain = {
-            "Bound: ${puppet.page?.bindings?.keys}"
-        }) {
-            found = puppet.page?.boundTo(id)?.firstOrNull { it.startsWith(prefix) && it.endsWith(suffix) }
-            found != null
-        }
-        return checkNotNull(found)
-    }
-
-    /**
-     * Expect the element at [selector] on [puppet]'s page to be shown, or hidden.
-     */
-    fun expectShown(puppet: Puppet, selector: String, shown: Boolean = true) =
-        expect("${puppet.name} ${if (shown) "sees" else "doesn't see"} $selector") {
-            val page = puppet.page ?: fail("${puppet.name} has no page open")
-            if (page.isVisible(selector) != shown) fail("It is ${if (shown) "hidden" else "shown"}")
+    fun expectNotMember(group: Group, actor: Actor) =
+        eventually("${actor.name} isn't a member of ${group.name}", explain = { "It still is" }) {
+            !current(group).isMember(actor.uuid)
         }
 
     private fun GroupActionResult.succeeded() {
         check(this == GroupActionResult.Success) { "It failed: $this" }
     }
-
-    private fun Puppet.online(): PlayerRef = checkNotNull(playerRef) { "$name isn't online" }
 }

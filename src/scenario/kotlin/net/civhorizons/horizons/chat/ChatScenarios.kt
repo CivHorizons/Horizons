@@ -3,74 +3,83 @@ package net.civhorizons.horizons.chat
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
+import net.civhorizons.puppet.scenario.pos
 
 /**
  * Group chat and local chat.
  */
+@Scenarios
 class ChatScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `group chat with a message reaches online members and nobody else`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val member = puppet("Member", RIGHT)
+        val outsider = puppet("Outsider", ACROSS)
+        val group = owner.createGroup("Chat", member)
+        val text = uniqueName("hello")
 
-        scenario("/c <group> <message> reaches online members and nobody else") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", 2, 1, -3)
-            val outsider = puppet("Outsider", 0, 1, 3)
-            val group = createGroup("Chat", owner, member)
-            val text = uniqueName("hello")
+        owner.command("c ${group.name} $text")
+        member.expectChatText("[${group.name}] ${owner.name}: $text")
+        owner.expectChatText("[${group.name}] ${owner.name}: $text")
+        outsider.expectNoChatText(text)
+    }
 
-            command(owner, "c ${group.name} $text")
-            expectChatText(member, "[${group.name}] ${owner.name}: $text")
-            expectChatText(owner, "[${group.name}] ${owner.name}: $text")
-            expectNoChatText(outsider, text)
-        },
+    @Scenario
+    fun `group chat with only a group name sends all chat there until switched back`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val member = puppet("Member", RIGHT)
+        val outsider = puppet("Outsider", ACROSS)
+        val group = owner.createGroup("Chat", member)
 
-        scenario("/c <group> sends all chat to the group until /c switches back") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", 2, 1, -3)
-            val outsider = puppet("Outsider", 0, 1, 3)
-            val group = createGroup("Chat", owner, member)
+        owner.command("c ${group.name}")
+        owner.expectChat(FOCUSED)
+        val toGroup = uniqueName("secret")
+        owner.say(toGroup)
+        member.expectChatText("[${group.name}] ${owner.name}: $toGroup")
+        outsider.expectNoChatText(toGroup)
 
-            command(owner, "c ${group.name}")
-            expectChat(owner, FOCUSED)
-            val toGroup = uniqueName("secret")
-            say(owner, toGroup)
-            expectChatText(member, "[${group.name}] ${owner.name}: $toGroup")
-            expectNoChatText(outsider, toGroup)
+        owner.command("c")
+        owner.expectChat(UNFOCUSED)
+        val toAll = uniqueName("public")
+        owner.say(toAll)
+        outsider.expectChatText(toAll)
+        member.expectNoChatText("[${group.name}] ${owner.name}: $toAll")
+    }
 
-            command(owner, "c")
-            expectChat(owner, UNFOCUSED)
-            val toAll = uniqueName("public")
-            say(owner, toAll)
-            expectChatText(outsider, toAll)
-            expectNoChatText(member, "[${group.name}] ${owner.name}: $toAll")
-        },
+    @Scenario
+    fun `group chat to a group you're not in is refused`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val stranger = puppet("Stranger", RIGHT)
+        val group = owner.createGroup("Chat")
+        val text = uniqueName("sneak")
 
-        scenario("/c to a group you're not in is refused") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", 2, 1, -3)
-            val group = createGroup("Chat", owner)
-            val text = uniqueName("sneak")
+        stranger.command("c ${group.name} $text")
+        stranger.expectChat(NOT_FOUND)
+        owner.expectNoChatText(text)
+    }
 
-            command(stranger, "c ${group.name} $text")
-            expectChat(stranger, NOT_FOUND)
-            expectNoChatText(owner, text)
-        },
+    @Scenario
+    fun `public chat doesn't reach a player in another world`() = scenario {
+        val speaker = puppet("Speaker", LEFT)
+        val near = puppet("Near", RIGHT)
+        val away = puppet("Away", ACROSS)
+        val other = createWorld()
+        away.teleport(pos(0, 1, 0), other)
+        val text = uniqueName("hi")
 
-        scenario("public chat doesn't reach a player in another world") {
-            val speaker = puppet("Speaker", -2, 1, -3)
-            val near = puppet("Near", 2, 1, -3)
-            val away = puppet("Away", 0, 1, 3)
-            val other = createWorld()
-            teleport(away, 0, 1, 0, other)
-            val text = uniqueName("hi")
-
-            say(speaker, text)
-            expectChatText(near, text)
-            expectNoChatText(away, text)
-        },
-    )
+        speaker.say(text)
+        near.expectChatText(text)
+        away.expectNoChatText(text)
+    }
 
     private companion object {
+        // Two puppets side by side, and one across from them, all well within local chat's range
+        val LEFT = pos(-2, 1, -3)
+        val RIGHT = pos(2, 1, -3)
+        val ACROSS = pos(0, 1, 3)
+
         const val FOCUSED = "horizons-chat.group.focused"
         const val UNFOCUSED = "horizons-chat.group.unfocused"
         const val NOT_FOUND = "horizons-chat.group.notfound"

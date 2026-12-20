@@ -1,9 +1,10 @@
 package net.civhorizons.horizons.surveillance
 
+import net.civhorizons.puppet.scenario.pos
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Block ids, message keys, timings and positions the surveillance scenarios use.
+ * Block ids, message keys, timings and spots the surveillance scenarios use.
  */
 internal object SurveillanceScenarioValues {
     const val ALERT = "horizons-surveillance.alert.enter"
@@ -17,12 +18,14 @@ internal object SurveillanceScenarioValues {
     const val LETHAL = 1000f
     val SETTLE = 500.milliseconds
 
-    const val BLOCK_X = 0
+    // The block under test, and where its group's owner stands, just behind it
+    val BLOCK = pos(0, 1, 0)
+    val OWNER_SPOT = pos(-2, 1, -3)
 
     // Out of a Sentry's and a Sentinel's range, and inside it
-    const val FAR = 25
-    const val NEAR = 3
+    val FAR = pos(25, 1, 0)
+    val NEAR = pos(3, 1, 0)
 
     // Outside a Sentinel's range, inside a Sentry's
-    const val SENTINEL_EDGE = 7
+    val SENTINEL_EDGE = pos(7, 1, 0)
 }

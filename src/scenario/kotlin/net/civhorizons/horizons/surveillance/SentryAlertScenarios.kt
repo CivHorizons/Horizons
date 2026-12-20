@@ -6,163 +6,173 @@ import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASI
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.ALERT
-import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK_X
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.FAR
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.NEAR
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.PLACE_INACTIVE
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
 
 /**
  * Sentry alerts, and who hears them.
  *
- * Each scenario has its own patch of flat ground. The block under test is at [BLOCK_X], 1, 0. Members stand just
- * behind it, at z = -3. Strangers start at [FAR], out of its range, and walk to [NEAR], inside it.
+ * Each scenario has its own patch of flat ground. The block under test is at [BLOCK]. Its owner stands just behind it,
+ * at [OWNER_SPOT], and other members next to them. Strangers start [FAR], out of its range, and walk [NEAR], inside it.
  */
+@Scenarios
 class SentryAlertScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `a sentry alerts every member when a stranger walks in, but not the stranger`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch", member)
 
-        scenario("a sentry alerts every member when a stranger walks in, but not the stranger") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", 2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner, member)
+        owner.placeReinforced(SENTRY, BLOCK, group)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+        stranger.walk(NEAR)
+        owner.expectChat(ALERT)
+        member.expectChat(ALERT)
+        stranger.expectNoChat(ALERT)
+    }
 
-            walk(stranger, NEAR, 1, 0)
-            expectChat(owner, ALERT)
-            expectChat(member, ALERT)
-            expectNoChat(stranger, ALERT)
-        },
+    @Scenario
+    fun `a stranger who comes back within the cooldown sets off no second alert`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
 
-        scenario("a stranger who comes back within the cooldown sets off no second alert") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner)
+        owner.placeReinforced(SENTRY, BLOCK, group)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+        stranger.walk(NEAR)
+        owner.expectChat(ALERT)
 
-            walk(stranger, NEAR, 1, 0)
-            expectChat(owner, ALERT)
+        stranger.walk(FAR)
+        stranger.walk(NEAR)
+        owner.expectNoChat(ALERT)
+    }
 
-            walk(stranger, FAR, 1, 0)
-            walk(stranger, NEAR, 1, 0)
-            expectNoChat(owner, ALERT)
-        },
+    @Scenario
+    fun `a member walking in sets off no alert`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", FAR)
+        val group = owner.createGroup("Watch", member)
 
-        scenario("a member walking in sets off no alert") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", FAR, 1, 0)
-            val group = createGroup("Watch", owner, member)
+        owner.placeReinforced(SENTRY, BLOCK, group)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+        member.walk(NEAR)
+        owner.expectNoChat(ALERT)
+    }
 
-            walk(member, NEAR, 1, 0)
-            expectNoChat(owner, ALERT)
-        },
+    @Scenario
+    fun `a member who muted the group hears no alerts, and the others still do`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch", member)
 
-        scenario("a member who muted the group hears no alerts, and the others still do") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", 2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner, member)
+        owner.placeReinforced(SENTRY, BLOCK, group)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+        owner.command("surveillance")
+        owner.expectPage("SurveillanceTabPage")
 
-            command(owner, "surveillance")
-            expectPage(owner, "SurveillanceTabPage")
+        // The owner's only group, so the first in the alerts list
+        owner.click("#AlertList[0] #CheckBox")
+        eventually("${owner.name} has muted ${group.name}", explain = { "It isn't muted" }) {
+            surveillance.isMuted(owner.uuid, group.uuid)
+        }
 
-            // The owner's only group, so the first in the alerts list
-            click(owner, "#AlertList[0] #CheckBox")
-            eventually("${owner.name} has muted ${group.name}", explain = { "It isn't muted" }) {
-                surveillance.isMuted(owner.uuid, group.uuid)
-            }
+        stranger.walk(NEAR)
+        member.expectChat(ALERT)
+        owner.expectNoChat(ALERT)
+    }
 
-            walk(stranger, NEAR, 1, 0)
-            expectChat(member, ALERT)
-            expectNoChat(owner, ALERT)
-        },
+    @Scenario
+    fun `a sentry whose reinforcement is gone sets off no alert`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
 
-        scenario("a sentry whose reinforcement is gone sets off no alert") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner)
+        owner.placeReinforced(SENTRY, BLOCK, group)
+        removeReinforcement(BLOCK)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
-            removeReinforcement(BLOCK_X, 1, 0)
+        stranger.walk(NEAR)
+        owner.expectNoChat(ALERT)
+    }
 
-            walk(stranger, NEAR, 1, 0)
-            expectNoChat(owner, ALERT)
-        },
+    @Scenario
+    fun `a member removed from the group sets off the sentry`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", FAR)
+        val group = owner.createGroup("Watch", member)
 
-        scenario("a member removed from the group sets off the sentry") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", FAR, 1, 0)
-            val group = createGroup("Watch", owner, member)
+        owner.placeReinforced(SENTRY, BLOCK, group)
+        owner.removeMember(group, member)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
-            removeMember(owner, group, member)
+        member.walk(NEAR)
+        owner.expectChat(ALERT)
+        member.expectNoChat(ALERT)
+    }
 
-            walk(member, NEAR, 1, 0)
-            expectChat(owner, ALERT)
-            expectNoChat(member, ALERT)
-        },
+    @Scenario
+    fun `a member without Receive Alerts hears nothing`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch", member)
 
-        scenario("a member without Receive Alerts hears nothing") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val member = puppet("Member", 2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner, member)
+        owner.placeReinforced(SENTRY, BLOCK, group)
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.RECEIVE_ALERTS, granted = false)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
-            setPermission(owner, group, Group.DEFAULT_MEMBER_ROLE, Permission.RECEIVE_ALERTS, granted = false)
+        stranger.walk(NEAR)
+        owner.expectChat(ALERT)
+        member.expectNoChat(ALERT)
+    }
 
-            walk(stranger, NEAR, 1, 0)
-            expectChat(owner, ALERT)
-            expectNoChat(member, ALERT)
-        },
+    @Scenario
+    fun `an unreinforced sentry tells its placer it does nothing yet`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
 
-        scenario("an unreinforced sentry tells its placer it does nothing yet") {
-            val owner = puppet("Owner", -2, 1, -3)
+        owner.place(SENTRY, BLOCK)
+        owner.expectChat(PLACE_INACTIVE)
+        expect("there is no active Sentry") {
+            surveillanceAt(BLOCK)?.let { fail("There is one: ${it.block.name}") }
+        }
+    }
 
-            place(owner, SENTRY, BLOCK_X, 1, 0)
-            expectChat(owner, PLACE_INACTIVE)
-            expect("there is no active Sentry") {
-                surveillanceAt(BLOCK_X, 1, 0)?.let { fail("There is one: ${it.block.name}") }
-            }
-        },
+    @Scenario
+    fun `reinforcing a placed sentry afterwards activates it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
 
-        scenario("reinforcing a placed sentry afterwards activates it") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner)
+        owner.place(SENTRY, BLOCK)
+        owner.expectChat(PLACE_INACTIVE)
 
-            place(owner, SENTRY, BLOCK_X, 1, 0)
-            expectChat(owner, PLACE_INACTIVE)
+        owner.command("rr ${group.name}")
+        removeWhenDone(BLOCK)
+        owner.hold(BASIC)
+        owner.hit(BLOCK)
+        owner.expectChat(REINFORCE_DONE)
 
-            command(owner, "rr ${group.name}")
-            removeWhenDone(BLOCK_X, 1, 0)
-            hold(owner, BASIC)
-            hit(owner, BLOCK_X, 1, 0)
-            expectChat(owner, REINFORCE_DONE)
+        stranger.walk(NEAR)
+        owner.expectChat(ALERT)
+    }
 
-            walk(stranger, NEAR, 1, 0)
-            expectChat(owner, ALERT)
-        },
+    @Scenario
+    fun `a deleted group's sentry goes quiet`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
 
-        scenario("a deleted group's sentry goes quiet") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner)
+        owner.placeReinforced(SENTRY, BLOCK, group)
+        owner.deleteGroup(group)
 
-            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
-            deleteGroup(owner, group)
-
-            walk(stranger, NEAR, 1, 0)
-            expectNoChat(owner, ALERT)
-        },
-    )
+        stranger.walk(NEAR)
+        owner.expectNoChat(ALERT)
+    }
 }

@@ -5,6 +5,7 @@ import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_NO_GROUP
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_GROUP
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_MATERIAL
@@ -14,133 +15,137 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.INFO_R
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_INFO
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
 
 /**
  * The fortify, reinforce and info modes, and their commands.
  *
- * The block under test is at 0, 1, 0. Its group's members stand behind it, at z = -3, and strangers beside them.
+ * The block under test is at [BLOCK]. Its owner stands behind it, at [OWNER_SPOT], and strangers next to them.
  */
+@Scenarios
 class ReinforcementModeScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `fortify mode reinforces each placed block and uses one material`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.clearInventory()
+        owner.give(BASIC, 3)
 
-        scenario("fortify mode reinforces each placed block and uses one material") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            clearInventory(owner)
-            give(owner, BASIC, 3)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+        owner.place(STONE, BLOCK)
 
-            command(owner, "rf ${group.name} $BASIC")
-            expectChat(owner, MODE_FORTIFY)
-            removeWhenDone(0, 1, 0)
-            place(owner, STONE, 0, 1, 0)
+        expectReinforced(BLOCK, group, BASIC)
+        owner.expectCarrying(BASIC, 2)
+    }
 
-            expectReinforced(0, 1, 0, group, BASIC)
-            expectCarrying(owner, BASIC, 2)
-        },
+    @Scenario
+    fun `fortify mode with no material left refuses the placement`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.clearInventory()
 
-        scenario("fortify mode with no material left refuses the placement") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            clearInventory(owner)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+        val placed = owner.tryPlace(STONE, BLOCK)
 
-            command(owner, "rf ${group.name} $BASIC")
-            expectChat(owner, MODE_FORTIFY)
-            removeWhenDone(0, 1, 0)
-            val placed = tryPlace(owner, STONE, 0, 1, 0)
+        owner.expectChat(FORTIFY_OUT)
+        expect("the block wasn't placed") { if (placed) fail("It was") }
+        expectBlock(BLOCK, null)
+    }
 
-            expectChat(owner, FORTIFY_OUT)
-            expect("the block wasn't placed") { if (placed) fail("It was") }
-            expectBlock(0, 1, 0, null)
-        },
+    @Scenario
+    fun `reinforce mode reinforces a hit block with the held material`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(STONE, BLOCK)
+        owner.clearInventory()
 
-        scenario("reinforce mode reinforces a hit block with the held material") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            place(owner, STONE, 0, 1, 0)
-            clearInventory(owner)
+        owner.command("rr ${group.name}")
+        owner.expectChat(MODE_REINFORCE)
+        removeWhenDone(BLOCK)
+        owner.hold(BASIC, 2)
+        owner.hit(BLOCK)
 
-            command(owner, "rr ${group.name}")
-            expectChat(owner, MODE_REINFORCE)
-            removeWhenDone(0, 1, 0)
-            hold(owner, BASIC, 2)
-            hit(owner, 0, 1, 0)
+        owner.expectChat(REINFORCE_DONE)
+        expectReinforced(BLOCK, group, BASIC)
+        owner.expectCarrying(BASIC, 1)
+        expectBlock(BLOCK, STONE)
+    }
 
-            expectChat(owner, REINFORCE_DONE)
-            expectReinforced(0, 1, 0, group, BASIC)
-            expectCarrying(owner, BASIC, 1)
-            expectBlock(0, 1, 0, STONE)
-        },
+    @Scenario
+    fun `hitting with a different material replaces the reinforcement and refunds the old one`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.clearInventory()
 
-        scenario("hitting with a different material replaces the reinforcement and refunds the old one") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
-            clearInventory(owner)
+        owner.command("rr ${group.name}")
+        owner.expectChat(MODE_REINFORCE)
 
-            command(owner, "rr ${group.name}")
-            expectChat(owner, MODE_REINFORCE)
+        // The same material on an undamaged reinforcement changes nothing and only describes it
+        owner.hold(BASIC)
+        owner.hit(BLOCK)
+        owner.expectChat(INFO_REINFORCED)
+        owner.expectCarrying(BASIC, 1)
 
-            // The same material on an undamaged reinforcement changes nothing and only describes it
-            hold(owner, BASIC)
-            hit(owner, 0, 1, 0)
-            expectChat(owner, INFO_REINFORCED)
-            expectCarrying(owner, BASIC, 1)
+        owner.hold(REINFORCED)
+        owner.hit(BLOCK)
+        owner.expectChat(REINFORCE_DONE)
+        expectReinforced(BLOCK, group, REINFORCED)
+        owner.expectCarrying(REINFORCED, 0)
+        owner.expectCarrying(BASIC, 1)
+    }
 
-            hold(owner, REINFORCED)
-            hit(owner, 0, 1, 0)
-            expectChat(owner, REINFORCE_DONE)
-            expectReinforced(0, 1, 0, group, REINFORCED)
-            expectCarrying(owner, REINFORCED, 0)
-            expectCarrying(owner, BASIC, 1)
-        },
+    @Scenario
+    fun `info mode reports a block's reinforcement without damaging it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.place(STONE, NEXT_BLOCK)
 
-        scenario("info mode reports a block's reinforcement without damaging it") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", 2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
-            place(owner, STONE, 2, 1, 0)
+        stranger.command("ri")
+        stranger.expectChat(MODE_INFO)
+        stranger.hold(PICKAXE)
 
-            command(stranger, "ri")
-            expectChat(stranger, MODE_INFO)
-            hold(stranger, PICKAXE)
+        stranger.hit(BLOCK)
+        stranger.expectChat(INFO_REINFORCED)
+        expectDamaged(BLOCK, damaged = false)
 
-            hit(stranger, 0, 1, 0)
-            expectChat(stranger, INFO_REINFORCED)
-            expect("the reinforcement is at full strength") {
-                val reinforcement = reinforcementAt(0, 1, 0) ?: fail("It is gone")
-                if (reinforcement.health < reinforcement.maxHealth) fail("It is at ${reinforcement.health}")
-            }
+        stranger.hit(NEXT_BLOCK)
+        stranger.expectChat(INFO_NONE)
+        expectBlock(NEXT_BLOCK, STONE)
+    }
 
-            hit(stranger, 2, 1, 0)
-            expectChat(stranger, INFO_NONE)
-            expectBlock(2, 1, 0, STONE)
-        },
+    @Scenario
+    fun `mode commands with no group or an unknown one explain why`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
 
-        scenario("mode commands with no group or an unknown one explain why") {
-            val owner = puppet("Owner", -2, 1, -3)
+        owner.command("rr")
+        owner.expectChat(ERROR_NO_GROUP)
+        owner.expectPage("ReinforcementPage")
+        owner.closePage()
 
-            command(owner, "rr")
-            expectChat(owner, ERROR_NO_GROUP)
-            expectPage(owner, "ReinforcementPage")
-            closePage(owner)
+        owner.command("rf NoSuchGroup")
+        owner.expectChat(ERROR_UNKNOWN_GROUP)
 
-            command(owner, "rf NoSuchGroup")
-            expectChat(owner, ERROR_UNKNOWN_GROUP)
+        val group = owner.createGroup("Keep")
+        owner.command("rf ${group.name} Not_A_Material")
+        owner.expectChat(ERROR_UNKNOWN_MATERIAL)
 
-            val group = createGroup("Keep", owner)
-            command(owner, "rf ${group.name} Not_A_Material")
-            expectChat(owner, ERROR_UNKNOWN_MATERIAL)
-
-            expect("${owner.name} is in no mode") {
-                val mode = reinforcements.players[owner.uuid].mode
-                if (mode != Mode.NONE) fail("It is in $mode")
-            }
-        },
-    )
+        expect("${owner.name} is in no mode") {
+            val mode = reinforcements.players[owner.uuid].mode
+            if (mode != Mode.NONE) fail("It is in $mode")
+        }
+    }
 }

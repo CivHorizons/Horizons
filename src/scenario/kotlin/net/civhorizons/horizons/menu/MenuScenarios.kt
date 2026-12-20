@@ -3,28 +3,28 @@ package net.civhorizons.horizons.menu
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
 
 /**
  * The Horizons menu and its tabs.
  */
+@Scenarios
 class MenuScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `the tab buttons switch between Groups, Reinforcement and Surveillance`() = scenario {
+        val player = puppet("Player")
 
-        scenario("the tab buttons switch between Groups, Reinforcement and Surveillance") {
-            val player = puppet("Player")
+        player.command("groups")
+        player.expectPage("GroupsHomePage")
 
-            command(player, "groups")
-            expectPage(player, "GroupsHomePage")
+        player.clickTab("reinforcement")
+        player.expectPage("ReinforcementPage")
 
-            clickTab(player, "reinforcement")
-            expectPage(player, "ReinforcementPage")
+        player.clickTab("surveillance")
+        player.expectPage("SurveillanceTabPage")
 
-            clickTab(player, "surveillance")
-            expectPage(player, "SurveillanceTabPage")
-
-            clickTab(player, "groups")
-            expectPage(player, "GroupsHomePage")
-        },
-    )
+        player.clickTab("groups")
+        player.expectPage("GroupsHomePage")
+    }
 }

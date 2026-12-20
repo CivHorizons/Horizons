@@ -4,15 +4,14 @@ import net.civhorizons.horizons.groups.GroupSteps
 import net.civhorizons.horizons.menu.MenuSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.surveillance.SurveillanceSteps
-import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioContext
+import net.civhorizons.puppet.scenario.ScenarioScript
 import net.civhorizons.puppet.scenario.scenario as puppetScenario
 
 /**
- * A scenario with Puppet's steps and every Horizons module's.
+ * A scenario with Puppet's steps and every Horizons module's, for a `@Scenario` function to return.
  */
-fun scenario(name: String, body: HorizonsScenarioContext.() -> Unit): Scenario =
-    puppetScenario(::HorizonsScenarioContext, name, body)
+fun scenario(body: HorizonsScenarioContext.() -> Unit): ScenarioScript = puppetScenario(::HorizonsScenarioContext, body)
 
 /**
  * Puppet's scenario steps plus each Horizons module's.

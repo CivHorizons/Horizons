@@ -80,6 +80,10 @@ hytaleTools {
 
 configurations.named("hytaleBundledRuntime") { withDependencies { clear() } }
 
+puppet {
+    catalog = "net.civhorizons.horizons.HorizonsScenarios"
+}
+
 tasks {
     shadowJar {
         archiveBaseName.set(rootProject.name)
@@ -99,6 +103,11 @@ tasks {
     test {
         useJUnitPlatform()
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(file("config/detekt/detekt.yml"))
 }
 
 tasks.named<Detekt>("detekt") {

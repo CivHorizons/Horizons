@@ -3,100 +3,100 @@ package net.civhorizons.horizons.reinforcement
 import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_THROUGH
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
+import net.civhorizons.puppet.scenario.pos
 
 /**
  * Breaking reinforced blocks, by hand, with bypass and by explosion.
  *
- * The block under test is at 0, 1, 0. Its group's members stand behind it, at z = -3, and strangers beside them.
+ * The block under test is at [BLOCK]. Its owner stands behind it, at [OWNER_SPOT], and strangers next to them.
  */
+@Scenarios
 class ReinforcementBreakScenarios : ScenarioSuite {
 
-    override val scenarios: List<Scenario> = listOf(
+    @Scenario
+    fun `a stranger's hit damages the reinforcement, not the block`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
 
-        scenario("a stranger's hit damages the reinforcement, not the block") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", 2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
+        stranger.hold(PICKAXE)
+        val broke = stranger.hit(BLOCK)
+        expect("the hit didn't break the block") { if (broke) fail("It broke") }
+        expectBlock(BLOCK, STONE)
+        expectDamaged(BLOCK)
+    }
 
-            hold(stranger, PICKAXE)
-            val broke = hit(stranger, 0, 1, 0)
-            expect("the hit didn't break the block") { if (broke) fail("It broke") }
-            expectBlock(0, 1, 0, STONE)
-            expect("the reinforcement lost strength") {
-                val reinforcement = reinforcementAt(0, 1, 0) ?: fail("It is gone")
-                if (reinforcement.health >= reinforcement.maxHealth) fail("It is at full strength")
-            }
-        },
+    @Scenario
+    fun `a stranger breaks through a Basic reinforcement after enough hits`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
 
-        scenario("a stranger breaks through a Basic reinforcement after enough hits") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", 2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
+        stranger.hold(PICKAXE)
+        val hits = stranger.hitUntilBroken(BLOCK)
+        stranger.expectChat(BREAK_THROUGH)
+        expectBlock(BLOCK, null)
+        expectNotReinforced(BLOCK)
+        expect("it took more than one hit") { if (hits <= 1) fail("It took $hits") }
+    }
 
-            hold(stranger, PICKAXE)
-            val hits = hitUntilBroken(stranger, 0, 1, 0)
-            expectChat(stranger, BREAK_THROUGH)
-            expectBlock(0, 1, 0, null)
-            expectNotReinforced(0, 1, 0)
-            expect("it took more than one hit") { if (hits <= 1) fail("It took $hits") }
-        },
+    @Scenario
+    fun `a bypassing member breaks their block at once and gets the material back`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.clearInventory()
 
-        scenario("a bypassing member breaks their block at once and gets the material back") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
-            clearInventory(owner)
+        owner.breakBlock(BLOCK)
+        expectBlock(BLOCK, null)
+        expectNotReinforced(BLOCK)
+        owner.expectCarrying(BASIC, 1)
+    }
 
-            breakBlock(owner, 0, 1, 0)
-            expectBlock(0, 1, 0, null)
-            expectNotReinforced(0, 1, 0)
-            expectCarrying(owner, BASIC, 1)
-        },
+    @Scenario
+    fun `with bypass off, a member has to break through like anyone else`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
 
-        scenario("with bypass off, a member has to break through like anyone else") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
+        owner.command("rb")
+        owner.expectChat(BYPASS_OFF)
 
-            command(owner, "rb")
-            expectChat(owner, BYPASS_OFF)
+        owner.breakBlock(BLOCK)
+        owner.expectChat(BREAK_REINFORCED)
+        expectBlock(BLOCK, STONE)
 
-            breakBlock(owner, 0, 1, 0)
-            expectChat(owner, BREAK_REINFORCED)
-            expectBlock(0, 1, 0, STONE)
+        owner.hold(PICKAXE)
+        owner.hit(BLOCK)
+        expectDamaged(BLOCK)
+    }
 
-            hold(owner, PICKAXE)
-            hit(owner, 0, 1, 0)
-            expect("${owner.name}'s hit took strength off the reinforcement") {
-                val reinforcement = reinforcementAt(0, 1, 0) ?: fail("It is gone")
-                if (reinforcement.health >= reinforcement.maxHealth) fail("It is at full strength")
-            }
-        },
+    @Scenario
+    fun `an explosion damages the reinforcement and shields the block behind it`() = scenario {
+        val owner = puppet("Owner", pos(-6, 1, -6))
+        val group = owner.createGroup("Keep")
+        val behind = BLOCK.offset(dz = 1)
+        val exposed = pos(-2, 1, -2)
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.place(STONE, behind)
+        owner.place(STONE, exposed)
 
-        scenario("an explosion damages the reinforcement and shields the block behind it") {
-            val owner = puppet("Owner", -6, 1, -6)
-            val group = createGroup("Keep", owner)
-            placeReinforced(owner, STONE, 0, 1, 0, group)
-            place(owner, STONE, 0, 1, 1)
-            place(owner, STONE, -2, 1, -2)
+        explode(BLOCK.offset(dz = -2), radius = 4, power = 10f)
 
-            explode(0, 1, -2, radius = 4, power = 10f)
-
-            expectBlock(-2, 1, -2, null)
-            expectBlock(0, 1, 0, STONE)
-            expectBlock(0, 1, 1, STONE)
-            expect("the reinforcement lost strength") {
-                val reinforcement = reinforcementAt(0, 1, 0) ?: fail("It is gone")
-                if (reinforcement.health >= reinforcement.maxHealth) fail("It is at full strength")
-            }
-        },
-    )
+        expectBlock(exposed, null)
+        expectBlock(BLOCK, STONE)
+        expectBlock(behind, STONE)
+        expectDamaged(BLOCK)
+    }
 }

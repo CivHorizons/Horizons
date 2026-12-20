@@ -1,7 +1,9 @@
 package net.civhorizons.horizons.reinforcement
 
+import net.civhorizons.puppet.scenario.pos
+
 /**
- * Message keys the reinforcement scenarios use.
+ * Message keys and spots the reinforcement scenarios use.
  */
 internal object ReinforcementScenarioValues {
     const val BREAK_THROUGH = "horizons-reinforcement.break.through"
@@ -18,4 +20,9 @@ internal object ReinforcementScenarioValues {
     const val ERROR_NO_GROUP = "horizons-reinforcement.error.nogroup"
     const val ERROR_UNKNOWN_GROUP = "horizons-reinforcement.error.unknowngroup"
     const val ERROR_UNKNOWN_MATERIAL = "horizons-reinforcement.error.unknownmaterial"
+
+    // The block under test, another beside it, and where its group's owner stands, behind it
+    val BLOCK = pos(0, 1, 0)
+    val NEXT_BLOCK = pos(2, 1, 0)
+    val OWNER_SPOT = pos(-2, 1, -3)
 }
