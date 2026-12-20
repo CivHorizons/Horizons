@@ -1,0 +1,69 @@
+$C = "../../Common.ui";
+
+// An Aegis block's own page, opened by using the block
+$C.@PageOverlay {
+  Background: #000000(0.7);
+  LayoutMode: Middle;
+
+  Group #Window {
+    Anchor: (Width: 620, Height: 420);
+    LayoutMode: Top;
+
+    $C.@DecoratedContainer {
+      FlexWeight: 1;
+
+      #Title {
+        Group {
+          LayoutMode: Center;
+          Anchor: (Full: 0);
+
+          $C.@Title #PageTitle {}
+        }
+      }
+
+      #Content {
+        LayoutMode: Top;
+
+        Label #Status {
+          Anchor: (Bottom: 8);
+          Style: (TextColor: #ffcc66, Wrap: true);
+        }
+
+        // Hidden once the Aegis is gone
+        Group #Details {
+          LayoutMode: Top;
+
+          Label #GroupLabel {
+            Style: (RenderBold: true);
+          }
+
+          Label #WhereLabel {
+            Style: (TextColor: #ffffff(0.5));
+            Anchor: (Bottom: 12);
+          }
+
+          Label #StateLabel {
+            Style: (TextColor: #ffffff(0.6), Wrap: true);
+            Anchor: (Bottom: 4);
+          }
+
+          Label #StrengthLabel {
+            Style: (FontSize: 18, RenderBold: true, TextColor: #96a9be);
+            Anchor: (Bottom: 16);
+          }
+
+          Label #RepairLabel {
+            Style: (TextColor: #ffffff(0.6), Wrap: true);
+            Anchor: (Bottom: 8);
+          }
+
+          $C.@TextButton #RepairButton {
+            @Text = "";
+          }
+        }
+      }
+    }
+  }
+}
+
+$C.@BackButton {}

@@ -1,0 +1,81 @@
+package net.civhorizons.horizons.aegis
+
+import com.hypixel.hytale.math.util.ChunkUtil
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Every active Aegis, by the chunk columns its field reaches, so the fields over a block are found without the
+ * database. Holds every Aegis, loaded or not, because a field reaches well past its own chunk.
+ *
+ * Each world's fields are only changed on that world's thread, once loading is done. [ofGroups] may be read from any
+ * thread.
+ */
+class AegisIndex {
+
+    /**
+     * An Aegis, with where it is and how far its field reached when indexed.
+     */
+    class Entry(val key: AegisKey, val aegis: Aegis, val radius: Int)
+
+    private data class Column(val x: Int, val z: Int)
+
+    private class WorldFields {
+        val byKey = ConcurrentHashMap<AegisKey, Entry>()
+        val byColumn = HashMap<Column, MutableList<Entry>>()
+    }
+
+    private val worlds = ConcurrentHashMap<UUID, WorldFields>()
+
+    val size: Int get() = worlds.values.sumOf { it.byKey.size }
+
+    operator fun get(key: AegisKey): Entry? = worlds[key.world]?.byKey?.get(key)
+
+    /**
+     * Add [aegis] at [key], replacing whatever was there.
+     */
+    fun put(key: AegisKey, aegis: Aegis, radius: Int) {
+        remove(key)
+        val fields = worlds.computeIfAbsent(key.world) { WorldFields() }
+        val entry = Entry(key, aegis, radius.coerceAtLeast(0))
+        fields.byKey[key] = entry
+        columns(entry).forEach { fields.byColumn.getOrPut(it) { ArrayList() }.add(entry) }
+    }
+
+    @Suppress("ReturnCount")
+    fun remove(key: AegisKey): Entry? {
+        val fields = worlds[key.world] ?: return null
+        val entry = fields.byKey.remove(key) ?: return null
+        columns(entry).forEach { column ->
+            val list = fields.byColumn[column] ?: return@forEach
+            list.remove(entry)
+            if (list.isEmpty()) fields.byColumn.remove(column)
+        }
+        return entry
+    }
+
+    /**
+     * Every Aegis of [groups], in every world. Read from another world's thread, an Aegis may be a moment out of date.
+     */
+    fun ofGroups(groups: Set<UUID>): List<Entry> =
+        worlds.values.flatMap { fields -> fields.byKey.values.filter { it.aegis.group in groups } }
+
+    /**
+     * The Aegis whose fields may reach the column at [x], [z] of [world]. Check each field's shape for the exact
+     * answer. A copy, so the index can change while it is read.
+     */
+    fun near(world: UUID, x: Int, z: Int): List<Entry> =
+        worlds[world]?.byColumn?.get(Column(x shr ChunkUtil.BITS, z shr ChunkUtil.BITS))?.toList().orEmpty()
+
+    private fun columns(entry: Entry): List<Column> {
+        val key = entry.key
+        val r = entry.radius
+        val columns = ArrayList<Column>()
+        for (cx in ((key.x - r) shr ChunkUtil.BITS)..((key.x + r) shr ChunkUtil.BITS)) {
+            for (cz in ((key.z - r) shr ChunkUtil.BITS)..((key.z + r) shr ChunkUtil.BITS)) {
+                columns += Column(cx, cz)
+            }
+        }
+        return columns
+    }
+}

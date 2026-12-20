@@ -2,7 +2,9 @@ package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
+import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
@@ -55,6 +57,18 @@ class ReinforcementStore(
     fun addListener(listener: ReinforcementListener) {
         listeners.add(listener)
     }
+
+    private val guards = CopyOnWriteArrayList<ReinforcementGuard>()
+
+    fun addGuard(guard: ReinforcementGuard) {
+        guards.add(guard)
+    }
+
+    /**
+     * Why [player] may not newly reinforce [blockId] at [location], or null if nothing stops them.
+     */
+    fun refusal(location: Location, blockId: String?, player: PlayerRef): Message? =
+        guards.firstNotNullOfOrNull { it.refuse(location, blockId, player) }
 
     /**
      * Refuse every change from now on
@@ -163,4 +177,15 @@ class ReinforcementStore(
 
     private fun sectionRef(grid: ChunkGrid, x: Int, y: Int, z: Int): Ref<ChunkStore>? =
         grid.getChunkSectionReferenceAtBlock(x, y, z)?.takeIf { it.isValid }
+}
+
+/**
+ * Lets another module stop a block being newly reinforced. Reinforcing again with another material, to the same group,
+ * isn't asked about.
+ */
+fun interface ReinforcementGuard {
+    /**
+     * Why [player] may not reinforce [blockId] at [location], or null to allow it. The block may not be placed yet.
+     */
+    fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message?
 }

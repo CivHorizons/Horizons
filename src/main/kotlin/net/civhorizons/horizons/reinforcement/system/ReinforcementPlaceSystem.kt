@@ -33,7 +33,7 @@ class ReinforcementPlaceSystem(
         commandBuffer: CommandBuffer<EntityStore>,
         event: PlaceBlockEvent,
     ) {
-        if (!event.chunkGrid.isMainChunkGrid) return
+        if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
         // A stale reinforcement here can't be cleared until the section loads, and it would protect the new block
@@ -60,9 +60,13 @@ class ReinforcementPlaceSystem(
             !ReinforcementRules.canReinforce(group, playerRef.uuid) ->
                 reinforcementTranslation("error.nopermission").param("group", group.name)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
-            !service.consume(commandBuffer, chunk, index, materialId) ->
-                reinforcementTranslation("fortify.outofmaterial").param("material", itemName(materialId))
-            else -> null
+            // Asked before paying, so a refused placement costs nothing
+            else -> service.store.refusal(location, blockId, playerRef)
+                ?: if (service.consume(commandBuffer, chunk, index, materialId)) {
+                    null
+                } else {
+                    reinforcementTranslation("fortify.outofmaterial").param("material", itemName(materialId))
+                }
         }
         if (refusal != null) {
             event.isCancelled = true
