@@ -149,6 +149,10 @@ class ReinforcementDamageSystem(
                 playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.name))
                 return
             }
+            service.store.refusal(location, location.blockType?.id, playerRef)?.let {
+                playerRef.sendMessage(it)
+                return
+            }
             if (!service.consume(commandBuffer, chunk, index, materialId)) return
 
             service.reinforce(location, groupUuid, materialId, material.strength)
