@@ -12,8 +12,8 @@ class AegisConfigTest {
         val config = AegisConfig(
             vault = AegisType(
                 radius = 8, below = AegisConfig.UNLIMITED, above = 12, strength = 40f,
-                stops = mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), repairItem = "Stone",
-                repairStrength = 2f,
+                stops = mapOf(AegisAction.PLACE to 1f, AegisAction.REINFORCE to 3f), repairItem = "Stone",
+                repairStrength = 2f, maturityHours = 12f, maturityStart = 0.25f,
             ),
         )
 
@@ -22,9 +22,10 @@ class AegisConfigTest {
 
         assertEquals(listOf(8, AegisConfig.UNLIMITED, 12), listOf(vault.radius, vault.below, vault.above))
         assertEquals(40f, vault.strength)
-        assertEquals(mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), vault.stops)
+        assertEquals(mapOf(AegisAction.PLACE to 1f, AegisAction.REINFORCE to 3f), vault.stops)
         assertEquals("Stone", vault.repairItem)
         assertEquals(2f, vault.repairStrength)
+        assertEquals(listOf(12f, 0.25f), listOf(vault.maturityHours, vault.maturityStart))
         assertEquals(AegisConfig.defaultCitadel().radius, read.type(AegisKind.CITADEL).radius)
     }
 

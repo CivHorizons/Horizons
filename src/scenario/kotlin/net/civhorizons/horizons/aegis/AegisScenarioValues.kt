@@ -12,8 +12,11 @@ internal object AegisScenarioValues {
     const val STONE = "Rock_Stone_Brick"
 
     const val STOPPED_PLACE = "horizons-aegis.stopped.place"
-    const val STOPPED_BREAK = "horizons-aegis.stopped.break"
     const val STOPPED_REINFORCE = "horizons-aegis.stopped.reinforce"
+    const val USE_NOT_YOURS = "horizons-aegis.use.notyours"
+
+    // A Citadel's repair item
+    const val CITADEL_REPAIR = "Horizons_Reinforcement_Reinforced"
 
     // The Aegis under test, raised on a stone so there is room below it, and where its group's owner stands
     val PEDESTAL = pos(0, 1, 0)

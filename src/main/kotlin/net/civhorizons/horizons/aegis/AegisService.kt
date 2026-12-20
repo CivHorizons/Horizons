@@ -16,10 +16,11 @@ import net.civhorizons.horizons.world.shape.baseBlockId
 import java.util.UUID
 
 /**
- * Aegis fields: which are where, and what they stop. Shared by the Aegis systems.
+ * Aegis fields: which are where, and what they stop. Shared by the Aegis systems and pages.
  *
  * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread.
  */
+@Suppress("TooManyFunctions")
 class AegisService(
     private val index: AegisIndex,
     private val writes: DatabaseWriter.Channel<AegisKey, AegisChange>,
@@ -51,6 +52,26 @@ class AegisService(
     fun at(key: AegisKey): Aegis? = index[key]?.aegis
 
     /**
+     * The Aegis at [key], if it is still the activation [id]. Only touch it on its world's thread.
+     */
+    fun find(key: AegisKey, id: UUID): Aegis? = at(key)?.takeIf { it.id == id }
+
+    fun group(aegis: Aegis): Group? = groupsApi.getGroup(aegis.group)?.takeUnless { it.deleted }
+
+    /**
+     * Every Aegis of [groups], in every world. Only change one on its own world's thread.
+     */
+    fun ofGroups(groups: Set<UUID>): List<AegisIndex.Entry> = index.ofGroups(groups)
+
+    /**
+     * Restore [items] repair items' worth of strength to the Aegis at [key], and save it.
+     */
+    fun repair(key: AegisKey, aegis: Aegis, items: Int) {
+        AegisRules.repair(aegis, config.type(aegis.kind), items, System.currentTimeMillis())
+        save(key, aegis)
+    }
+
+    /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
      *
      * When several fields would, the nearest pays.
@@ -59,12 +80,13 @@ class AegisService(
     fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
         val world = grid.world.worldConfig.uuid
         val config = config
+        val now = System.currentTimeMillis()
         val (x, y, z) = Triple(position.x, position.y, position.z)
         val candidates = index.near(world, x, z).mapNotNull { entry ->
             val type = config.type(entry.aegis.kind)
             if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
             val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
-            if (!AegisRules.isUp(entry.aegis, type, group)) return@mapNotNull null
+            if (!AegisRules.isUp(entry.aegis, type, group, now)) return@mapNotNull null
             if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
             Candidate(entry, type, group)
         }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
@@ -72,7 +94,7 @@ class AegisService(
         for (candidate in candidates) {
             if (!stillThere(grid, candidate.entry)) continue
             val aegis = candidate.entry.aegis
-            val wentDown = AegisRules.wear(aegis, candidate.type, action)
+            val wentDown = AegisRules.wear(aegis, candidate.type, action, now)
             save(candidate.entry.key, aegis)
             return Stopped(candidate.entry.key, aegis, candidate.group, wentDown)
         }

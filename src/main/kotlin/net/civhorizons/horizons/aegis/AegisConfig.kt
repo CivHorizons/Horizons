@@ -12,7 +12,7 @@ class AegisConfig(
     var frontier: AegisType = defaultFrontier(),
     // Protects a city from being built over, from the ground to the sky
     var citadel: AegisType = defaultCitadel(),
-    // Protects a bunker or vault from being built or dug into
+    // Protects a bunker or vault from being built into, above and below
     var vault: AegisType = defaultVault(),
 ) {
     fun type(kind: AegisKind): AegisType = when (kind) {
@@ -30,6 +30,8 @@ class AegisConfig(
      * @param stops the actions the field stops, with the strength each stopped attempt costs it
      * @param repairItem the item a member spends to restore strength. Unset means it can't be repaired.
      * @param repairStrength how much strength each [repairItem] restores
+     * @param maturityHours how long a new Aegis takes to reach full strength. Zero or less means it starts at full.
+     * @param maturityStart the share of full strength a new Aegis starts at, from 0 to 1
      */
     @Suppress("LongParameterList")
     class AegisType(
@@ -40,6 +42,8 @@ class AegisConfig(
         var stops: Map<AegisAction, Float> = emptyMap(),
         var repairItem: String? = null,
         var repairStrength: Float = 0f,
+        var maturityHours: Float = 0f,
+        var maturityStart: Float = 1f,
     ) {
         companion object {
             val CODEC: BuilderCodec<AegisType> = BuilderCodec.builder(AegisType::class.java, ::AegisType)
@@ -71,6 +75,14 @@ class AegisConfig(
                     { type, strength -> type.repairStrength = strength },
                     { it.repairStrength },
                 ).add()
+                .append(KeyedCodec("MaturityHours", Codec.FLOAT),
+                    { type, hours -> type.maturityHours = hours },
+                    { it.maturityHours },
+                ).add()
+                .append(KeyedCodec("MaturityStart", Codec.FLOAT),
+                    { type, start -> type.maturityStart = start },
+                    { it.maturityStart },
+                ).add()
                 .build()
         }
     }
@@ -78,6 +90,9 @@ class AegisConfig(
     companion object {
         // Reaches the bottom of the world, or the sky
         const val UNLIMITED = -1
+
+        // The share of full strength a new Aegis starts at, by default
+        private const val NEW_STRENGTH = 0.1f
 
         private fun stops(vararg costs: Pair<AegisAction, Float>): Map<AegisAction, Float> =
             EnumMap<AegisAction, Float>(AegisAction::class.java).apply { putAll(costs) }
@@ -91,6 +106,8 @@ class AegisConfig(
             stops = stops(AegisAction.REINFORCE to 1f),
             repairItem = ReinforcementConfig.BASIC,
             repairStrength = 5f,
+            maturityHours = 6f,
+            maturityStart = NEW_STRENGTH,
         )
 
         fun defaultCitadel() = AegisType(
@@ -101,6 +118,8 @@ class AegisConfig(
             stops = stops(AegisAction.PLACE to 1f),
             repairItem = ReinforcementConfig.REINFORCED,
             repairStrength = 10f,
+            maturityHours = 24f,
+            maturityStart = NEW_STRENGTH,
         )
 
         fun defaultVault() = AegisType(
@@ -108,9 +127,11 @@ class AegisConfig(
             below = 4,
             above = 4,
             strength = 1000f,
-            stops = stops(AegisAction.PLACE to 1f, AegisAction.BREAK to 2f),
+            stops = stops(AegisAction.PLACE to 1f),
             repairItem = ReinforcementConfig.FORTIFIED,
             repairStrength = 25f,
+            maturityHours = 48f,
+            maturityStart = NEW_STRENGTH,
         )
 
         val CODEC: BuilderCodec<AegisConfig> = BuilderCodec

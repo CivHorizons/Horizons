@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Every active Aegis, by the chunk columns its field reaches, so the fields over a block are found without the
  * database. Holds every Aegis, loaded or not, because a field reaches well past its own chunk.
  *
- * Each world's fields are only touched on that world's thread, once loading is done.
+ * Each world's fields are only changed on that world's thread, once loading is done. [ofGroups] may be read from any
+ * thread.
  */
 class AegisIndex {
 
@@ -20,7 +21,7 @@ class AegisIndex {
     private data class Column(val x: Int, val z: Int)
 
     private class WorldFields {
-        val byKey = HashMap<AegisKey, Entry>()
+        val byKey = ConcurrentHashMap<AegisKey, Entry>()
         val byColumn = HashMap<Column, MutableList<Entry>>()
     }
 
@@ -52,6 +53,12 @@ class AegisIndex {
         }
         return entry
     }
+
+    /**
+     * Every Aegis of [groups], in every world. Read from another world's thread, an Aegis may be a moment out of date.
+     */
+    fun ofGroups(groups: Set<UUID>): List<Entry> =
+        worlds.values.flatMap { fields -> fields.byKey.values.filter { it.aegis.group in groups } }
 
     /**
      * The Aegis whose fields may reach the column at [x], [z] of [world]. Check each field's shape for the exact

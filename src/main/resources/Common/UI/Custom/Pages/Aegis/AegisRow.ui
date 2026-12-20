@@ -1,0 +1,31 @@
+// One Aegis in the Aegis tab
+Group {
+  LayoutMode: Left;
+  Padding: (Full: 6);
+
+  Group {
+    LayoutMode: Top;
+    FlexWeight: 1;
+
+    Label #Name {
+      Style: (RenderBold: true);
+    }
+
+    Label #Detail {
+      Style: (TextColor: #ffffff(0.6));
+    }
+  }
+
+  Group {
+    LayoutMode: Top;
+    Anchor: (Width: 180);
+
+    Label #Where {
+      Style: (TextColor: #ffffff(0.5), HorizontalAlignment: End);
+    }
+
+    Label #State {
+      Style: (TextColor: #96a9be, HorizontalAlignment: End);
+    }
+  }
+}

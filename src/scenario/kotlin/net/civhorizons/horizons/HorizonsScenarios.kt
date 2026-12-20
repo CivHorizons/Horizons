@@ -1,5 +1,6 @@
 package net.civhorizons.horizons
 
+import net.civhorizons.horizons.aegis.AegisPageScenarios
 import net.civhorizons.horizons.aegis.CitadelScenarios
 import net.civhorizons.horizons.aegis.FrontierScenarios
 import net.civhorizons.horizons.aegis.VaultScenarios
@@ -40,6 +41,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(CitadelScenarios())
         scenarios.suite(VaultScenarios())
         scenarios.suite(FrontierScenarios())
+        scenarios.suite(AegisPageScenarios())
 
         scenarios.suite(ChatScenarios())
         scenarios.suite(MenuScenarios())

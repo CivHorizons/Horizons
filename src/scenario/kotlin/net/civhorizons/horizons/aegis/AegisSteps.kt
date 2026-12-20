@@ -8,6 +8,7 @@ import net.civhorizons.horizons.world.shape.FaceShape
 import net.civhorizons.horizons.world.shape.baseBlockId
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
+import kotlin.math.abs
 
 /**
  * Scenario steps for Aegis fields, which sit on reinforced blocks.
@@ -57,14 +58,43 @@ interface AegisSteps : ReinforcementSteps {
     }
 
     /**
-     * Expect an Aegis at [at], with less than full strength if [worn].
+     * Age the Aegis at [at] by [hours], as if it had been set up that much earlier, so it matures.
+     */
+    fun ageAegis(at: Pos, hours: Float) = action("Age the Aegis at $at by $hours hours") {
+        onWorld {
+            val found = checkNotNull(aegis.at(keyOf(at))) { "There is no Aegis at $at" }
+            found.createdAt -= (hours * HOUR_MILLIS).toLong()
+        }
+    }
+
+    /**
+     * Expect the Aegis at [at] to have [strength] now, as it matures and wears, give or take a little for the time
+     * the scenario takes.
+     */
+    fun expectAegisStrength(at: Pos, strength: Float) {
+        var found: Float? = null
+        eventually(
+            "the Aegis at $at has strength $strength",
+            explain = { found?.let { "Its strength is $it" } ?: "There is none" },
+        ) {
+            found = onWorld {
+                aegis.at(keyOf(at))?.let {
+                    AegisRules.strength(it, aegis.config.type(it.kind), System.currentTimeMillis())
+                }
+            }
+            found?.let { abs(it - strength) < STRENGTH_TOLERANCE } == true
+        }
+    }
+
+    /**
+     * Expect an Aegis at [at], worn below its stored full strength if [worn]. Maturity doesn't count as wear.
      */
     fun expectAegis(at: Pos, worn: Boolean? = null) {
         var found: Aegis? = null
         eventually(
             "there is an Aegis at $at" + when (worn) {
                 true -> ", worn down"
-                false -> ", at full strength"
+                false -> ", unworn"
                 null -> ""
             },
             explain = { found?.let { "Its strength is ${it.strength}" } ?: "There is none" },
@@ -99,3 +129,8 @@ interface AegisSteps : ReinforcementSteps {
         return base?.getStateForBlock(type) ?: "?${type.id}"
     }
 }
+
+private const val HOUR_MILLIS = 3_600_000f
+
+// Strength a young Aegis gains while a scenario runs
+private const val STRENGTH_TOLERANCE = 0.5f

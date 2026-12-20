@@ -45,6 +45,16 @@
       }
     ],
     "HitboxType": "Horizons_Aegis_Citadel",
+    "InteractionHint": "server.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Simple"
+          }
+        ]
+      }
+    },
     "Gathering": {
       "Breaking": {
         "GatherType": "Rocks"

@@ -45,6 +45,16 @@
       }
     ],
     "HitboxType": "Horizons_Aegis_Frontier",
+    "InteractionHint": "server.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Simple"
+          }
+        ]
+      }
+    },
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -640,6 +650,6 @@
     ]
   },
   "MaxStack": 16,
-  "ItemLevel": 2,
+  "ItemLevel": 1,
   "ItemSoundSetId": "ISS_Blocks_Wood"
 }
