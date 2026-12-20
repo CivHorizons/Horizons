@@ -14,6 +14,7 @@ internal object AegisScenarioValues {
     const val STOPPED_PLACE = "horizons-aegis.stopped.place"
     const val STOPPED_REINFORCE = "horizons-aegis.stopped.reinforce"
     const val USE_NOT_YOURS = "horizons-aegis.use.notyours"
+    const val NO_AEGIS = "No Aegis here."
 
     // A Citadel's repair item
     const val CITADEL_REPAIR = "Horizons_Reinforcement_Reinforced"

@@ -3,6 +3,7 @@ package net.civhorizons.horizons.aegis
 import net.civhorizons.horizons.aegis.AegisScenarioValues.BLOCK
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL_REPAIR
+import net.civhorizons.horizons.aegis.AegisScenarioValues.NO_AEGIS
 import net.civhorizons.horizons.aegis.AegisScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.PEDESTAL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
@@ -81,5 +82,25 @@ class AegisPageScenarios : ScenarioSuite {
         page.expectText("#BlockList[0] #Name", "Citadel")
         page.expectTextContaining("#BlockList[0] #Detail", group.name)
         page.expectTextContaining("#BlockList[0] #State", "Growing")
+    }
+
+    @Scenario
+    fun `the Aegis tab doesn't list a group's Aegis to a member who can't manage them`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Keep", member)
+        owner.place(STONE, PEDESTAL)
+        owner.placeReinforcedAegis(CITADEL, BLOCK, group)
+
+        // The owner sees it, so the member's empty list isn't just the Aegis being missing
+        owner.command("aegis")
+        owner.expectPage("AegisTabPage").expectText("#BlockList[0] #Name", "Citadel")
+
+        member.command("aegis")
+        val page = member.expectPage("AegisTabPage")
+        page.expectText("#BlockMessage", NO_AEGIS)
+        expect("the member's Aegis tab lists nothing") {
+            page.text("#BlockList[0] #Name")?.let { fail("It lists $it") }
+        }
     }
 }
