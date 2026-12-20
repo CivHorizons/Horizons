@@ -43,6 +43,14 @@ internal object AegisScenarioValues {
     val CLAIMED = pos(10, 1, 0)
     val CLAIMANT_SPOT = pos(12, 1, 3)
 
+    // A second Aegis, farther than BLOCK from INSIDE but with INSIDE in its field, on its own pedestal
+    val SECOND_PEDESTAL = pos(-4, 1, 0)
+    val SECOND_BLOCK = pos(-4, 2, 0)
+
+    // More spots inside a Citadel's field, nearer BLOCK than SECOND_BLOCK
+    val INSIDE_2 = pos(3, 3, 2)
+    val INSIDE_3 = pos(3, 3, 1)
+
     // Beside the Aegis, on its south (+Z) face
     val SOUTH_OF_BLOCK = pos(0, 2, 1)
 }

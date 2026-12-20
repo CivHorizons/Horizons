@@ -13,6 +13,7 @@ import kotlin.math.abs
 /**
  * Scenario steps for Aegis fields, which sit on reinforced blocks.
  */
+@Suppress("TooManyFunctions")
 interface AegisSteps : ReinforcementSteps {
 
     val aegis: AegisService get() = Horizons.instance.aegisModule.service
@@ -65,6 +66,16 @@ interface AegisSteps : ReinforcementSteps {
         onWorld {
             val found = checkNotNull(aegis.at(keyOf(at))) { "There is no Aegis at $at" }
             found.createdAt -= (hours * HOUR_MILLIS).toLong()
+        }
+    }
+
+    /**
+     * End the wear cooldown of the Aegis at [at], as if its cooldown had passed.
+     */
+    fun endAegisCooldown(at: Pos) = action("End the wear cooldown of the Aegis at $at") {
+        onWorld {
+            val found = checkNotNull(aegis.at(keyOf(at))) { "There is no Aegis at $at" }
+            found.lastWornAt = 0L
         }
     }
 

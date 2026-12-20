@@ -15,6 +15,7 @@ import kotlin.math.ceil
 object AegisRules {
 
     private const val HOUR_MILLIS = 3_600_000f
+    private const val SECOND_MILLIS = 1_000f
 
     /**
      * True if [x], [y], [z] is inside the field of [type] around [center].
@@ -75,8 +76,15 @@ object AegisRules {
         } else if (before > 0f) {
             aegis.damage += cost
         }
+        if (before > 0f) aegis.lastWornAt = now
         return wentDown
     }
+
+    /**
+     * True if [aegis] took wear too recently to take more at [now]. It still stops attempts.
+     */
+    fun coolingDown(aegis: Aegis, type: AegisType, now: Long): Boolean =
+        aegis.lastWornAt > 0L && now - aegis.lastWornAt < type.wearCooldownSeconds * SECOND_MILLIS
 
     /**
      * How many repair items it takes to restore [aegis] to its [maxStrength] at [now], or null if its type can't be

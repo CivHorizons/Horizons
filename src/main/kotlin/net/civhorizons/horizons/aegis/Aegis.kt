@@ -53,7 +53,10 @@ data class Aegis(
     val group: UUID,
     var damage: Float,
     var createdAt: Long,
-)
+) {
+    // When the field last took wear, in epoch milliseconds. Kept only in memory, so a restart ends any cooldown.
+    var lastWornAt: Long = 0L
+}
 
 /**
  * Where an Aegis is, across every world.

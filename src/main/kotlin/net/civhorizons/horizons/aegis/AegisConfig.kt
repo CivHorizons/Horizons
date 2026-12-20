@@ -32,6 +32,8 @@ class AegisConfig(
      * @param repairStrength how much strength each [repairItem] restores
      * @param maturityHours how long a new Aegis takes to reach full strength. Zero or less means it starts at full.
      * @param maturityStart the share of full strength a new Aegis starts at, from 0 to 1
+     * @param wearCooldownSeconds how long after taking wear the field takes no more. It still stops attempts meanwhile,
+     * and the next closest field in reach takes their wear.
      */
     @Suppress("LongParameterList")
     class AegisType(
@@ -44,6 +46,7 @@ class AegisConfig(
         var repairStrength: Float = 0f,
         var maturityHours: Float = 0f,
         var maturityStart: Float = 1f,
+        var wearCooldownSeconds: Float = DEFAULT_WEAR_COOLDOWN,
     ) {
         companion object {
             val CODEC: BuilderCodec<AegisType> = BuilderCodec.builder(AegisType::class.java, ::AegisType)
@@ -83,6 +86,10 @@ class AegisConfig(
                     { type, start -> type.maturityStart = start },
                     { it.maturityStart },
                 ).add()
+                .append(KeyedCodec("WearCooldownSeconds", Codec.FLOAT),
+                    { type, seconds -> type.wearCooldownSeconds = seconds },
+                    { it.wearCooldownSeconds },
+                ).add()
                 .build()
         }
     }
@@ -93,6 +100,9 @@ class AegisConfig(
 
         // The share of full strength a new Aegis starts at, by default
         private const val NEW_STRENGTH = 0.1f
+
+        // How long a field takes no more wear after taking some, by default
+        const val DEFAULT_WEAR_COOLDOWN = 5f
 
         private fun stops(vararg costs: Pair<AegisAction, Float>): Map<AegisAction, Float> =
             EnumMap<AegisAction, Float>(AegisAction::class.java).apply { putAll(costs) }

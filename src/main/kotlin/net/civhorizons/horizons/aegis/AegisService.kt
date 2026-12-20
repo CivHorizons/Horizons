@@ -32,7 +32,7 @@ class AegisService(
     val config: AegisConfig get() = configSupplier()
 
     /**
-     * A field that stopped something, and what it has left.
+     * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
      *
      * @param wentDown true if stopping it brought the field down
      */
@@ -74,7 +74,8 @@ class AegisService(
     /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
      *
-     * When several fields would, the nearest pays.
+     * When several fields would, the nearest pays, unless it is cooling down: then the next nearest does. If all of
+     * them are, the attempt is still stopped, and none pays.
      */
     @Suppress("ReturnCount")
     fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
@@ -90,15 +91,16 @@ class AegisService(
             if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
             Candidate(entry, type, group)
         }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
+            .filter { stillThere(grid, it.entry) }
 
-        for (candidate in candidates) {
-            if (!stillThere(grid, candidate.entry)) continue
-            val aegis = candidate.entry.aegis
-            val wentDown = AegisRules.wear(aegis, candidate.type, action, now)
-            save(candidate.entry.key, aegis)
-            return Stopped(candidate.entry.key, aegis, candidate.group, wentDown)
-        }
-        return null
+        val payer = candidates.firstOrNull { !AegisRules.coolingDown(it.entry.aegis, it.type, now) }
+            ?: return candidates.firstOrNull()?.let {
+                Stopped(it.entry.key, it.entry.aegis, it.group, wentDown = false)
+            }
+        val aegis = payer.entry.aegis
+        val wentDown = AegisRules.wear(aegis, payer.type, action, now)
+        save(payer.entry.key, aegis)
+        return Stopped(payer.entry.key, aegis, payer.group, wentDown)
     }
 
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)

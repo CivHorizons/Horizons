@@ -76,6 +76,25 @@ class AegisRulesTest {
     }
 
     @Test
+    fun `a field cools down after taking wear, and only after`() {
+        val aegis = aegis()
+        val cooldown = (citadel.wearCooldownSeconds * 1000).toLong()
+
+        assertFalse(AegisRules.coolingDown(aegis, citadel, NOW))
+        AegisRules.wear(aegis, citadel, AegisAction.PLACE, NOW)
+        assertTrue(AegisRules.coolingDown(aegis, citadel, NOW + cooldown - 1))
+        assertFalse(AegisRules.coolingDown(aegis, citadel, NOW + cooldown))
+    }
+
+    @Test
+    fun `a field that is down takes no wear and doesn't cool down`() {
+        val aegis = aegis(10f)
+
+        AegisRules.wear(aegis, citadel, AegisAction.PLACE, NOW)
+        assertFalse(AegisRules.coolingDown(aegis, citadel, NOW))
+    }
+
+    @Test
     fun `repairs cost whole items and stop at full strength`() {
         val aegis = aegis(10f)
 
