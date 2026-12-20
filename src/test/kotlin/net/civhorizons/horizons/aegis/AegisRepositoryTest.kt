@@ -27,21 +27,21 @@ class AegisRepositoryTest {
         writes = writer.register(AegisWriteDomain)
     }
 
-    private fun aegis(strength: Float = 200f) =
-        Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, strength, 1_800_000_000_000L)
+    private fun aegis(damage: Float = 0f) =
+        Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, damage, 1_800_000_000_000L)
 
     private fun flush() = assertTrue(writer.flushOnce())
 
     @Test
-    fun `an Aegis and its strength round-trip`() {
+    fun `an Aegis and its damage round-trip`() {
         val key = AegisKey(world, 10, 64, -10)
         val aegis = aegis()
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))
         flush()
-        writes.enqueue(key, AegisChange.Upsert(aegis.copy(strength = 150f)))
+        writes.enqueue(key, AegisChange.Upsert(aegis.copy(damage = 50f)))
         flush()
 
-        assertEquals(mapOf(key to aegis.copy(strength = 150f)), repository.loadAll())
+        assertEquals(mapOf(key to aegis.copy(damage = 50f)), repository.loadAll())
     }
 
     @Test

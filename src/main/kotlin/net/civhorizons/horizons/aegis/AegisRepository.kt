@@ -19,14 +19,14 @@ class AegisRepository(private val dataSource: DataSource) {
     fun loadAll(): Map<AegisKey, Aegis> {
         val result = HashMap<AegisKey, Aegis>()
         dataSource.connection.use { connection ->
-            connection.query("SELECT id, world_id, x, y, z, kind, group_id, strength, created_at FROM aegis") { row ->
+            connection.query("SELECT id, world_id, x, y, z, kind, group_id, damage, created_at FROM aegis") { row ->
                 val kind = AegisKind.entries.firstOrNull { it.name == row.getString("kind") } ?: return@query
                 val key = AegisKey(row.uuid("world_id"), row.getInt("x"), row.getInt("y"), row.getInt("z"))
                 result[key] = Aegis(
                     id = row.uuid("id"),
                     kind = kind,
                     group = row.uuid("group_id"),
-                    strength = row.getFloat("strength"),
+                    damage = row.getFloat("damage"),
                     createdAt = row.getTimestamp("created_at").time,
                 )
             }
@@ -55,15 +55,15 @@ object AegisWriteDomain : WriteDomain<AegisKey, AegisChange> {
 
         connection.batch(
             """
-            INSERT INTO aegis (id, world_id, x, y, z, kind, group_id, strength, created_at, updated_at)
+            INSERT INTO aegis (id, world_id, x, y, z, kind, group_id, damage, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())
-            ON CONFLICT (id) DO UPDATE SET strength = excluded.strength, updated_at = now()
+            ON CONFLICT (id) DO UPDATE SET damage = excluded.damage, updated_at = now()
             """.trimIndent(),
             upserts,
         ) { (key, change) ->
             val aegis = change.aegis
             arrayOf<Any?>(
-                aegis.id, key.world, key.x, key.y, key.z, aegis.kind.name, aegis.group, aegis.strength,
+                aegis.id, key.world, key.x, key.y, key.z, aegis.kind.name, aegis.group, aegis.damage,
                 Timestamp(aegis.createdAt),
             )
         }

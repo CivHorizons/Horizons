@@ -39,18 +39,19 @@ enum class AegisAction {
 
 /**
  * An active Aegis. It exists only while its block is reinforced, and belongs to the reinforcement's group. A new one,
- * with a new [id] and full strength, is made each time the block is reinforced to a group. It matures from [createdAt],
- * so its strength is capped below full while it is young: see [AegisRules.strength].
+ * with a new [id] and no damage, is made each time the block is reinforced to a group. It matures from [createdAt],
+ * so its strength is below full while it is young: see [AegisRules.strength].
  *
  * Mutable, and only touched on its world's thread. Hand the database writer a [copy].
  *
- * @param strength what is left of the field's strength, before maturity caps it. The field is down at zero.
+ * @param damage the strength stopped attempts have worn off the field, taken from what it has grown to. The field is
+ * down once that is all of it.
  */
 data class Aegis(
     val id: UUID,
     val kind: AegisKind,
     val group: UUID,
-    var strength: Float,
+    var damage: Float,
     var createdAt: Long,
 )
 

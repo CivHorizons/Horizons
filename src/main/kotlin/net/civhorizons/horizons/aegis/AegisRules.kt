@@ -43,11 +43,11 @@ object AegisRules {
     fun maxStrength(aegis: Aegis, type: AegisType, now: Long): Float = type.strength * maturity(aegis, type, now)
 
     /**
-     * The field's strength at [now]: what it has left, capped at its [maxStrength]. A young field grows as the cap
-     * rises, unless it was worn below it.
+     * The field's strength at [now]: its [maxStrength] less its damage. A worn young field keeps growing, with the
+     * damage still taken off, until it is down.
      */
     fun strength(aegis: Aegis, type: AegisType, now: Long): Float =
-        aegis.strength.coerceIn(0f, maxStrength(aegis, type, now))
+        (maxStrength(aegis, type, now) - aegis.damage).coerceAtLeast(0f)
 
     /**
      * True if the field works at [now]: its group still exists and it has strength left.
@@ -64,13 +64,18 @@ object AegisRules {
     /**
      * Take what stopping [action] costs from [aegis]'s strength at [now]. True if that brought the field down.
      *
-     * Wear comes off the strength the field has at [now], so a young field keeps it as it matures.
+     * A field brought down takes its type's full strength as damage, so it stays down as it matures, until repaired.
      */
     fun wear(aegis: Aegis, type: AegisType, action: AegisAction, now: Long): Boolean {
         val cost = type.stops[action] ?: return false
         val before = strength(aegis, type, now)
-        aegis.strength = (before - cost).coerceAtLeast(0f)
-        return before > 0f && aegis.strength <= 0f
+        val wentDown = before > 0f && before <= cost
+        if (wentDown) {
+            aegis.damage = maxOf(aegis.damage, type.strength)
+        } else if (before > 0f) {
+            aegis.damage += cost
+        }
+        return wentDown
     }
 
     /**
@@ -88,7 +93,8 @@ object AegisRules {
      */
     fun repair(aegis: Aegis, type: AegisType, items: Int, now: Long) {
         val max = maxStrength(aegis, type, now)
-        aegis.strength = (strength(aegis, type, now) + items * type.repairStrength).coerceAtMost(max)
+        val repaired = (strength(aegis, type, now) + items * type.repairStrength).coerceAtMost(max)
+        aegis.damage = max - repaired
     }
 
     /**

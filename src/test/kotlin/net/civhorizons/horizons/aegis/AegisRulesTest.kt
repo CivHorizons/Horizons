@@ -23,8 +23,8 @@ class AegisRulesTest {
     )
     private val vault = AegisType(radius = 4, below = 4, above = 4, strength = 10f)
 
-    private fun aegis(strength: Float = 10f, createdAt: Long = 0L) =
-        Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, strength, createdAt)
+    private fun aegis(damage: Float = 0f, createdAt: Long = 0L) =
+        Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, damage, createdAt)
 
     // Ten hours to mature, from a tenth of full strength
     private val young = AegisType(
@@ -58,48 +58,43 @@ class AegisRulesTest {
     @Test
     fun `a field is down at zero strength or once its group is deleted`() {
         assertTrue(AegisRules.isUp(aegis(), citadel, group, NOW))
-        assertFalse(AegisRules.isUp(aegis(0f), citadel, group, NOW))
+        assertFalse(AegisRules.isUp(aegis(10f), citadel, group, NOW))
         assertFalse(AegisRules.isUp(aegis(), citadel, null, NOW))
         assertFalse(AegisRules.isUp(aegis(), citadel, group.deepCopy().apply { deleted = true }, NOW))
     }
 
     @Test
     fun `wear takes the action's cost and reports when the field goes down`() {
-        val aegis = aegis(2f)
+        val aegis = aegis(8f)
 
         assertFalse(AegisRules.wear(aegis, citadel, AegisAction.PLACE, NOW))
-        assertEquals(1f, aegis.strength)
+        assertEquals(1f, AegisRules.strength(aegis, citadel, NOW))
         assertTrue(AegisRules.wear(aegis, citadel, AegisAction.PLACE, NOW))
-        assertEquals(0f, aegis.strength)
+        assertEquals(0f, AegisRules.strength(aegis, citadel, NOW))
         assertFalse(AegisRules.wear(aegis, citadel, AegisAction.PLACE, NOW))
-        assertEquals(0f, aegis.strength)
-    }
-
-    @Test
-    fun `strength is capped when the config lowers a type's strength`() {
-        assertEquals(10f, AegisRules.strength(aegis(500f), citadel, NOW))
+        assertEquals(0f, AegisRules.strength(aegis, citadel, NOW))
     }
 
     @Test
     fun `repairs cost whole items and stop at full strength`() {
-        val aegis = aegis(0f)
+        val aegis = aegis(10f)
 
         assertEquals(4, AegisRules.repairCost(aegis, citadel, NOW))
         AegisRules.repair(aegis, citadel, 2, NOW)
-        assertEquals(6f, aegis.strength)
+        assertEquals(6f, AegisRules.strength(aegis, citadel, NOW))
         AegisRules.repair(aegis, citadel, 5, NOW)
-        assertEquals(10f, aegis.strength)
+        assertEquals(10f, AegisRules.strength(aegis, citadel, NOW))
         assertEquals(0, AegisRules.repairCost(aegis, citadel, NOW))
     }
 
     @Test
     fun `a type without a repair item can't be repaired`() {
-        assertNull(AegisRules.repairCost(aegis(0f), vault, NOW))
+        assertNull(AegisRules.repairCost(aegis(10f), vault, NOW))
     }
 
     @Test
     fun `a new field starts weak and grows to full strength over its maturity`() {
-        val aegis = aegis(100f, createdAt = NOW)
+        val aegis = aegis(createdAt = NOW)
 
         assertEquals(10f, AegisRules.strength(aegis, young, NOW), TOLERANCE)
         assertEquals(55f, AegisRules.strength(aegis, young, NOW + 5 * HOUR), TOLERANCE)
@@ -109,24 +104,37 @@ class AegisRulesTest {
 
     @Test
     fun `a type without a maturity starts at full strength`() {
-        assertEquals(10f, AegisRules.strength(aegis(10f, createdAt = NOW), citadel, NOW), TOLERANCE)
+        assertEquals(10f, AegisRules.strength(aegis(createdAt = NOW), citadel, NOW), TOLERANCE)
     }
 
     @Test
-    fun `wear on a young field stays as it matures`() {
-        val aegis = aegis(100f, createdAt = NOW)
+    fun `a worn young field keeps growing, with the wear taken off`() {
+        val aegis = aegis(createdAt = NOW)
 
         AegisRules.wear(aegis, young, AegisAction.PLACE, NOW)
-        assertEquals(9f, AegisRules.strength(aegis, young, NOW + 10 * HOUR), TOLERANCE)
+        assertEquals(9f, AegisRules.strength(aegis, young, NOW), TOLERANCE)
+        assertEquals(99f, AegisRules.strength(aegis, young, NOW + 10 * HOUR), TOLERANCE)
+    }
+
+    @Test
+    fun `a young field worn to nothing stays down as it grows, until repaired`() {
+        val aegis = aegis(9f, createdAt = NOW)
+
+        assertTrue(AegisRules.wear(aegis, young, AegisAction.PLACE, NOW))
+        assertEquals(0f, AegisRules.strength(aegis, young, NOW + 10 * HOUR), TOLERANCE)
+        AegisRules.repair(aegis, young, 1, NOW)
+        assertEquals(10f, AegisRules.strength(aegis, young, NOW), TOLERANCE)
+        assertEquals(100f, AegisRules.strength(aegis, young, NOW + 10 * HOUR), TOLERANCE)
     }
 
     @Test
     fun `a young field is repaired only up to what it has grown to`() {
-        val aegis = aegis(0f, createdAt = NOW)
+        val aegis = aegis(10f, createdAt = NOW)
 
         assertEquals(1, AegisRules.repairCost(aegis, young, NOW))
         AegisRules.repair(aegis, young, 5, NOW)
-        assertEquals(10f, AegisRules.strength(aegis, young, NOW + 10 * HOUR), TOLERANCE)
+        assertEquals(10f, AegisRules.strength(aegis, young, NOW), TOLERANCE)
+        assertEquals(0, AegisRules.repairCost(aegis, young, NOW))
     }
 
     private companion object {

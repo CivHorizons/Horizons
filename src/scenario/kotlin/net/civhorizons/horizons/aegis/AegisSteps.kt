@@ -53,7 +53,8 @@ interface AegisSteps : ReinforcementSteps {
     fun setAegisStrength(at: Pos, strength: Float) = action("Set the Aegis at $at to strength $strength") {
         onWorld {
             val found = checkNotNull(aegis.at(keyOf(at))) { "There is no Aegis at $at" }
-            found.strength = strength
+            val max = AegisRules.maxStrength(found, aegis.config.type(found.kind), System.currentTimeMillis())
+            found.damage = max - strength
         }
     }
 
@@ -87,7 +88,7 @@ interface AegisSteps : ReinforcementSteps {
     }
 
     /**
-     * Expect an Aegis at [at], worn below its stored full strength if [worn]. Maturity doesn't count as wear.
+     * Expect an Aegis at [at], worn down if [worn]. Maturity doesn't count as wear.
      */
     fun expectAegis(at: Pos, worn: Boolean? = null) {
         var found: Aegis? = null
@@ -97,13 +98,12 @@ interface AegisSteps : ReinforcementSteps {
                 false -> ", unworn"
                 null -> ""
             },
-            explain = { found?.let { "Its strength is ${it.strength}" } ?: "There is none" },
+            explain = { found?.let { "Its damage is ${it.damage}" } ?: "There is none" },
         ) {
             found = aegisAt(at)
-            val full = found?.let { aegis.config.type(it.kind).strength }
             found != null && when (worn) {
-                true -> found!!.strength < full!!
-                false -> found!!.strength == full
+                true -> found!!.damage > 0f
+                false -> found!!.damage == 0f
                 null -> true
             }
         }

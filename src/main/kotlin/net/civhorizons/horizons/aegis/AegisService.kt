@@ -144,7 +144,7 @@ class AegisService(
             id = UUID.randomUUID(),
             kind = kind,
             group = reinforcement.group,
-            strength = type.strength,
+            damage = 0f,
             createdAt = System.currentTimeMillis(),
         )
         index.put(key, aegis, type.radius)

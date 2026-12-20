@@ -83,39 +83,10 @@ class CitadelScenarios : ScenarioSuite {
         val group = owner.createGroup("Keep")
         owner.place(STONE, PEDESTAL)
         owner.placeReinforcedAegis(CITADEL, BLOCK, group)
-        setAegisStrength(BLOCK, 1f)
+        setAegisStrength(BLOCK, 0.5f)
 
         check(!stranger.tryPlace(STONE, INSIDE)) { "The last of its strength didn't stop the stranger" }
         stranger.place(STONE, INSIDE)
-    }
-
-    @Scenario
-    fun `a new Citadel starts at a tenth of its strength and grows to full over a day`() = scenario {
-        val owner = puppet("Owner", OWNER_SPOT)
-        val group = owner.createGroup("Keep")
-        owner.place(STONE, PEDESTAL)
-        owner.placeReinforcedAegis(CITADEL, BLOCK, group)
-        val full = aegis.config.citadel.strength
-
-        expectAegisStrength(BLOCK, full * 0.1f)
-        ageAegis(BLOCK, 12f)
-        expectAegisStrength(BLOCK, full * 0.55f)
-        ageAegis(BLOCK, 12f)
-        expectAegisStrength(BLOCK, full)
-    }
-
-    @Scenario
-    fun `wear on a young Citadel stays until it is repaired`() = scenario {
-        val owner = puppet("Owner", OWNER_SPOT)
-        val stranger = puppet("Stranger", STRANGER_SPOT)
-        val group = owner.createGroup("Keep")
-        owner.place(STONE, PEDESTAL)
-        owner.placeReinforcedAegis(CITADEL, BLOCK, group)
-        val young = aegis.config.citadel.strength * 0.1f
-
-        check(!stranger.tryPlace(STONE, INSIDE)) { "The young Citadel didn't stop the stranger" }
-        ageAegis(BLOCK, 24f)
-        expectAegisStrength(BLOCK, young - 1f)
     }
 
     @Scenario
