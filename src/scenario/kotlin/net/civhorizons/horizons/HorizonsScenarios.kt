@@ -18,6 +18,8 @@ import net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
 import net.civhorizons.horizons.surveillance.SentinelLogScenarios
 import net.civhorizons.horizons.surveillance.SentryAlertScenarios
 import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
+import net.civhorizons.horizons.world.ForgottenTempleScenarios
+import net.civhorizons.horizons.world.TeleporterScenarios
 import net.civhorizons.puppet.scenario.ScenarioCatalog
 import net.civhorizons.puppet.scenario.ScenarioRegistry
 
@@ -49,5 +51,8 @@ class HorizonsScenarios : ScenarioCatalog {
 
         scenarios.suite(ChatScenarios())
         scenarios.suite(MenuScenarios())
+
+        scenarios.suite(ForgottenTempleScenarios())
+        scenarios.suite(TeleporterScenarios())
     }
 }
