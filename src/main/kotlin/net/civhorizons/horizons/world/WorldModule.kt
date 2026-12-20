@@ -5,6 +5,9 @@ import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent
 import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.world.event.OriginSpawnListener
+import net.civhorizons.horizons.world.shape.BlockShaper
+import net.civhorizons.horizons.world.shape.ShapeBreakSystem
+import net.civhorizons.horizons.world.shape.ShapePlaceSystem
 import net.civhorizons.horizons.world.system.WorldBorderSystem
 import net.civhorizons.horizons.world.system.WorldBorderVisualSystem
 
@@ -12,10 +15,16 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
 
     val config: WorldConfig get() = configHandle.get()
 
+    // Blocks that change shape with their neighbours. Other modules register theirs, before or after setup.
+    val shapes = BlockShaper()
+
     fun setup() {
         LOGGER.atInfo().log("World module starting...")
 
         configHandle.save()
+
+        horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes))
+        horizons.entityStoreRegistry.registerSystem(ShapeBreakSystem(shapes))
 
         val borderSystem = WorldBorderSystem { config }
         horizons.entityStoreRegistry.registerSystem(borderSystem)
