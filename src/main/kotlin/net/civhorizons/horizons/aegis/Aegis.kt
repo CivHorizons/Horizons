@@ -4,6 +4,29 @@ import net.civhorizons.horizons.reinforcement.component.BlockPos
 import java.util.UUID
 
 /**
+ * The three kinds of Aegis, each its own block. Their settings are in [AegisConfig].
+ */
+enum class AegisKind(val blockId: String) {
+    // Claims wide land
+    FRONTIER("Horizons_Aegis_Frontier"),
+
+    // Protects a city
+    CITADEL("Horizons_Aegis_Citadel"),
+
+    // Protects a bunker or vault
+    VAULT("Horizons_Aegis_Vault"),
+    ;
+
+    companion object {
+        /**
+         * The kind whose block is [blockId], or null if it isn't an Aegis block. Pass a base block, not a state:
+         * see [net.civhorizons.horizons.world.shape.baseBlockId].
+         */
+        fun ofBlock(blockId: String?): AegisKind? = entries.firstOrNull { it.blockId == blockId }
+    }
+}
+
+/**
  * What an Aegis field can stop a non-member doing.
  */
 enum class AegisAction {
@@ -15,9 +38,6 @@ enum class AegisAction {
 
     // Reinforcing a block that isn't reinforced yet
     REINFORCE,
-
-    // Placing or reinforcing an Aegis block
-    AEGIS,
 }
 
 /**
@@ -26,12 +46,11 @@ enum class AegisAction {
  *
  * Mutable, and only touched on its world's thread. Hand the database writer a [copy].
  *
- * @param type the name of its type in [AegisConfig.types]
  * @param strength what is left of the field's strength. The field is down at zero.
  */
 data class Aegis(
     val id: UUID,
-    val type: String,
+    val kind: AegisKind,
     val group: UUID,
     var strength: Float,
     val createdAt: Long,

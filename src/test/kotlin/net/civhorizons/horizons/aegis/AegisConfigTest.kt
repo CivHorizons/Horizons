@@ -8,33 +8,30 @@ import kotlin.test.assertNull
 class AegisConfigTest {
 
     @Test
-    fun `a type written to config reads back the same`() {
+    fun `each kind's settings read back as written`() {
         val config = AegisConfig(
-            types = mapOf(
-                "Outpost" to AegisType(
-                    block = "Custom_Outpost", radius = 8, below = AegisConfig.UNLIMITED, above = 12, strength = 40f,
-                    stops = mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), repairItem = "Stone",
-                    repairStrength = 2f,
-                ),
+            vault = AegisType(
+                radius = 8, below = AegisConfig.UNLIMITED, above = 12, strength = 40f,
+                stops = mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), repairItem = "Stone",
+                repairStrength = 2f,
             ),
         )
 
-        val read = AegisConfig.CODEC.decode(AegisConfig.CODEC.encode(config))!!.types.getValue("Outpost")
+        val read = AegisConfig.CODEC.decode(AegisConfig.CODEC.encode(config))!!
+        val vault = read.type(AegisKind.VAULT)
 
-        assertEquals("Custom_Outpost", read.block)
-        assertEquals(listOf(8, AegisConfig.UNLIMITED, 12), listOf(read.radius, read.below, read.above))
-        assertEquals(40f, read.strength)
-        assertEquals(mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), read.stops)
-        assertEquals("Stone", read.repairItem)
-        assertEquals(2f, read.repairStrength)
+        assertEquals(listOf(8, AegisConfig.UNLIMITED, 12), listOf(vault.radius, vault.below, vault.above))
+        assertEquals(40f, vault.strength)
+        assertEquals(mapOf(AegisAction.PLACE to 1f, AegisAction.BREAK to 3f), vault.stops)
+        assertEquals("Stone", vault.repairItem)
+        assertEquals(2f, vault.repairStrength)
+        assertEquals(AegisConfig.defaultCitadel().radius, read.type(AegisKind.CITADEL).radius)
     }
 
     @Test
-    fun `blocks map to their type`() {
-        val config = AegisConfig()
-
-        assertEquals(AegisConfig.VAULT, config.typeOfBlock("Horizons_Aegis_Vault")?.first)
-        assertNull(config.typeOfBlock("Rock_Stone"))
-        assertNull(config.typeOfBlock(null))
+    fun `blocks map to their kind`() {
+        assertEquals(AegisKind.VAULT, AegisKind.ofBlock("Horizons_Aegis_Vault"))
+        assertNull(AegisKind.ofBlock("Rock_Stone"))
+        assertNull(AegisKind.ofBlock(null))
     }
 }

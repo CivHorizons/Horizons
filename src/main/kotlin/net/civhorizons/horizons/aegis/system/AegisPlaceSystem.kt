@@ -16,7 +16,7 @@ import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 
 /**
- * Aegis fields stop non-members placing blocks, or placing Aegis blocks, inside them. Runs before reinforcement, so
+ * Aegis fields stop non-members placing blocks inside them. Runs before reinforcement, so
  * fortify mode takes no material for a placement that is stopped.
  */
 class AegisPlaceSystem(
@@ -38,13 +38,8 @@ class AegisPlaceSystem(
     ) {
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val isAegis = service.config.typeOfBlock(event.itemInHand?.blockKey) != null
-        val actions = if (isAegis) listOf(AegisAction.PLACE, AegisAction.AEGIS) else listOf(AegisAction.PLACE)
-        for (action in actions) {
-            val stopped = service.stop(event.chunkGrid, event.targetBlock, playerRef.uuid, action) ?: continue
-            event.isCancelled = true
-            playerRef.sendMessage(service.stoppedMessage(stopped, action))
-            return
-        }
+        val stopped = service.stop(event.chunkGrid, event.targetBlock, playerRef.uuid, AegisAction.PLACE) ?: return
+        event.isCancelled = true
+        playerRef.sendMessage(service.stoppedMessage(stopped, AegisAction.PLACE))
     }
 }

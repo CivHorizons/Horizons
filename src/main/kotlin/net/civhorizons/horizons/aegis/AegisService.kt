@@ -12,6 +12,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import org.joml.Vector3i
+import net.civhorizons.horizons.world.shape.baseBlockId
 import java.util.UUID
 
 /**
@@ -40,9 +41,14 @@ class AegisService(
      * Add the Aegis read from the database at startup.
      */
     fun load(loaded: Map<AegisKey, Aegis>) {
-        val types = config.types
-        loaded.forEach { (key, aegis) -> index.put(key, aegis, types[aegis.type]?.radius ?: 0) }
+        val config = config
+        loaded.forEach { (key, aegis) -> index.put(key, aegis, config.type(aegis.kind).radius) }
     }
+
+    /**
+     * The Aegis at [key], if there is one. Only touch it on its world's thread.
+     */
+    fun at(key: AegisKey): Aegis? = index[key]?.aegis
 
     /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
@@ -52,10 +58,10 @@ class AegisService(
     @Suppress("ReturnCount")
     fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
         val world = grid.world.worldConfig.uuid
-        val types = config.types
+        val config = config
         val (x, y, z) = Triple(position.x, position.y, position.z)
         val candidates = index.near(world, x, z).mapNotNull { entry ->
-            val type = types[entry.aegis.type] ?: return@mapNotNull null
+            val type = config.type(entry.aegis.kind)
             if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
             val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
             if (!AegisRules.isUp(entry.aegis, type, group)) return@mapNotNull null
@@ -105,15 +111,16 @@ class AegisService(
         previous: BlockReinforcement?,
     ) {
         // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
-        val (typeName, type) = config.typeOfBlock(reinforcement.blockId) ?: return
+        val kind = AegisKind.ofBlock(baseBlockId(reinforcement.blockId)) ?: return
+        val type = config.type(kind)
         val key = keyOf(location)
         val existing = index[key]?.aegis
         // Reinforced again with another material: the field carries on as it was
-        if (existing != null && existing.group == reinforcement.group && existing.type == typeName) return
+        if (existing != null && existing.group == reinforcement.group && existing.kind == kind) return
 
         val aegis = Aegis(
             id = UUID.randomUUID(),
-            type = typeName,
+            kind = kind,
             group = reinforcement.group,
             strength = type.strength,
             createdAt = System.currentTimeMillis(),
@@ -127,21 +134,12 @@ class AegisService(
         if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
     }
 
-    // Fields that stop reinforcing, or new Aegis, refuse it before reinforcement takes the player's material
+    // Fields that stop reinforcing refuse it before reinforcement takes the player's material. Setting up an Aegis is
+    // reinforcing too.
 
-    override fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message? {
-        val actions = if (config.typeOfBlock(blockId) != null) AEGIS_THEN_REINFORCE else REINFORCE_ONLY
-        for (action in actions) {
-            val stopped = stop(location.grid, location.origin, player.uuid, action) ?: continue
-            return stoppedMessage(stopped, action)
-        }
-        return null
-    }
-
-    private companion object {
-        val AEGIS_THEN_REINFORCE = listOf(AegisAction.AEGIS, AegisAction.REINFORCE)
-        val REINFORCE_ONLY = listOf(AegisAction.REINFORCE)
-    }
+    override fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message? =
+        stop(location.grid, location.origin, player.uuid, AegisAction.REINFORCE)
+            ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
 
     private fun save(key: AegisKey, aegis: Aegis) {
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))

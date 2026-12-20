@@ -23,7 +23,7 @@ class AegisRulesTest {
     )
     private val vault = AegisType(radius = 4, below = 4, above = 4, strength = 10f)
 
-    private fun aegis(strength: Float = 10f) = Aegis(UUID.randomUUID(), "Citadel", group.uuid, strength, 0L)
+    private fun aegis(strength: Float = 10f) = Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, strength, 0L)
 
     @Test
     fun `a column field reaches the sky but not below its block`() {

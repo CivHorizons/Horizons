@@ -38,6 +38,9 @@ class AegisModule(val horizons: Horizons, private val configHandle: Config<Aegis
 
         horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service))
         horizons.entityStoreRegistry.registerSystem(AegisBreakSystem(service))
+
+        // Aegis blocks sit flush against solid neighbours and show their crystals on open faces
+        horizons.worldModule.shapes.register(*AegisKind.entries.map { it.blockId }.toTypedArray())
     }
 
     companion object {

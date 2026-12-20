@@ -11,7 +11,7 @@ class AegisIndexTest {
     private val world = UUID.randomUUID()
     private val index = AegisIndex()
 
-    private fun aegis() = Aegis(UUID.randomUUID(), "Frontier", UUID.randomUUID(), 10f, 0L)
+    private fun aegis() = Aegis(UUID.randomUUID(), AegisKind.FRONTIER, UUID.randomUUID(), 10f, 0L)
 
     @Test
     fun `a field is found from every column it reaches, and no others`() {

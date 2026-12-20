@@ -4,7 +4,7 @@ CREATE TABLE aegis (
     x          int         NOT NULL,
     y          int         NOT NULL,
     z          int         NOT NULL,
-    type       text        NOT NULL,
+    kind       text        NOT NULL CHECK (kind IN ('FRONTIER', 'CITADEL', 'VAULT')),
     group_id   uuid        NOT NULL REFERENCES horizons_group,
     strength   real        NOT NULL,
     created_at timestamptz NOT NULL,
@@ -13,5 +13,5 @@ CREATE TABLE aegis (
 );
 COMMENT ON TABLE aegis IS 'An active Aegis block';
 COMMENT ON COLUMN aegis.id IS 'Identifies one activation of the block';
-COMMENT ON COLUMN aegis.type IS 'Name of the Aegis type in the config';
+COMMENT ON COLUMN aegis.kind IS 'FRONTIER, CITADEL or VAULT';
 COMMENT ON COLUMN aegis.strength IS 'Strength the field has left';

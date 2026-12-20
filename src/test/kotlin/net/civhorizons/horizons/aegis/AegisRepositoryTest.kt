@@ -28,7 +28,7 @@ class AegisRepositoryTest {
     }
 
     private fun aegis(strength: Float = 200f) =
-        Aegis(UUID.randomUUID(), AegisConfig.CITADEL, group.uuid, strength, 1_800_000_000_000L)
+        Aegis(UUID.randomUUID(), AegisKind.CITADEL, group.uuid, strength, 1_800_000_000_000L)
 
     private fun flush() = assertTrue(writer.flushOnce())
 
