@@ -1,0 +1,10 @@
+$C = "../../Common.ui";
+
+// One log filter. The selected one is disabled.
+Group {
+  Anchor: (Right: 6);
+
+  $C.@SmallSecondaryTextButton #Button {
+    @Text = "";
+  }
+}

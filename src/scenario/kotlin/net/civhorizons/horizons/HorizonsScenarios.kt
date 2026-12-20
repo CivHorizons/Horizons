@@ -1,0 +1,40 @@
+package net.civhorizons.horizons
+
+import net.civhorizons.horizons.chat.ChatScenarios
+import net.civhorizons.horizons.groups.GroupInviteScenarios
+import net.civhorizons.horizons.groups.GroupLifecycleScenarios
+import net.civhorizons.horizons.groups.GroupRoleScenarios
+import net.civhorizons.horizons.menu.MenuScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
+import net.civhorizons.horizons.surveillance.SentinelLogScenarios
+import net.civhorizons.horizons.surveillance.SentryAlertScenarios
+import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
+import net.civhorizons.puppet.scenario.ScenarioCatalog
+import net.civhorizons.puppet.scenario.ScenarioRegistry
+
+/**
+ * Every Horizons scenario suite.
+ */
+class HorizonsScenarios : ScenarioCatalog {
+
+    override fun register(scenarios: ScenarioRegistry) {
+        scenarios.suite(GroupLifecycleScenarios())
+        scenarios.suite(GroupInviteScenarios())
+        scenarios.suite(GroupRoleScenarios())
+
+        scenarios.suite(ReinforcementBreakScenarios())
+        scenarios.suite(ReinforcementAccessScenarios())
+        scenarios.suite(ReinforcementModeScenarios())
+        scenarios.suite(ReinforcementMenuScenarios())
+
+        scenarios.suite(SentryAlertScenarios())
+        scenarios.suite(SentinelLogScenarios())
+        scenarios.suite(SurveillancePageScenarios())
+
+        scenarios.suite(ChatScenarios())
+        scenarios.suite(MenuScenarios())
+    }
+}

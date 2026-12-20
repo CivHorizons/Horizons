@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("../Puppet")
     plugins {
         kotlin("jvm") version "2.3.0"
     }
@@ -20,3 +21,6 @@ pluginManagement {
 }
 
 rootProject.name = "Civtale"
+
+// Puppet temporarily next to this repo until a stable publish
+includeBuild("../Puppet")

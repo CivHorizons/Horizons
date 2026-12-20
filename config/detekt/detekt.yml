@@ -1,0 +1,11 @@
+# Changes to detekt's default rules. Everything not listed here keeps its default.
+
+naming:
+  FunctionNaming:
+    # Scenarios are named by sentences in backticks, which run as their test names
+    ignoreAnnotated: ['Scenario']
+
+style:
+  MagicNumber:
+    # Scenarios read best with their amounts written out, such as give(BASIC, 3)
+    ignoreAnnotated: ['Scenario']

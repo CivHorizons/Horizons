@@ -1,0 +1,62 @@
+alert.enter=[{group}] {player} entered {name} at {x}, {y}, {z}.
+
+kind.sentry=Sentry
+kind.sentinel=Sentinel
+
+state.active=Active
+state.dormant=Dormant: no member has been near for {days} days, so it no longer alerts.
+state.deactivated=Deactivated: no member has been near for {days} days. A member coming by wakes it.
+state.orphaned=Inactive: its group no longer exists.
+state.short.active=active
+state.short.dormant=dormant
+state.short.deactivated=deactivated
+state.short.orphaned=inactive
+
+place.inactive=This {kind} does nothing until you reinforce it to a group.
+use.inactive=This {kind} isn't reinforced, so it does nothing.
+use.notyours=This {kind} isn't yours.
+use.loading=This {kind} is still loading. Try again in a moment.
+
+action.enter=entered
+action.exit=left
+action.break=broke {detail}
+action.place=placed {detail}
+action.open_container=opened {detail}
+action.kill=killed {detail}
+action.death=died
+action.deathby=was killed by {detail}
+action.someone=someone
+
+filter.all=All
+filter.movement=Movement
+filter.blocks=Blocks
+filter.containers=Containers
+filter.fights=Fights
+
+ui.status=Status
+ui.group={kind} · Group: {group}
+ui.name=Name
+ui.rename=Rename
+ui.renamed=Renamed.
+ui.badname=Names are 1 to 32 characters.
+ui.log=Log
+ui.log.search=Filter by player
+ui.log.loading=Loading the log...
+ui.log.empty=Nothing recorded.
+ui.log.nopermission=You can't read this Sentinel's log.
+ui.log.failed=The log couldn't be loaded. Try again later.
+ui.nopermission=You can't change this block's settings.
+ui.gone=This block is no longer active.
+
+tab.title=Surveillance
+tab.heading=Sentries and Sentinels
+tab.intro=Sentries alert your group when someone comes near. Sentinels also keep a log. Use one to rename it or read its log.
+tab.alerts=Alerts
+tab.alerts.none=None of your groups let you receive alerts.
+tab.alerts.muted=You no longer hear alerts from "{group}".
+tab.alerts.unmuted=You hear alerts from "{group}" again.
+tab.blocks=Your groups' blocks
+tab.search=Filter by name or group
+tab.blocks.loading=Loading...
+tab.blocks.empty=No Sentries or Sentinels here.
+tab.blocks.failed=They couldn't be loaded. Try again later.

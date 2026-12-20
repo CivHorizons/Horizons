@@ -89,6 +89,12 @@ permission.bypass.name=Bypass Reinforcements
 permission.bypass.description=Break this group's reinforced blocks instantly and get the material back.
 permission.access.name=Access
 permission.access.description=Open and use this group's reinforced chests, doors, and benches.
+permission.receivealerts.name=Receive Alerts
+permission.receivealerts.description=Get a message when someone walks into this group's Sentries and Sentinels.
+permission.readlogs.name=Read Logs
+permission.readlogs.description=Read what this group's Sentinels have recorded.
+permission.managesurveillance.name=Manage Sentries and Sentinels
+permission.managesurveillance.description=Rename this group's Sentries and Sentinels.
 
 ui.invite.title=Invite Player
 ui.invite.search=Search players

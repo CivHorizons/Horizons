@@ -28,7 +28,10 @@ object TestDatabase {
     fun reset() {
         dataSource.connection.use { connection ->
             connection.createStatement().use {
-                it.execute("TRUNCATE reinforcement, group_invite, group_member, group_role, horizons_group")
+                it.execute(
+                    "TRUNCATE surveillance_log, surveillance_mute, surveillance_block, reinforcement, " +
+                        "group_invite, group_member, group_role, horizons_group",
+                )
             }
         }
     }

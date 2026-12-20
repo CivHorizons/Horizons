@@ -11,8 +11,8 @@ import com.hypixel.hytale.component.system.RefSystem
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.reinforcement.ReinforcementLoader
-import net.civhorizons.horizons.reinforcement.SectionPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 
 /**

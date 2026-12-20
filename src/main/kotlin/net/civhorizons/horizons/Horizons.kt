@@ -16,6 +16,8 @@ import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.menu.sandbox.SandboxPage
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
+import net.civhorizons.horizons.surveillance.SurveillanceConfig
+import net.civhorizons.horizons.surveillance.SurveillanceModule
 import net.civhorizons.horizons.world.WorldConfig
 import net.civhorizons.horizons.world.WorldModule
 
@@ -28,6 +30,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     // Other modules, usually feature ones.
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
     val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
+    val surveillanceModule = SurveillanceModule(this, withConfig("Config/Surveillance", SurveillanceConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
     val chatModule = ChatModule(this)
 
@@ -61,6 +64,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         // The rest of the setups
         groupsModule.setup()
         reinforcementModule.setup()
+        surveillanceModule.setup()
         worldModule.setup()
         chatModule.setup()
 
@@ -69,6 +73,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     }
 
     override fun shutdown() {
+        surveillanceModule.shutdown()
         reinforcementModule.shutdown()
 
         // Shut down the database module last, so data can be saved accurately

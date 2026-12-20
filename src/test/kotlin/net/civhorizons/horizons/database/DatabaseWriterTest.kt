@@ -10,7 +10,6 @@ import net.civhorizons.horizons.reinforcement.ReinforcementChange
 import net.civhorizons.horizons.reinforcement.ReinforcementKey
 import net.civhorizons.horizons.reinforcement.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.ReinforcementWriteDomain
-import net.civhorizons.horizons.reinforcement.SectionPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.sql.Connection
 import java.sql.SQLException

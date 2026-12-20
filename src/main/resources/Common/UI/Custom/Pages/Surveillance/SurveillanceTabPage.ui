@@ -1,0 +1,66 @@
+$C = "../../Common.ui";
+
+// The Surveillance tab: which groups' alerts you hear on the left, your groups' Sentries and Sentinels on the right
+Group {
+  FlexWeight: 1;
+  LayoutMode: Left;
+
+  Group {
+    Anchor: (Width: 360);
+    LayoutMode: Top;
+
+    Label #Heading {
+      Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
+      Anchor: (Bottom: 8);
+    }
+
+    Label #Intro {
+      Style: (TextColor: #ffffff(0.6), Wrap: true);
+      Anchor: (Bottom: 16);
+    }
+
+    Label #AlertsHeader {
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Bottom: 4);
+    }
+
+    Label #NoAlertsLabel {
+      Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+    }
+
+    Group #AlertList {
+      FlexWeight: 1;
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+    }
+  }
+
+  Group {
+    Anchor: (Width: 1, Left: 16, Right: 16);
+    Background: #ffffff(0.12);
+  }
+
+  Group {
+    FlexWeight: 1;
+    LayoutMode: Top;
+
+    Label #BlocksHeader {
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Bottom: 6);
+    }
+
+    $C.@TextField #SearchInput {
+      @Anchor = (Bottom: 8);
+    }
+
+    Label #BlockMessage {
+      Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+    }
+
+    Group #BlockList {
+      FlexWeight: 1;
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+    }
+  }
+}

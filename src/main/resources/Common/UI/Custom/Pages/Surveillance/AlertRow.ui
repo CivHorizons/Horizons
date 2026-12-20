@@ -1,0 +1,15 @@
+$C = "../../Common.ui";
+
+// One group in the Surveillance tab: ticked while you hear its alerts
+Group {
+  LayoutMode: Left;
+  Padding: (Full: 6);
+
+  $C.@CheckBox #CheckBox {}
+
+  Label #Name {
+    FlexWeight: 1;
+    Anchor: (Left: 11);
+    Style: (RenderBold: true);
+  }
+}

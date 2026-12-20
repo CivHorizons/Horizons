@@ -8,6 +8,8 @@ plugins {
     id("dev.detekt") version "main-SNAPSHOT"
 
     id("com.azuredoom.hytale-tools") version "1.0.54"
+
+    id("net.civhorizons.puppet")
 }
 
 group = findProperty("pluginGroup") as String
@@ -78,6 +80,10 @@ hytaleTools {
 
 configurations.named("hytaleBundledRuntime") { withDependencies { clear() } }
 
+puppet {
+    catalog = "net.civhorizons.horizons.HorizonsScenarios"
+}
+
 tasks {
     shadowJar {
         archiveBaseName.set(rootProject.name)
@@ -97,6 +103,15 @@ tasks {
     test {
         useJUnitPlatform()
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(file("config/detekt/detekt.yml"))
+}
+
+tasks.named<Detekt>("detekt") {
+    source(file("src/scenario/kotlin"))
 }
 
 tasks.withType<Detekt>().configureEach {

@@ -1,0 +1,93 @@
+$C = "../../Common.ui";
+
+// A Sentry's or Sentinel's own page, opened by using the block
+$C.@PageOverlay {
+  Background: #000000(0.7);
+  LayoutMode: Middle;
+
+  Group #Window {
+    Anchor: (Width: 820, Height: 720);
+    LayoutMode: Top;
+
+    $C.@DecoratedContainer {
+      FlexWeight: 1;
+
+      #Title {
+        Group {
+          LayoutMode: Center;
+          Anchor: (Full: 0);
+
+          $C.@Title #PageTitle {}
+        }
+      }
+
+      #Content {
+        LayoutMode: Top;
+
+        Label #Status {
+          Anchor: (Bottom: 8);
+          Style: (TextColor: #ffcc66, Wrap: true);
+        }
+
+        // Hidden once the block is gone
+        Group #Details {
+          LayoutMode: Top;
+
+          Label #GroupLabel {
+            Style: (RenderBold: true);
+          }
+
+          Label #StateLabel {
+            Style: (TextColor: #ffffff(0.6), Wrap: true);
+            Anchor: (Bottom: 12);
+          }
+
+          Group #RenameSection {
+            LayoutMode: Left;
+            Anchor: (Bottom: 12);
+
+            $C.@TextField #NameInput {
+              @Anchor = (Right: 6);
+              FlexWeight: 1;
+            }
+
+            $C.@TextButton #RenameButton {
+              @Text = "";
+            }
+          }
+        }
+
+        Group #LogSection {
+          LayoutMode: Top;
+          FlexWeight: 1;
+
+          Label #LogHeader {
+            Style: (FontSize: 18, RenderBold: true, RenderUppercase: true);
+            Anchor: (Bottom: 8);
+          }
+
+          Group #Filters {
+            LayoutMode: Left;
+            Anchor: (Bottom: 8);
+          }
+
+          $C.@TextField #SearchInput {
+            @Anchor = (Bottom: 8);
+          }
+
+          Label #LogMessage {
+            Style: (TextColor: #ffffff(0.5), Wrap: true);
+          }
+
+          Group #LogList {
+            FlexWeight: 1;
+            LayoutMode: TopScrolling;
+            ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          }
+        }
+      }
+    }
+  }
+}
+
+$C.@BackButton {}

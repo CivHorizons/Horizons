@@ -1,0 +1,89 @@
+package net.civhorizons.horizons.reinforcement
+
+import net.civhorizons.horizons.HorizonsScenarioContext
+import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.ScenarioItems.STONE
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.USE_LOCKED
+import net.civhorizons.horizons.scenario
+import net.civhorizons.puppet.scenario.Actor
+import net.civhorizons.puppet.scenario.Scenario
+import net.civhorizons.puppet.scenario.ScenarioSuite
+import net.civhorizons.puppet.scenario.Scenarios
+
+/**
+ * Who may open a reinforced container.
+ *
+ * The chest under test is at [BLOCK]. Its owner stands behind it, at [OWNER_SPOT], and everyone else next to them.
+ */
+@Scenarios
+class ReinforcementAccessScenarios : ScenarioSuite {
+
+    @Scenario
+    fun `a stranger can't open a reinforced chest, a member can`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep", member)
+        owner.placeReinforced(CHEST, BLOCK, group)
+
+        expectLocked(stranger)
+        expectOpens(member)
+    }
+
+    @Scenario
+    fun `a member whose role lacks Access can't open it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Keep", member)
+        owner.placeReinforced(CHEST, BLOCK, group)
+
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.ACCESS, granted = false)
+        expectLocked(member)
+        expectOpens(owner)
+    }
+
+    @Scenario
+    fun `a removed member loses access`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Keep", member)
+        owner.placeReinforced(CHEST, BLOCK, group)
+        expectOpens(member)
+
+        owner.removeMember(group, member)
+        expectLocked(member)
+    }
+
+    @Scenario
+    fun `a deleted group's blocks grant nobody anything`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(CHEST, BLOCK, group)
+        owner.placeReinforced(STONE, NEXT_BLOCK, group)
+
+        owner.deleteGroup(group)
+        expectLocked(owner)
+
+        owner.breakBlock(NEXT_BLOCK)
+        owner.expectChat(BREAK_REINFORCED)
+        expectBlock(NEXT_BLOCK, STONE)
+    }
+
+    private fun HorizonsScenarioContext.expectLocked(actor: Actor) {
+        val opened = actor.use(BLOCK)
+        actor.expectChat(USE_LOCKED)
+        expect("${actor.name} couldn't open it") { if (opened) fail("It did") }
+    }
+
+    private fun HorizonsScenarioContext.expectOpens(actor: Actor) {
+        val opened = actor.use(BLOCK)
+        actor.expectNoChat(USE_LOCKED)
+        expect("${actor.name} opened it") { if (!opened) fail("It was refused") }
+    }
+}

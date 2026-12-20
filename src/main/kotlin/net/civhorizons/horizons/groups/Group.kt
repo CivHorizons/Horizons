@@ -279,6 +279,9 @@ class Group(
                     GroupRole.Permission.REINFORCE to true,
                     GroupRole.Permission.BYPASS to true,
                     GroupRole.Permission.ACCESS to true,
+                    GroupRole.Permission.RECEIVE_ALERTS to true,
+                    GroupRole.Permission.READ_LOGS to true,
+                    GroupRole.Permission.MANAGE_SURVEILLANCE to true,
                 ),
             )
             val memberRole = GroupRole(
@@ -286,6 +289,8 @@ class Group(
                 permissions = mapOf(
                     GroupRole.Permission.REINFORCE to true,
                     GroupRole.Permission.ACCESS to true,
+                    GroupRole.Permission.RECEIVE_ALERTS to true,
+                    GroupRole.Permission.READ_LOGS to true,
                 ),
                 kind = GroupRole.Kind.MEMBER,
             )
@@ -346,6 +351,9 @@ class Group(
             REINFORCE,
             BYPASS,
             ACCESS,
+            RECEIVE_ALERTS,
+            READ_LOGS,
+            MANAGE_SURVEILLANCE,
         }
     }
 }
