@@ -1,0 +1,122 @@
+{
+  "TranslationProperties": {
+    "Name": "horizons-items.Horizons_Bench_Aegis.name",
+    "Description": "horizons-items.Horizons_Bench_Aegis.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Horizons_Bench_Aegis.png",
+  "Categories": [
+    "Furniture.Benches"
+  ],
+  "Recipe": {
+    "TimeSeconds": 3,
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Gold",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 2
+      },
+      {
+        "ResourceTypeId": "Wood_Trunk",
+        "Quantity": 10
+      },
+      {
+        "ResourceTypeId": "Rock",
+        "Quantity": 10
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Categories": [
+          "Workbench_Crafting"
+        ],
+        "Id": "Workbench"
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Horizons/Bench_Aegis.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Horizons/Bench_Aegis_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Horizons_Bench_Aegis",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "Bench": {
+      "Type": "Crafting",
+      "Id": "Aegisbench",
+      "Categories": [
+        {
+          "Id": "Aegis_Blocks",
+          "Icon": "Icons/CraftingCategories/Horizons/Aegis.png",
+          "Name": "horizons-items.benchCategories.aegis"
+        }
+      ],
+      "LocalOpenSoundEventId": "SFX_Armour_Bench_Open",
+      "LocalCloseSoundEventId": "SFX_Armour_Bench_Close",
+      "CompletedSoundEventId": "SFX_Armour_Bench_Craft"
+    },
+    "BlockEntity": {
+      "Components": {
+        "BenchBlock": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "CraftCompleted": {
+          "CustomModelAnimation": "Blocks/Horizons/Bench_Aegis_Crafting.blockyanim",
+          "Looping": true
+        },
+        "CraftCompletedInstant": {
+          "CustomModelAnimation": "Blocks/Horizons/Bench_Aegis_Crafting.blockyanim"
+        }
+      }
+    },
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#64482d",
+    "Support": {
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Wood",
+    "PhysicalMaterialId": "Wood",
+    "TextureComputedColor": "#534539"
+  },
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.33,
+    "Translation": [
+      9.6,
+      -18.6
+    ],
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Bench"
+    ]
+  },
+  "MaxStack": 1,
+  "ItemLevel": 2,
+  "ItemSoundSetId": "ISS_Blocks_Wood"
+}
