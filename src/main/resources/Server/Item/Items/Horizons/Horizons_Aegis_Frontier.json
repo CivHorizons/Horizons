@@ -1,0 +1,645 @@
+{
+  "TranslationProperties": {
+    "Name": "horizons-items.Horizons_Aegis_Frontier.name",
+    "Description": "horizons-items.Horizons_Aegis_Frontier.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Horizons_Aegis_Frontier.png",
+  "Categories": [
+    "Blocks.Deco"
+  ],
+  "Recipe": {
+    "TimeSeconds": 3,
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Green",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Wood_Trunk",
+        "Quantity": 8
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Categories": [
+          "Aegis_Blocks"
+        ],
+        "Id": "Aegisbench"
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Horizons/Aegis_Frontier.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Horizons_Aegis_Frontier",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#64482d",
+    "BlockSoundSetId": "Wood",
+    "PhysicalMaterialId": "Wood",
+    "State": {
+      "Definitions": {
+        "Covered_N": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_N.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_E": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_E.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_S": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_S.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_W": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_W.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_U": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_U.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_D": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_D.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NE": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NE.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NS": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NS.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ND": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ND.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ES": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ES.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ED": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ED.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_WU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_WU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_WD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_WD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_UD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_UD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NES": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NES.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NED": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NED.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_WUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_WUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESW": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESW.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_EWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_EWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_SWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_SWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESWU": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESWU.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESWD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESWD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NEWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NEWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NSWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NSWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_ESWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_ESWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Covered_NESWUD": {
+          "CustomModel": "Blocks/Horizons/Aegis_Frontier_Covered_NESWUD.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Horizons/Aegis_Frontier_Texture.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Translation": [
+      0,
+      -12
+    ],
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ]
+  },
+  "MaxStack": 16,
+  "ItemLevel": 2,
+  "ItemSoundSetId": "ISS_Blocks_Wood"
+}

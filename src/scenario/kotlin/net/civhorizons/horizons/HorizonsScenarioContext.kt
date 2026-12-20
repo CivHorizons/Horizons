@@ -1,5 +1,6 @@
 package net.civhorizons.horizons
 
+import net.civhorizons.horizons.aegis.AegisSteps
 import net.civhorizons.horizons.groups.GroupSteps
 import net.civhorizons.horizons.menu.MenuSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
@@ -21,4 +22,5 @@ class HorizonsScenarioContext(base: ScenarioContext) :
     GroupSteps,
     MenuSteps,
     ReinforcementSteps,
-    SurveillanceSteps
+    SurveillanceSteps,
+    AegisSteps

@@ -1,5 +1,8 @@
 package net.civhorizons.horizons
 
+import net.civhorizons.horizons.aegis.CitadelScenarios
+import net.civhorizons.horizons.aegis.FrontierScenarios
+import net.civhorizons.horizons.aegis.VaultScenarios
 import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
@@ -33,6 +36,10 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(SentryAlertScenarios())
         scenarios.suite(SentinelLogScenarios())
         scenarios.suite(SurveillancePageScenarios())
+
+        scenarios.suite(CitadelScenarios())
+        scenarios.suite(VaultScenarios())
+        scenarios.suite(FrontierScenarios())
 
         scenarios.suite(ChatScenarios())
         scenarios.suite(MenuScenarios())

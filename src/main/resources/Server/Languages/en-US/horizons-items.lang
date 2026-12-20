@@ -10,6 +10,13 @@ Horizons_Bench_Aegis.name=Aegis Workbench
 Horizons_Bench_Aegis.description=Crafts Aegis blocks, whose fields protect your group's land from other groups.
 benchCategories.aegis=Aegis
 
+Horizons_Aegis_Citadel.name=Citadel Aegis
+Horizons_Aegis_Citadel.description=Once reinforced, stops other groups building around it, from its base to the sky.
+Horizons_Aegis_Vault.name=Vault Aegis
+Horizons_Aegis_Vault.description=Once reinforced, stops other groups building or digging close around it, above and below.
+Horizons_Aegis_Frontier.name=Frontier Aegis
+Horizons_Aegis_Frontier.description=Once reinforced, claims wide land for your group: others can't reinforce blocks or set up an Aegis around it.
+
 Horizons_Reinforcement_Basic.name=Basic Reinforcement
 Horizons_Reinforcement_Basic.description=Reinforces a block to a group. Weak, but cheap. Use /reinforce to start.
 Horizons_Reinforcement_Reinforced.name=Iron Reinforcement
