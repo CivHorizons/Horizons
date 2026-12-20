@@ -7,6 +7,8 @@ import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.ShutdownReason
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
+import net.civhorizons.horizons.aegis.AegisConfig
+import net.civhorizons.horizons.aegis.AegisModule
 import net.civhorizons.horizons.chat.ChatModule
 import net.civhorizons.horizons.database.DatabaseConfig
 import net.civhorizons.horizons.database.DatabaseModule
@@ -31,6 +33,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
     val reinforcementModule = ReinforcementModule(this, withConfig("Config/Reinforcement", ReinforcementConfig.CODEC))
     val surveillanceModule = SurveillanceModule(this, withConfig("Config/Surveillance", SurveillanceConfig.CODEC))
+    val aegisModule = AegisModule(this, withConfig("Config/Aegis", AegisConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
     val chatModule = ChatModule(this)
 
@@ -65,6 +68,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         groupsModule.setup()
         reinforcementModule.setup()
         surveillanceModule.setup()
+        aegisModule.setup()
         worldModule.setup()
         chatModule.setup()
 

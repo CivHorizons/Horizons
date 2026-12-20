@@ -1,0 +1,161 @@
+package net.civhorizons.horizons.aegis
+
+import com.hypixel.hytale.server.core.Message
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
+import net.civhorizons.horizons.aegis.AegisConfig.AegisType
+import net.civhorizons.horizons.database.DatabaseWriter
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.reinforcement.ReinforcementGuard
+import net.civhorizons.horizons.reinforcement.ReinforcementListener
+import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import org.joml.Vector3i
+import java.util.UUID
+
+/**
+ * Aegis fields: which are where, and what they stop. Shared by the Aegis systems.
+ *
+ * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread.
+ */
+class AegisService(
+    private val index: AegisIndex,
+    private val writes: DatabaseWriter.Channel<AegisKey, AegisChange>,
+    val groupsApi: GroupsAPI,
+    val reinforcements: ReinforcementStore,
+    private val configSupplier: () -> AegisConfig,
+) : ReinforcementListener, ReinforcementGuard {
+
+    val config: AegisConfig get() = configSupplier()
+
+    /**
+     * A field that stopped something, and what it has left.
+     *
+     * @param wentDown true if stopping it brought the field down
+     */
+    class Stopped(val key: AegisKey, val aegis: Aegis, val group: Group, val wentDown: Boolean)
+
+    /**
+     * Add the Aegis read from the database at startup.
+     */
+    fun load(loaded: Map<AegisKey, Aegis>) {
+        val types = config.types
+        loaded.forEach { (key, aegis) -> index.put(key, aegis, types[aegis.type]?.radius ?: 0) }
+    }
+
+    /**
+     * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
+     *
+     * When several fields would, the nearest pays.
+     */
+    @Suppress("ReturnCount")
+    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
+        val world = grid.world.worldConfig.uuid
+        val types = config.types
+        val (x, y, z) = Triple(position.x, position.y, position.z)
+        val candidates = index.near(world, x, z).mapNotNull { entry ->
+            val type = types[entry.aegis.type] ?: return@mapNotNull null
+            if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
+            val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
+            if (!AegisRules.isUp(entry.aegis, type, group)) return@mapNotNull null
+            if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
+            Candidate(entry, type, group)
+        }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
+
+        for (candidate in candidates) {
+            if (!stillThere(grid, candidate.entry)) continue
+            val aegis = candidate.entry.aegis
+            val wentDown = AegisRules.wear(aegis, candidate.type, action)
+            save(candidate.entry.key, aegis)
+            return Stopped(candidate.entry.key, aegis, candidate.group, wentDown)
+        }
+        return null
+    }
+
+    private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
+
+    /**
+     * True unless the Aegis's block is loaded and has lost its reinforcement: a placement cancelled after fortify
+     * reinforced it, or a block removed by something reinforcement couldn't see. Such an Aegis is removed.
+     */
+    @Suppress("ReturnCount")
+    private fun stillThere(grid: ChunkGrid, entry: AegisIndex.Entry): Boolean {
+        val key = entry.key
+        val location = reinforcements.locate(grid, Vector3i(key.x, key.y, key.z)) ?: return true
+        if (location.isLoading) return true
+        // Reading drops a reinforcement left on an empty block, which removes the Aegis through [onRemoved]
+        val reinforcement = reinforcements.get(location)
+        if (reinforcement != null && reinforcement.group == entry.aegis.group) return true
+        if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
+        return false
+    }
+
+    /**
+     * The message telling [player] that [stopped] kept them from doing [action].
+     */
+    fun stoppedMessage(stopped: Stopped, action: AegisAction): Message =
+        aegisTranslation("stopped.${action.name.lowercase()}").param("group", stopped.group.name)
+
+    // Reinforcement decides ownership: an Aegis is active exactly while reinforced, and belongs to that group.
+
+    override fun onReinforced(
+        location: ReinforcementStore.Location,
+        reinforcement: BlockReinforcement,
+        previous: BlockReinforcement?,
+    ) {
+        // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
+        val (typeName, type) = config.typeOfBlock(reinforcement.blockId) ?: return
+        val key = keyOf(location)
+        val existing = index[key]?.aegis
+        // Reinforced again with another material: the field carries on as it was
+        if (existing != null && existing.group == reinforcement.group && existing.type == typeName) return
+
+        val aegis = Aegis(
+            id = UUID.randomUUID(),
+            type = typeName,
+            group = reinforcement.group,
+            strength = type.strength,
+            createdAt = System.currentTimeMillis(),
+        )
+        index.put(key, aegis, type.radius)
+        save(key, aegis)
+    }
+
+    override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) {
+        val key = keyOf(location)
+        if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
+    }
+
+    // Fields that stop reinforcing, or new Aegis, refuse it before reinforcement takes the player's material
+
+    override fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message? {
+        val actions = if (config.typeOfBlock(blockId) != null) AEGIS_THEN_REINFORCE else REINFORCE_ONLY
+        for (action in actions) {
+            val stopped = stop(location.grid, location.origin, player.uuid, action) ?: continue
+            return stoppedMessage(stopped, action)
+        }
+        return null
+    }
+
+    private companion object {
+        val AEGIS_THEN_REINFORCE = listOf(AegisAction.AEGIS, AegisAction.REINFORCE)
+        val REINFORCE_ONLY = listOf(AegisAction.REINFORCE)
+    }
+
+    private fun save(key: AegisKey, aegis: Aegis) {
+        writes.enqueue(key, AegisChange.Upsert(aegis.copy()))
+    }
+
+    private fun keyOf(location: ReinforcementStore.Location): AegisKey {
+        val key = location.key
+        return AegisKey(key.world, key.x, key.y, key.z)
+    }
+
+    private fun AegisKey.distanceSquared(x: Int, y: Int, z: Int): Long {
+        val dx = (this.x - x).toLong()
+        val dy = (this.y - y).toLong()
+        val dz = (this.z - z).toLong()
+        return dx * dx + dy * dy + dz * dz
+    }
+}

@@ -1,0 +1,4 @@
+stopped.place={group}'s Aegis stops you building here.
+stopped.break={group}'s Aegis stops you breaking blocks here.
+stopped.reinforce={group}'s Aegis stops you reinforcing blocks here.
+stopped.aegis={group}'s Aegis stops you setting up an Aegis here.
