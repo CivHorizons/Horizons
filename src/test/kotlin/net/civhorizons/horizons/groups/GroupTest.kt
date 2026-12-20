@@ -63,6 +63,7 @@ class GroupTest {
                 Permission.RECEIVE_ALERTS,
                 Permission.READ_LOGS,
                 Permission.MANAGE_SURVEILLANCE,
+                Permission.MANAGE_AEGIS,
             ),
             group.role("Admin").permissions.filterValues { it }.keys,
         )

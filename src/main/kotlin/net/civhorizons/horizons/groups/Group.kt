@@ -282,6 +282,7 @@ class Group(
                     GroupRole.Permission.RECEIVE_ALERTS to true,
                     GroupRole.Permission.READ_LOGS to true,
                     GroupRole.Permission.MANAGE_SURVEILLANCE to true,
+                    GroupRole.Permission.MANAGE_AEGIS to true,
                 ),
             )
             val memberRole = GroupRole(
@@ -354,6 +355,7 @@ class Group(
             RECEIVE_ALERTS,
             READ_LOGS,
             MANAGE_SURVEILLANCE,
+            MANAGE_AEGIS,
         }
     }
 }
