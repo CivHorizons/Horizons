@@ -8,6 +8,8 @@ plugins {
     id("dev.detekt") version "main-SNAPSHOT"
 
     id("com.azuredoom.hytale-tools") version "1.0.54"
+
+    id("net.civhorizons.puppet")
 }
 
 group = findProperty("pluginGroup") as String
@@ -97,6 +99,10 @@ tasks {
     test {
         useJUnitPlatform()
     }
+}
+
+tasks.named<Detekt>("detekt") {
+    source(file("src/scenario/kotlin"))
 }
 
 tasks.withType<Detekt>().configureEach {
