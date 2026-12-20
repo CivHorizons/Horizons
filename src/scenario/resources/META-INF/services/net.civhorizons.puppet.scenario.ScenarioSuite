@@ -1,2 +1,12 @@
-net.civhorizons.horizons.surveillance.SurveillanceScenarios
-net.civhorizons.horizons.groups.GroupsScenarios
+net.civhorizons.horizons.groups.GroupLifecycleScenarios
+net.civhorizons.horizons.groups.GroupInviteScenarios
+net.civhorizons.horizons.groups.GroupRoleScenarios
+net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
+net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
+net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
+net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
+net.civhorizons.horizons.surveillance.SentryAlertScenarios
+net.civhorizons.horizons.surveillance.SentinelLogScenarios
+net.civhorizons.horizons.surveillance.SurveillancePageScenarios
+net.civhorizons.horizons.chat.ChatScenarios
+net.civhorizons.horizons.menu.MenuScenarios

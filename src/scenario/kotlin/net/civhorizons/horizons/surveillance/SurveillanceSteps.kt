@@ -26,9 +26,36 @@ interface SurveillanceSteps : ReinforcementSteps {
     }
 
     /**
+     * The Sentry or Sentinel at [x], [y], [z], or null if there is none active there.
+     */
+    fun surveillanceAt(x: Int, y: Int, z: Int): SurveillanceService.Found? =
+        onWorld { blockLocation(x, y, z)?.let(surveillance::at) }
+
+    /**
+     * Expect the Sentinel at [x], [y], [z] not to log [player] doing any of [actions] during [during].
+     */
+    @Suppress("LongParameterList")
+    fun expectNotLogged(
+        x: Int,
+        y: Int,
+        z: Int,
+        player: Puppet,
+        vararg actions: LogAction,
+        during: Duration = 1.seconds,
+    ) = expect("the Sentinel at $x, $y, $z doesn't log ${player.name}: ${actions.joinToString { it.name }}") {
+        val deadline = System.currentTimeMillis() + during.inWholeMilliseconds
+        do {
+            val logged = sentinelLog(x, y, z).filter { it.player == player.uuid && it.action in actions }
+            if (logged.isNotEmpty()) fail("It logged ${logged.joinToString { it.action.name.lowercase() }}")
+            Thread.sleep(POLL_MS)
+        } while (System.currentTimeMillis() < deadline)
+    }
+
+    /**
      * Expect the Sentinel at [x], [y], [z] to log [player] doing each of [actions], within [within]. Other entries
      * don't matter.
      */
+    @Suppress("LongParameterList")
     fun expectLogged(
         x: Int,
         y: Int,
@@ -47,5 +74,9 @@ interface SurveillanceSteps : ReinforcementSteps {
             logged = sentinelLog(x, y, z).filter { it.player == player.uuid }.map { it.action }.toSet()
             logged.containsAll(expected)
         }
+    }
+
+    private companion object {
+        const val POLL_MS = 100L
     }
 }

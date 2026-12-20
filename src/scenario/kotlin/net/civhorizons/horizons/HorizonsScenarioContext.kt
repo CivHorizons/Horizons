@@ -1,6 +1,7 @@
 package net.civhorizons.horizons
 
 import net.civhorizons.horizons.groups.GroupSteps
+import net.civhorizons.horizons.menu.MenuSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.surveillance.SurveillanceSteps
 import net.civhorizons.puppet.scenario.Scenario
@@ -19,5 +20,6 @@ fun scenario(name: String, body: HorizonsScenarioContext.() -> Unit): Scenario =
 class HorizonsScenarioContext(base: ScenarioContext) :
     ScenarioContext by base,
     GroupSteps,
+    MenuSteps,
     ReinforcementSteps,
     SurveillanceSteps

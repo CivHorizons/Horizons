@@ -1,17 +1,26 @@
 package net.civhorizons.horizons.surveillance
 
+import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.ALERT
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK_X
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.FAR
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.NEAR
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.PLACE_INACTIVE
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
-import kotlin.time.Duration.Companion.seconds
 
 /**
- * Sentries and Sentinels, played out by puppets.
+ * Sentry alerts, and who hears them.
  *
  * Each scenario has its own patch of flat ground. The block under test is at [BLOCK_X], 1, 0. Members stand just
  * behind it, at z = -3. Strangers start at [FAR], out of its range, and walk to [NEAR], inside it.
  */
-class SurveillanceScenarios : ScenarioSuite {
+class SentryAlertScenarios : ScenarioSuite {
 
     override val scenarios: List<Scenario> = listOf(
 
@@ -77,28 +86,6 @@ class SurveillanceScenarios : ScenarioSuite {
             expectNoChat(owner, ALERT)
         },
 
-        scenario("a sentinel logs a stranger coming, breaking, placing, opening a chest and leaving") {
-            val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", FAR, 1, 0)
-            val group = createGroup("Watch", owner)
-
-            placeReinforced(owner, SENTINEL, BLOCK_X, 1, 0, group)
-            place(owner, STONE, 2, 1, 2)
-            place(owner, CHEST, -2, 1, 2)
-
-            walk(stranger, NEAR, 1, 0)
-            breakBlock(stranger, 2, 1, 2)
-            place(stranger, STONE, 2, 1, -2)
-            use(stranger, -2, 1, 2)
-            walk(stranger, FAR, 1, 0)
-
-            expectLogged(
-                BLOCK_X, 1, 0, stranger,
-                LogAction.ENTER, LogAction.BREAK, LogAction.PLACE, LogAction.OPEN_CONTAINER, LogAction.EXIT,
-                within = 3.seconds,
-            )
-        },
-
         scenario("a sentry whose reinforcement is gone sets off no alert") {
             val owner = puppet("Owner", -2, 1, -3)
             val stranger = puppet("Stranger", FAR, 1, 0)
@@ -111,53 +98,71 @@ class SurveillanceScenarios : ScenarioSuite {
             expectNoChat(owner, ALERT)
         },
 
-        scenario("using a sentinel opens its page for a member, and nothing for a stranger") {
+        scenario("a member removed from the group sets off the sentry") {
             val owner = puppet("Owner", -2, 1, -3)
-            val stranger = puppet("Stranger", 2, 1, -3)
-            val group = createGroup("Watch", owner)
+            val member = puppet("Member", FAR, 1, 0)
+            val group = createGroup("Watch", owner, member)
 
-            placeReinforced(owner, SENTINEL, BLOCK_X, 1, 0, group)
+            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+            removeMember(owner, group, member)
 
-            use(owner, BLOCK_X, 1, 0)
-            val page = expectPage(owner, "SurveillancePage")
-            expect("the page says it is a Sentinel of ${group.name}") {
-                val label = page.text("#GroupLabel").orEmpty()
-                check("Sentinel" in label && group.name in label) { "The group line says \"$label\"" }
-            }
-
-            use(stranger, BLOCK_X, 1, 0)
-            expectNoPage(stranger)
+            walk(member, NEAR, 1, 0)
+            expectChat(owner, ALERT)
+            expectNoChat(member, ALERT)
         },
 
-        // Straight after placing, while the blocks are still waiting to be saved to the database
-        scenario("/surveillance lists the group's blocks, including ones just placed") {
+        scenario("a member without Receive Alerts hears nothing") {
             val owner = puppet("Owner", -2, 1, -3)
+            val member = puppet("Member", 2, 1, -3)
+            val stranger = puppet("Stranger", FAR, 1, 0)
+            val group = createGroup("Watch", owner, member)
+
+            placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
+            setPermission(owner, group, Group.DEFAULT_MEMBER_ROLE, Permission.RECEIVE_ALERTS, granted = false)
+
+            walk(stranger, NEAR, 1, 0)
+            expectChat(owner, ALERT)
+            expectNoChat(member, ALERT)
+        },
+
+        scenario("an unreinforced sentry tells its placer it does nothing yet") {
+            val owner = puppet("Owner", -2, 1, -3)
+
+            place(owner, SENTRY, BLOCK_X, 1, 0)
+            expectChat(owner, PLACE_INACTIVE)
+            expect("there is no active Sentry") {
+                surveillanceAt(BLOCK_X, 1, 0)?.let { fail("There is one: ${it.block.name}") }
+            }
+        },
+
+        scenario("reinforcing a placed sentry afterwards activates it") {
+            val owner = puppet("Owner", -2, 1, -3)
+            val stranger = puppet("Stranger", FAR, 1, 0)
+            val group = createGroup("Watch", owner)
+
+            place(owner, SENTRY, BLOCK_X, 1, 0)
+            expectChat(owner, PLACE_INACTIVE)
+
+            command(owner, "rr ${group.name}")
+            removeWhenDone(BLOCK_X, 1, 0)
+            hold(owner, BASIC)
+            hit(owner, BLOCK_X, 1, 0)
+            expectChat(owner, REINFORCE_DONE)
+
+            walk(stranger, NEAR, 1, 0)
+            expectChat(owner, ALERT)
+        },
+
+        scenario("a deleted group's sentry goes quiet") {
+            val owner = puppet("Owner", -2, 1, -3)
+            val stranger = puppet("Stranger", FAR, 1, 0)
             val group = createGroup("Watch", owner)
 
             placeReinforced(owner, SENTRY, BLOCK_X, 1, 0, group)
-            placeReinforced(owner, SENTINEL, 4, 1, 0, group)
+            deleteGroup(owner, group)
 
-            command(owner, "surveillance")
-            expectPage(owner, "SurveillanceTabPage")
-
-            val listedNames = { (0..1).mapNotNull { owner.page?.text("#BlockList[$it] #Name") } }
-            eventually("both blocks are listed", explain = { "Listed: ${listedNames()}" }) {
-                listedNames().size == 2
-            }
+            walk(stranger, NEAR, 1, 0)
+            expectNoChat(owner, ALERT)
         },
     )
-
-    private companion object {
-        const val ALERT = "horizons-surveillance.alert.enter"
-        const val SENTRY = "Horizons_Sentry"
-        const val SENTINEL = "Horizons_Sentinel"
-        const val STONE = "Rock_Stone_Brick"
-        const val CHEST = "Furniture_Village_Chest_Small"
-
-        const val BLOCK_X = 0
-
-        // Out of a Sentry's and a Sentinel's range, and inside it
-        const val FAR = 25
-        const val NEAR = 3
-    }
 }
