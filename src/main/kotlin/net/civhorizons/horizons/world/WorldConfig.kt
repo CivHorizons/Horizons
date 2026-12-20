@@ -19,6 +19,8 @@ class WorldConfig(
     var worldEventsEnabled: Boolean = false,
     // Items no recipe can make
     var uncraftableItems: Set<String> = DEFAULT_UNCRAFTABLE_ITEMS,
+    // World generator for the default world when it is first created; blank leaves Hytale's
+    var worldGen: String = DEFAULT_WORLD_GEN,
 ) {
     companion object {
         const val DEFAULT_BORDER_RADIUS = 5000
@@ -26,6 +28,9 @@ class WorldConfig(
 
         // Teleporters link to any warp on the server
         val DEFAULT_UNCRAFTABLE_ITEMS = setOf("Teleporter")
+
+        // Five nation continents around a spawn island
+        const val DEFAULT_WORLD_GEN = "Horizons"
 
         val CODEC: BuilderCodec<WorldConfig> = BuilderCodec.builder(WorldConfig::class.java, ::WorldConfig)
             .append(KeyedCodec("BorderEnabled", Codec.BOOLEAN),
@@ -55,6 +60,10 @@ class WorldConfig(
             .append(KeyedCodec("UncraftableItems", Codec.STRING_ARRAY),
                 { config, items -> config.uncraftableItems = items.toSet() },
                 { it.uncraftableItems.toTypedArray() },
+            ).add()
+            .append(KeyedCodec("WorldGen", Codec.STRING),
+                { config, worldGen -> config.worldGen = worldGen },
+                { it.worldGen },
             ).add()
             .build()
     }

@@ -5,6 +5,7 @@ import com.hypixel.hytale.assetstore.map.DefaultAssetMap
 import com.hypixel.hytale.builtin.adventure.worldevents.WorldEventsWorldConfig
 import com.hypixel.hytale.event.EventPriority
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe
+import com.hypixel.hytale.server.core.event.events.PrepareUniverseEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.universe.world.events.AddWorldEvent
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent
@@ -42,6 +43,11 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
             borderSystem.forget(it.playerRef.uuid)
             borderVisualSystem.forget(it.playerRef.uuid)
+        }
+
+        // Before any world loads, so the default world is created with our generator
+        horizons.eventRegistry.registerGlobal(PrepareUniverseEvent::class.java) {
+            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider) { config.worldGen }
         }
 
         // Set before the world starts, so events saved in it are stopped as it loads
