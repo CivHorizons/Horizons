@@ -11,6 +11,8 @@ import net.civhorizons.horizons.aegis.AegisScenarioValues.SOUTH_OF_BLOCK
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STOPPED_PLACE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STRANGER_SPOT
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.world.shape.FaceShape
 import net.civhorizons.puppet.scenario.Scenario
@@ -48,6 +50,19 @@ class CitadelScenarios : ScenarioSuite {
         check(!stranger.tryPlace(STONE, INSIDE)) { "The stranger built inside the field" }
         stranger.expectChat(STOPPED_PLACE)
         expectAegis(BLOCK, worn = true)
+    }
+
+    @Scenario
+    fun `placing a Citadel in fortify mode raises its field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(STONE, PEDESTAL)
+        owner.give(BASIC, 1)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+
+        owner.placeAegis(CITADEL, BLOCK)
+        expectAegis(BLOCK, worn = false)
     }
 
     @Scenario

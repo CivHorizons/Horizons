@@ -62,10 +62,10 @@ class AegisIndex {
 
     /**
      * The Aegis whose fields may reach the column at [x], [z] of [world]. Check each field's shape for the exact
-     * answer.
+     * answer. A copy, so the index can change while it is read.
      */
     fun near(world: UUID, x: Int, z: Int): List<Entry> =
-        worlds[world]?.byColumn?.get(Column(x shr ChunkUtil.BITS, z shr ChunkUtil.BITS)).orEmpty()
+        worlds[world]?.byColumn?.get(Column(x shr ChunkUtil.BITS, z shr ChunkUtil.BITS))?.toList().orEmpty()
 
     private fun columns(entry: Entry): List<Column> {
         val key = entry.key

@@ -106,8 +106,8 @@ class AegisService(
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
 
     /**
-     * True unless the Aegis's block is loaded and has lost its reinforcement: a placement cancelled after fortify
-     * reinforced it, or a block removed by something reinforcement couldn't see. Such an Aegis is removed.
+     * True unless the Aegis's block is loaded and has lost its reinforcement, such as a block removed by something
+     * reinforcement couldn't see. Such an Aegis is removed.
      */
     @Suppress("ReturnCount")
     private fun stillThere(grid: ChunkGrid, entry: AegisIndex.Entry): Boolean {
@@ -136,16 +136,36 @@ class AegisService(
     ) {
         // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
         val kind = AegisKind.ofBlock(baseBlockId(reinforcement.blockId)) ?: return
+        if (baseBlockId(location.blockType?.id) == kind.blockId) {
+            activate(keyOf(location), kind, reinforcement.group)
+        } else {
+            activateOncePlaced(location.grid, Vector3i(location.origin), kind, reinforcement.group)
+        }
+    }
+
+    /**
+     * Raise the field of [kind] at [origin] once the block's placement is done, if the block is there and still
+     * reinforced to [group]. A cancelled placement leaves the spot empty, and reading drops its reinforcement.
+     */
+    private fun activateOncePlaced(grid: ChunkGrid, origin: Vector3i, kind: AegisKind, group: UUID) {
+        grid.world.execute {
+            val location = reinforcements.locate(grid, origin)?.takeUnless { it.isLoading }
+            val reinforcement = location?.let(reinforcements::get)
+            val placed = location != null && baseBlockId(location.blockType?.id) == kind.blockId
+            if (placed && reinforcement?.group == group) activate(keyOf(location!!), kind, group)
+        }
+    }
+
+    private fun activate(key: AegisKey, kind: AegisKind, group: UUID) {
         val type = config.type(kind)
-        val key = keyOf(location)
         val existing = index[key]?.aegis
         // Reinforced again with another material: the field carries on as it was
-        if (existing != null && existing.group == reinforcement.group && existing.kind == kind) return
+        if (existing != null && existing.group == group && existing.kind == kind) return
 
         val aegis = Aegis(
             id = UUID.randomUUID(),
             kind = kind,
-            group = reinforcement.group,
+            group = group,
             damage = 0f,
             createdAt = System.currentTimeMillis(),
         )
