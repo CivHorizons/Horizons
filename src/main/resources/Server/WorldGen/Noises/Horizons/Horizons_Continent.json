@@ -1,7 +1,7 @@
 {
   "$Comment": [
-    "Five nation continents in a ring 2900 from 0,0, and a spawn island at 0,0, in open sea.",
-    "Below 0.5 is land and above it ocean, so the sea is a constant ocean value."
+    "Five nation continents in a ring 2900 from 0,0, a spawn island at 0,0, and Zone 4 islands",
+    "between them, in open sea. Below 0.5 is land, above 0.75 island, and between them ocean."
   ],
   "Type": "BLEND",
   "Alpha": {
@@ -135,10 +135,683 @@
     },
     {
       "$Comment": [
-        "Deep ocean. Noise runs -1 to 1 and is read as 0 to 1, so 0.3 is 0.65: past the shallows, short of the islands."
+        "Deep ocean, raised into Zone 4 islands between the spawn island and the nations.",
+        "Noise runs -1 to 1 and is read as 0 to 1: 0.3 is 0.65, past the shallows and short of the islands at 0.75.",
+        "Inside an island 0.7 reads as 0.85, land; a broken island's top straddles land, so it breaks into islets."
       ],
-      "Type": "CONSTANT",
-      "Value": 0.3
+      "Type": "MAX",
+      "Noise": [
+        {
+          "Type": "CONSTANT",
+          "Value": 0.3
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 0,
+              "Y": -900,
+              "InnerRadius": 60,
+              "OuterRadius": 150
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 40,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-1-WARP",
+                    "Scale": 0.012
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 558,
+              "Y": -769,
+              "InnerRadius": 140,
+              "OuterRadius": 280
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 90,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-2-WARP",
+                    "Scale": 0.006
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "SUM",
+              "Factors": [
+                0.2,
+                1.0
+              ],
+              "Noise": [
+                {
+                  "Type": "SIMPLEX",
+                  "Seed": "HORIZONS-ISLAND-2-SHAPE",
+                  "Scale": 0.006
+                },
+                {
+                  "Type": "CONSTANT",
+                  "Value": 0.36
+                }
+              ]
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 837,
+              "Y": -272,
+              "InnerRadius": 90,
+              "OuterRadius": 190
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 60,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-3-WARP",
+                    "Scale": 0.008
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 818,
+              "Y": 266,
+              "InnerRadius": 45,
+              "OuterRadius": 110
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 30,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-4-WARP",
+                    "Scale": 0.015
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 831,
+              "Y": 480,
+              "InnerRadius": 40,
+              "OuterRadius": 100
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 30,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-5-WARP",
+                    "Scale": 0.015
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 529,
+              "Y": 728,
+              "InnerRadius": 75,
+              "OuterRadius": 165
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 50,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-6-WARP",
+                    "Scale": 0.01
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -517,
+              "Y": 712,
+              "InnerRadius": 100,
+              "OuterRadius": 210
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 70,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-7-WARP",
+                    "Scale": 0.007
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -875,
+              "Y": 284,
+              "InnerRadius": 130,
+              "OuterRadius": 260
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 80,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-8-WARP",
+                    "Scale": 0.006
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "SUM",
+              "Factors": [
+                0.2,
+                1.0
+              ],
+              "Noise": [
+                {
+                  "Type": "SIMPLEX",
+                  "Seed": "HORIZONS-ISLAND-8-SHAPE",
+                  "Scale": 0.006
+                },
+                {
+                  "Type": "CONSTANT",
+                  "Value": 0.36
+                }
+              ]
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -856,
+              "Y": -278,
+              "InnerRadius": 55,
+              "OuterRadius": 130
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 40,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-9-WARP",
+                    "Scale": 0.012
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -611,
+              "Y": -633,
+              "InnerRadius": 50,
+              "OuterRadius": 120
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 35,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-10-WARP",
+                    "Scale": 0.014
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -423,
+              "Y": -795,
+              "InnerRadius": 40,
+              "OuterRadius": 95
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 30,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-11-WARP",
+                    "Scale": 0.016
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 852,
+              "Y": -1173,
+              "InnerRadius": 180,
+              "OuterRadius": 340
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 130,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-12-WARP",
+                    "Scale": 0.004
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 1379,
+              "Y": 448,
+              "InnerRadius": 200,
+              "OuterRadius": 360
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 140,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-13-WARP",
+                    "Scale": 0.0035
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": 0,
+              "Y": 1500,
+              "InnerRadius": 260,
+              "OuterRadius": 430
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 160,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-14-WARP",
+                    "Scale": 0.003
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "SUM",
+              "Factors": [
+                0.2,
+                1.0
+              ],
+              "Noise": [
+                {
+                  "Type": "SIMPLEX",
+                  "Seed": "HORIZONS-ISLAND-14-SHAPE",
+                  "Scale": 0.006
+                },
+                {
+                  "Type": "CONSTANT",
+                  "Value": 0.36
+                }
+              ]
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -1331,
+              "Y": 433,
+              "InnerRadius": 160,
+              "OuterRadius": 300
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 120,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-15-WARP",
+                    "Scale": 0.0045
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        },
+        {
+          "Type": "BLEND",
+          "Alpha": {
+            "Type": "DISTORTED",
+            "Noise": {
+              "Type": "POINT",
+              "X": -852,
+              "Y": -1173,
+              "InnerRadius": 210,
+              "OuterRadius": 370
+            },
+            "Randomizer": {
+              "Generators": [
+                {
+                  "Amplitude": 150,
+                  "Noise": {
+                    "Type": "SIMPLEX",
+                    "Seed": "HORIZONS-ISLAND-16-WARP",
+                    "Scale": 0.0035
+                  }
+                }
+              ]
+            }
+          },
+          "Thresholds": [
+            0.0,
+            1.0
+          ],
+          "Noise": [
+            {
+              "Type": "CONSTANT",
+              "Value": 0.7
+            },
+            {
+              "Type": "CONSTANT",
+              "Value": 0.3
+            }
+          ]
+        }
+      ]
     }
   ]
 }
