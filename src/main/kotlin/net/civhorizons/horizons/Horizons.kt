@@ -15,7 +15,6 @@ import net.civhorizons.horizons.database.DatabaseModule
 import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.menu.MenuModule
-import net.civhorizons.horizons.menu.sandbox.SandboxPage
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.surveillance.SurveillanceConfig
@@ -71,9 +70,6 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         aegisModule.setup()
         worldModule.setup()
         chatModule.setup()
-
-        // Dummy tab for trying out the menu; remove before release
-        SandboxPage.register(menuModule)
     }
 
     override fun shutdown() {
