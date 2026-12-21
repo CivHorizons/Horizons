@@ -168,6 +168,19 @@ class GroupRepositoryTest {
     }
 
     @Test
+    fun `subgroups are written after their parents`() {
+        val top = Group(name = "Icenia")
+        val middle = Group(name = "Vault", parent = top.uuid)
+        val bottom = Group(name = "Doors", parent = middle.uuid)
+        val elsewhere = Group(name = "Roads", parent = UUID.randomUUID())
+        val batch = listOf(bottom, elsewhere, middle, top).associateBy { it.uuid }
+
+        val order = GroupWriteDomain.parentsFirst(batch)
+        assertTrue(order.indexOf(top) < order.indexOf(middle))
+        assertTrue(order.indexOf(middle) < order.indexOf(bottom))
+    }
+
+    @Test
     fun `unknown permission names are dropped`() {
         assertEquals(mapOf(Permission.ACCESS to true), GroupRepository.permissionsOf(arrayOf("ACCESS", "GONE")))
     }

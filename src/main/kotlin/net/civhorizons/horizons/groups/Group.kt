@@ -15,6 +15,10 @@ import java.util.concurrent.ConcurrentHashMap
 class Group(
     var uuid: UUID = UUID.randomUUID(),
     var name: String = "",
+    /**
+     * The group this is a subgroup of, or null for a top-level group.
+     */
+    val parent: UUID? = null,
 
     var roles: Array<GroupRole> = arrayOf(),
     var membership: MutableMap<UUID, GroupMembershipData> = ConcurrentHashMap(),
@@ -34,6 +38,7 @@ class Group(
     fun deepCopy(): Group = Group(
         uuid = uuid,
         name = name,
+        parent = parent,
         roles = Array(roles.size) { roles[it].copy() },
         membership = ConcurrentHashMap(membership.mapValues { it.value.copy() }),
         invites = ConcurrentHashMap(invites.mapValues { it.value.copy() }),

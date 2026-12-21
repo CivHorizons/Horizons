@@ -5,8 +5,6 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
@@ -23,15 +21,17 @@ class GroupsAPI(
     private val groups = ConcurrentHashMap<UUID, Group>()
 
     /**
-     * Held while claiming a group name, so two worlds can't take the same name at once.
+     * The UUID of every active group, by its parent and its name in lower case. Names are claimed here
+     * atomically, so two worlds can't give the same name to two siblings at once.
      */
-    private val nameLock = ReentrantLock()
+    private val activeNames = ConcurrentHashMap<NameKey, UUID>()
 
     /**
      * Load every group from the database. Called once while the module sets up.
      */
     fun load() {
         groups.putAll(repository.loadAll())
+        groups.values.filterNot { it.deleted }.forEach { activeNames[NameKey.of(it)] = it.uuid }
     }
 
     /**
@@ -83,21 +83,34 @@ class GroupsAPI(
     }
 
     /**
-     * Add a new group and save it, or update an existing one.
-     * Matching is done via the group's UUID.
-     *
-     * ```kotlin
-     * // Update an existing group
-     * group.name = "Updated Group Name"
-     * groupsApi.createOrUpdateGroup(group)
-     * ```
+     * The active subgroups directly below [group], by name.
      */
-    fun createOrUpdateGroup(group: Group): Group {
-        synchronized(group) {
-            groups[group.uuid] = group
-            save(group)
+    fun getChildren(group: UUID): List<Group> =
+        groups.values.filter { !it.deleted && it.parent == group }.sortedBy { it.name.lowercase() }
+
+    /**
+     * The active group at [path], such as `Icenia/Vault/Doors`, ignoring case.
+     */
+    fun findByPath(path: String): Group? {
+        var found: UUID? = null
+        for (name in path.split(Group.PATH_SEPARATOR)) {
+            found = activeNames[NameKey(found, name.lowercase())] ?: return null
         }
-        return group
+        return found?.let(::getActiveGroup)
+    }
+
+    /**
+     * The names of [group] and its parents, from the top-level group down, such as `Icenia/Vault/Doors`.
+     */
+    fun pathOf(group: Group): String {
+        val names = ArrayDeque<String>()
+        var current: Group? = group
+        // Bounded, so a broken parent chain in the database can't loop forever
+        while (current != null && names.size <= groups.size) {
+            names.addFirst(current.name)
+            current = current.parent?.let(groups::get)
+        }
+        return names.joinToString(Group.PATH_SEPARATOR.toString())
     }
 
     /**
@@ -112,21 +125,31 @@ class GroupsAPI(
         val validName = Group.validateGroupName(name)
             ?: return CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
 
-        return nameLock.withLock {
-            if (isNameTaken(validName)) {
-                CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
-            } else {
-                CreateGroupResult.Created(createOrUpdateGroup(Group.createDefault(validName, creator, creatorName)))
-            }
-        }
+        return addGroup(Group.createDefault(validName, creator, creatorName))
     }
 
     /**
-     * True if an active group is called [name], ignoring case. Deleted groups don't keep their name.
+     * True if an active group below [parent], or an active top-level group if it's null, is called [name],
+     * ignoring case. Deleted groups don't keep their name.
      */
-    fun isNameTaken(name: String): Boolean {
-        val key = name.trim().lowercase()
-        return groups.values.any { !it.deleted && it.name.lowercase() == key }
+    fun isNameTaken(parent: UUID?, name: String): Boolean =
+        activeNames.containsKey(NameKey(parent, name.lowercase()))
+
+    /**
+     * Add a new group and save it, if its parent is active and no sibling has its name.
+     */
+    internal fun addGroup(group: Group): CreateGroupResult = when {
+        group.parent != null && getActiveGroup(group.parent) == null ->
+            CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+        activeNames.putIfAbsent(NameKey.of(group), group.uuid) != null ->
+            CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
+        else -> {
+            synchronized(group) {
+                groups[group.uuid] = group
+                save(group)
+            }
+            CreateGroupResult.Created(group)
+        }
     }
 
     fun invitePlayer(actor: PlayerRef, groupUuid: UUID, target: PlayerRef): GroupActionResult {
@@ -225,10 +248,17 @@ class GroupsAPI(
      * Mark a group deleted. It stays loaded so whatever it owns keeps resolving, but nobody can interact with it.
      * See [Group.deleted].
      */
-    fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult {
-        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+    fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult = deleteGroup(actor.uuid, groupUuid)
+
+    fun deleteGroup(actor: UUID, groupUuid: UUID): GroupActionResult {
+        val group = getActiveGroup(groupUuid)?.takeIf { it.isMember(actor) } ?: return GroupActionResult.Error.NOT_FOUND
         return mutate(group) {
-            group.canDelete(actor.uuid).also { if (it == GroupActionResult.Success) group.deleted = true }
+            group.canDelete(actor).also {
+                if (it == GroupActionResult.Success) {
+                    group.deleted = true
+                    activeNames.remove(NameKey.of(group), group.uuid)
+                }
+            }
         }
     }
 
@@ -291,5 +321,14 @@ class GroupsAPI(
      */
     private fun save(group: Group) {
         writes.enqueue(group.uuid, group.deepCopy())
+    }
+
+    /**
+     * A group's place among its siblings: its parent, or null at the top level, and its name in lower case.
+     */
+    private data class NameKey(val parent: UUID?, val name: String) {
+        companion object {
+            fun of(group: Group) = NameKey(group.parent, group.name.lowercase())
+        }
     }
 }

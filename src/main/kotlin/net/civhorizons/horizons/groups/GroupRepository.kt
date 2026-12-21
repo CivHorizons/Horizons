@@ -5,6 +5,7 @@ import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.textArray
 import net.civhorizons.horizons.database.uuid
+import net.civhorizons.horizons.database.uuidOrNull
 import net.civhorizons.horizons.groups.Group.GroupInviteData
 import net.civhorizons.horizons.groups.Group.GroupMembershipData
 import net.civhorizons.horizons.groups.Group.GroupRole
@@ -21,9 +22,14 @@ class GroupRepository(private val dataSource: DataSource) {
      */
     fun loadAll(): Map<UUID, Group> = dataSource.connection.use { connection ->
         val groups = LinkedHashMap<UUID, Group>()
-        connection.query("SELECT id, name, deleted FROM horizons_group") { row ->
+        connection.query("SELECT id, name, parent_id, deleted FROM horizons_group") { row ->
             val id = row.uuid("id")
-            groups[id] = Group(uuid = id, name = row.getString("name"), deleted = row.getBoolean("deleted"))
+            groups[id] = Group(
+                uuid = id,
+                name = row.getString("name"),
+                parent = row.uuidOrNull("parent_id"),
+                deleted = row.getBoolean("deleted"),
+            )
         }
 
         val roles = HashMap<UUID, MutableList<GroupRole>>()
@@ -92,15 +98,17 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
     override val name = "groups"
 
     override fun flush(connection: Connection, batch: Map<UUID, Group>) {
-        val groups = batch.values
+        val groups = parentsFirst(batch)
         connection.batch(
             """
-            INSERT INTO horizons_group AS g (id, name, deleted) VALUES (?, ?, ?)
-            ON CONFLICT (id) DO UPDATE SET name = excluded.name, deleted = excluded.deleted, updated_at = now()
-            WHERE (g.name, g.deleted) IS DISTINCT FROM (excluded.name, excluded.deleted)
+            INSERT INTO horizons_group AS g (id, name, parent_id, deleted) VALUES (?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+                name = excluded.name, parent_id = excluded.parent_id, deleted = excluded.deleted, updated_at = now()
+            WHERE (g.name, g.parent_id, g.deleted)
+                IS DISTINCT FROM (excluded.name, excluded.parent_id, excluded.deleted)
             """.trimIndent(),
             groups,
-        ) { arrayOf<Any?>(it.uuid, it.name, it.deleted) }
+        ) { arrayOf<Any?>(it.uuid, it.name, it.parent, it.deleted) }
 
         upsertRoles(connection, groups)
         upsertMembers(connection, groups)
@@ -118,6 +126,22 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
         ) { group ->
             arrayOf<Any?>(group.uuid, connection.createArrayOf("uuid", group.roles.map { it.uuid }.toTypedArray()))
         }
+    }
+
+    /**
+     * The groups in [batch], each after its parent when both are in it, since a subgroup references its parent.
+     */
+    internal fun parentsFirst(batch: Map<UUID, Group>): List<Group> {
+        fun depthInBatch(group: Group): Int {
+            var depth = 0
+            var parent = group.parent?.let(batch::get)
+            while (parent != null && depth < batch.size) {
+                depth++
+                parent = parent.parent?.let(batch::get)
+            }
+            return depth
+        }
+        return batch.values.sortedBy(::depthInBatch)
     }
 
     private fun upsertRoles(connection: Connection, groups: Collection<Group>) {
