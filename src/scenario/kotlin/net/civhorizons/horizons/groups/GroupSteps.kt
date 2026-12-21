@@ -49,8 +49,8 @@ interface GroupSteps : ScenarioContext {
     }
 
     /**
-     * Create a subgroup of [parent] called [name], then invite each of [members], who accept. Players can't make
-     * subgroups yet, so it is added through the API. It is deleted when the scenario ends.
+     * Create a subgroup of [parent] called [name], then invite each of [members], who accept. It is deleted when
+     * the scenario ends.
      *
      * @return the subgroup as it is once everyone has joined
      */
@@ -59,7 +59,7 @@ interface GroupSteps : ScenarioContext {
         val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
 
         return action("${owner.name} creates subgroup ${groups.pathOf(parent)}/$name$joining") {
-            val result = groups.addGroup(Group(name = name, parent = parent.uuid))
+            val result = groups.createSubgroup(owner.playerRef, parent.uuid, name)
             val created = checkNotNull((result as? CreateGroupResult.Created)?.group) {
                 "${owner.name} couldn't create subgroup $name: $result"
             }

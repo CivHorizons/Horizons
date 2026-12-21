@@ -102,6 +102,20 @@ class SubgroupScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `deleting a subgroup takes the subgroups below it too`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", near = owner)
+        val tree = tree(owner)
+        join(owner, tree.keep, member)
+
+        owner.deleteGroup(tree.vault)
+        eventually("Vault and Doors are deleted", explain = { "They aren't" }) {
+            current(tree.vault).deleted && current(tree.doors).deleted
+        }
+        expectOpensOnly(member, KEEP_CHEST, ROADS_CHEST)
+    }
+
+    @Scenario
     fun `a subgroup admin manages only their part of the tree`() = scenario {
         val owner = puppet("Owner")
         val keeper = puppet("Keeper", near = owner)

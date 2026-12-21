@@ -2,10 +2,12 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -190,5 +192,87 @@ class GroupsAPITest {
         assertEquals(setOf(icenia, vault, doors, roads), api.getGroups(alice).values.toSet())
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(api, bob))
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
+    }
+
+    // --- creating and deleting subgroups ---
+
+    private fun join(group: Group, player: UUID, roleName: String = "Member") {
+        group.membership[player] = Group.GroupMembershipData(
+            roles = setOf(group.roles.first { it.name == roleName }.uuid),
+            username = "Player",
+        )
+    }
+
+    @Test
+    fun `creating a subgroup takes Manage Subgroups on the parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        val carol = UUID.randomUUID()
+        join(icenia, bob)
+
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION),
+            api.createSubgroup(bob, icenia.uuid, "Roads"),
+        )
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND),
+            api.createSubgroup(carol, icenia.uuid, "Roads"),
+        )
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME),
+            api.createSubgroup(alice, icenia.uuid, "Roads/East"),
+        )
+
+        val roads = created(api.createSubgroup(alice, icenia.uuid, "Roads"))
+        assertEquals(icenia, roads.parentGroup)
+        assertTrue(roads.membership.isEmpty())
+        assertTrue(roads.isMember(bob))
+    }
+
+    @Test
+    fun `subgroups nest two levels below the top-level group`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
+
+        assertEquals(2, doors.depth)
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP),
+            api.createSubgroup(alice, doors.uuid, "Hinges"),
+        )
+    }
+
+    @Test
+    fun `deleting a group deletes the subgroups below it and frees their names`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
+        val roads = created(api.createSubgroup(alice, icenia.uuid, "Roads"))
+
+        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, vault.uuid))
+        assertTrue(vault.deleted && doors.deleted)
+        assertFalse(icenia.deleted || roads.deleted)
+        assertNull(api.findByPath("Icenia/Vault/Doors"))
+        assertIs<CreateGroupResult.Created>(api.createSubgroup(alice, icenia.uuid, "Vault"))
+        assertTrue(writer.flushOnce())
+
+        val reloaded = reload()
+        assertTrue(reloaded.getGroup(doors.uuid)!!.deleted)
+        val paths = reloaded.getGroups(alice).values.map(reloaded::pathOf).toSet()
+        assertEquals(setOf("Icenia", "Icenia/Roads", "Icenia/Vault"), paths)
+    }
+
+    @Test
+    fun `a subgroup is deleted by whoever manages subgroups on its parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
+        icenia.createRole(alice, "Keeper")
+        val keeper = icenia.roles.first { it.name == "Keeper" }
+        icenia.setRolePermission(alice, keeper.uuid, Permission.MANAGE_SUBGROUPS, true)
+        join(vault, bob, "Keeper")
+
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, api.deleteGroup(bob, vault.uuid))
+        assertEquals(GroupActionResult.Success, api.deleteGroup(bob, doors.uuid))
+        assertFalse(vault.deleted)
     }
 }

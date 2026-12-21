@@ -704,6 +704,22 @@ class GroupTest {
         assertFalse(vault.isDirectMember(newcomer))
     }
 
+    @Test
+    fun `a top-level group needs Delete Group and a subgroup Manage Subgroups on its parent`() {
+        val top = group()
+        val vault = subgroup(top)
+        val keeper = UUID.randomUUID()
+        val guard = top.addRole("Guard", Permission.MANAGE_SUBGROUPS)
+        top.add(keeper, guard)
+
+        assertEquals(GroupActionResult.Success, top.canDelete(owner))
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, top.canDelete(keeper))
+        assertEquals(GroupActionResult.Success, vault.canDelete(keeper))
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, vault.canDelete(admin))
+        assertEquals(0, top.depth)
+        assertEquals(2, subgroup(vault, "Doors").depth)
+    }
+
     // --- names ---
 
     @Test

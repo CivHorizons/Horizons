@@ -47,7 +47,7 @@ class GroupDetailPage(
 
         val me = playerRef.uuid
         val canInvite = group.hasPermission(me, Permission.INVITE_MEMBERS)
-        val canDelete = group.hasPermission(me, Permission.DELETE_GROUP)
+        val canDelete = group.canDelete(me) == GroupActionResult.Success
         val canManageRoles = group.hasPermission(me, Permission.MANAGE_ROLES)
         commands.set("#MainTitle.Text", group.name)
         commands.set("#MembersHeader.Text", groupsTranslation("ui.detail.members"))

@@ -12,6 +12,10 @@ class GroupsAPI(
     private val repository: GroupRepository,
     private val writes: DatabaseWriter.Channel<UUID, Group>,
     private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+    /**
+     * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
+     */
+    private val maxSubgroupDepth: Int = GroupsConfig.DEFAULT_MAX_SUBGROUP_DEPTH,
 ) {
 
     /**
@@ -124,6 +128,30 @@ class GroupsAPI(
     }
 
     /**
+     * Create a subgroup called [name] below [parentUuid], with no members of its own: members of the parent
+     * already belong to it. The actor needs Manage Subgroups on the parent.
+     */
+    fun createSubgroup(actor: PlayerRef, parentUuid: UUID, name: String): CreateGroupResult =
+        createSubgroup(actor.uuid, parentUuid, name)
+
+    fun createSubgroup(actor: UUID, parentUuid: UUID, name: String): CreateGroupResult {
+        val parent = getMemberGroup(actor, parentUuid)
+            ?: return CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+        val validName = Group.validateGroupName(name)
+        // Held so the parent can't be deleted, or the actor's role changed, between the checks and the add
+        return synchronized(parent.topLevel) {
+            when {
+                parent.deleted -> CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+                !parent.hasPermission(actor, Permission.MANAGE_SUBGROUPS) ->
+                    CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION)
+                parent.depth >= maxSubgroupDepth -> CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP)
+                validName == null -> CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
+                else -> addGroup(Group(name = validName, parent = parent.uuid))
+            }
+        }
+    }
+
+    /**
      * True if an active group below [parent], or an active top-level group if it's null, is called [name],
      * ignoring case. Deleted groups don't keep their name.
      */
@@ -131,10 +159,9 @@ class GroupsAPI(
         activeNames.containsKey(NameKey(parent, name.lowercase()))
 
     /**
-     * Add a new group and save it, if its parent is active and no sibling has its name. Nobody's permissions are
-     * checked: this is for setting groups up, such as in scenarios.
+     * Add a new group and save it, if its parent is active and no sibling has its name.
      */
-    fun addGroup(group: Group): CreateGroupResult = when {
+    internal fun addGroup(group: Group): CreateGroupResult = when {
         group.parent != null && getActiveGroup(group.parent) == null ->
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
         group.parent != null && group.ownRoles.isNotEmpty() ->
@@ -263,8 +290,8 @@ class GroupsAPI(
     }
 
     /**
-     * Mark a group deleted. It stays loaded so whatever it owns keeps resolving, but nobody can interact with it.
-     * See [Group.deleted].
+     * Mark a group and every subgroup below it deleted. They stay loaded so whatever they own keeps resolving, but
+     * nobody can interact with them. See [Group.deleted] and [Group.canDelete].
      */
     fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult = deleteGroup(actor.uuid, groupUuid)
 
@@ -272,10 +299,15 @@ class GroupsAPI(
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
         return mutate(group) {
             group.canDelete(actor).also {
-                if (it == GroupActionResult.Success) {
-                    group.deleted = true
-                    activeNames.remove(NameKey.of(group), group.uuid)
-                }
+                if (it != GroupActionResult.Success) return@also
+                group.deleted = true
+                activeNames.remove(NameKey.of(group), group.uuid)
+                groups.values.filter { other -> !other.deleted && other !== group && group in other.lineage }
+                    .forEach { subgroup ->
+                        subgroup.deleted = true
+                        activeNames.remove(NameKey.of(subgroup), subgroup.uuid)
+                        save(subgroup)
+                    }
             }
         }
     }

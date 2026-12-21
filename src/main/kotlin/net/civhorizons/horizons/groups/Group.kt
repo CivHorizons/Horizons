@@ -233,9 +233,20 @@ class Group(
         return GroupActionResult.Success
     }
 
-    fun canDelete(actor: UUID): GroupActionResult =
-        if (hasPermission(actor, GroupRole.Permission.DELETE_GROUP)) GroupActionResult.Success
-        else GroupActionResult.Error.NO_PERMISSION
+    /**
+     * A subgroup is deleted by whoever manages subgroups on its parent, and a top-level group by whoever may delete
+     * the group.
+     */
+    fun canDelete(actor: UUID): GroupActionResult {
+        val allowed = parentGroup?.hasPermission(actor, GroupRole.Permission.MANAGE_SUBGROUPS)
+            ?: hasPermission(actor, GroupRole.Permission.DELETE_GROUP)
+        return if (allowed) GroupActionResult.Success else GroupActionResult.Error.NO_PERMISSION
+    }
+
+    /**
+     * How far below its top-level group this group is: 0 for a top-level group.
+     */
+    val depth: Int get() = lineage.count() - 1
 
     // Roles belong to the whole tree, so they're managed on its top-level group, with the permissions held there
 
@@ -457,6 +468,7 @@ class Group(
             REMOVE_MEMBERS,
             ASSIGN_ROLES,
             MANAGE_ROLES,
+            MANAGE_SUBGROUPS,
             DELETE_GROUP,
             REINFORCE,
             BYPASS,
