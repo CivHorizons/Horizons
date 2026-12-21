@@ -122,6 +122,11 @@ class Group(
         lineage.mapNotNull { it.directRoleOf(member) }.minByOrNull { rankOf(it.uuid) }
 
     /**
+     * The highest-ranked role the member holds on this group's parents, which applies here too.
+     */
+    fun inheritedRoleOf(member: UUID): GroupRole? = parentGroup?.roleOf(member)
+
+    /**
      * The member's role on this group itself, ignoring parents. A membership holds exactly one role.
      */
     fun directRoleOf(member: UUID): GroupRole? {
@@ -152,12 +157,13 @@ class Group(
     }
 
     /**
-     * True if [actor] may act on [member]. Nobody acts on themselves, and since only an Owner outranks
-     * an Owner, a group can never lose its last Owner.
+     * True if [actor] may act on [member]'s membership on this group, compared by that membership's own role:
+     * what they inherit from parents isn't changed by it. Nobody acts on themselves, and since only an Owner
+     * outranks an Owner, a group can never lose its last Owner.
      */
     fun outranksMember(actor: UUID, member: UUID): Boolean {
         if (actor == member) return false
-        val role = roleOf(member) ?: return false
+        val role = directRoleOf(member) ?: return false
         return outranksRole(actor, role.uuid)
     }
 
@@ -182,6 +188,8 @@ class Group(
 
     fun acceptInvite(player: UUID, username: String): GroupActionResult {
         if (!invites.containsKey(player)) return GroupActionResult.Error.NOT_INVITED
+        // They joined a parent since the invite was sent, which already covers this group
+        if (isMember(player)) return GroupActionResult.Error.ALREADY_MEMBER
         val memberRole = memberRole() ?: return GroupActionResult.Error.ROLE_NOT_FOUND
 
         invites.remove(player)
@@ -214,6 +222,11 @@ class Group(
         // Both ends must be below the actor, so nobody can promote anyone to or above their own rank
         if (!outranksMember(actor, target) || !outranksRole(actor, newRole.uuid)) {
             return GroupActionResult.Error.NO_PERMISSION
+        }
+        // A role here must add to what a parent already grants
+        val inherited = inheritedRoleOf(target)
+        if (inherited != null && rankOf(newRole.uuid) >= rankOf(inherited.uuid)) {
+            return GroupActionResult.Error.ROLE_INHERITED
         }
 
         membership[target] = current.copy(roles = setOf(newRole.uuid))

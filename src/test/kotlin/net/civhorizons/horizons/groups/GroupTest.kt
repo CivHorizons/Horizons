@@ -630,6 +630,80 @@ class GroupTest {
         assertEquals(setOf(top.role("Member").uuid), vault.deepCopy().membership.getValue(admin).roles)
     }
 
+    // --- managing members within a subgroup ---
+
+    @Test
+    fun `a subgroup admin manages that subgroup and those below it`() {
+        val top = group()
+        val vault = subgroup(top)
+        val doors = subgroup(vault, "Doors")
+        val keeper = UUID.randomUUID()
+        val newcomer = UUID.randomUUID()
+        vault.add(keeper, top.role("Admin"))
+
+        assertEquals(GroupActionResult.Success, doors.invite(keeper, newcomer, "Eve"))
+        assertEquals(GroupActionResult.Success, doors.acceptInvite(newcomer, "Eve"))
+        assertEquals(GroupActionResult.Success, doors.removeMember(keeper, newcomer))
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, top.invite(keeper, newcomer, "Eve"))
+    }
+
+    @Test
+    fun `a subgroup admin can't act on memberships held on a parent`() {
+        val top = group()
+        val vault = subgroup(top)
+        val keeper = UUID.randomUUID()
+        vault.add(keeper, top.role("Admin"))
+
+        // Bob is a Member of the whole tree, so there is nothing of his on Vault to remove or change
+        assertEquals(GroupActionResult.Error.NOT_MEMBER, vault.removeMember(keeper, member))
+        assertEquals(GroupActionResult.Error.NOT_MEMBER, vault.setRole(owner, member, top.role("Admin").uuid))
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, top.removeMember(keeper, member))
+    }
+
+    @Test
+    fun `a membership on a subgroup is ranked by its own role`() {
+        val top = group()
+        val vault = subgroup(top)
+        val keeper = UUID.randomUUID()
+        vault.add(keeper, top.role("Admin"))
+        // Dana, an Admin of the tree, also holds a Member membership on Vault, which adds nothing
+        vault.add(admin, top.role("Member"))
+
+        // Removing it only takes away what it granted, so another Admin may
+        assertEquals(GroupActionResult.Success, vault.removeMember(keeper, admin))
+        assertEquals(top.role("Admin"), vault.roleOf(admin))
+    }
+
+    @Test
+    fun `a role on a subgroup must add to what a parent grants`() {
+        val top = group()
+        val vault = subgroup(top)
+        val guard = top.addRole("Guard")
+        val doors = subgroup(vault, "Doors")
+        val keeper = UUID.randomUUID()
+        vault.add(keeper, top.role("Member"))
+        doors.add(keeper, top.role("Member"))
+
+        // Doors gives Keeper Member, the same as Vault: raising it to Guard adds something, Member never does
+        assertEquals(GroupActionResult.Success, doors.setRole(owner, keeper, guard.uuid))
+        assertEquals(GroupActionResult.Error.ROLE_INHERITED, doors.setRole(owner, keeper, top.role("Member").uuid))
+        assertEquals(GroupActionResult.Success, vault.setRole(owner, keeper, top.role("Admin").uuid))
+        assertEquals(GroupActionResult.Error.ROLE_INHERITED, doors.setRole(owner, keeper, guard.uuid))
+    }
+
+    @Test
+    fun `an invite already covered by a parent membership can't be sent or accepted`() {
+        val top = group()
+        val vault = subgroup(top)
+        val newcomer = UUID.randomUUID()
+
+        assertEquals(GroupActionResult.Error.ALREADY_MEMBER, vault.invite(owner, member, "Bob"))
+        assertEquals(GroupActionResult.Success, vault.invite(owner, newcomer, "Eve"))
+        top.join(newcomer, "Eve")
+        assertEquals(GroupActionResult.Error.ALREADY_MEMBER, vault.acceptInvite(newcomer, "Eve"))
+        assertFalse(vault.isDirectMember(newcomer))
+    }
+
     // --- names ---
 
     @Test

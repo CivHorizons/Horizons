@@ -131,9 +131,10 @@ class GroupsAPI(
         activeNames.containsKey(NameKey(parent, name.lowercase()))
 
     /**
-     * Add a new group and save it, if its parent is active and no sibling has its name.
+     * Add a new group and save it, if its parent is active and no sibling has its name. Nobody's permissions are
+     * checked: this is for setting groups up, such as in scenarios.
      */
-    internal fun addGroup(group: Group): CreateGroupResult = when {
+    fun addGroup(group: Group): CreateGroupResult = when {
         group.parent != null && getActiveGroup(group.parent) == null ->
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
         group.parent != null && group.ownRoles.isNotEmpty() ->

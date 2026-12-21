@@ -49,6 +49,34 @@ interface GroupSteps : ScenarioContext {
     }
 
     /**
+     * Create a subgroup of [parent] called [name], then invite each of [members], who accept. Players can't make
+     * subgroups yet, so it is added through the API. It is deleted when the scenario ends.
+     *
+     * @return the subgroup as it is once everyone has joined
+     */
+    fun Actor.createSubgroup(parent: Group, name: String, vararg members: Actor): Group {
+        val owner = this
+        val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
+
+        return action("${owner.name} creates subgroup ${groups.pathOf(parent)}/$name$joining") {
+            val result = groups.addGroup(Group(name = name, parent = parent.uuid))
+            val created = checkNotNull((result as? CreateGroupResult.Created)?.group) {
+                "${owner.name} couldn't create subgroup $name: $result"
+            }
+
+            onCleanUp {
+                owner.puppet.playerRef?.let { groups.deleteGroup(it, created.uuid) }
+            }
+
+            for (member in members) {
+                groups.invitePlayer(owner.playerRef, created.uuid, member.playerRef).succeeded()
+                groups.acceptInvite(member.playerRef, created.uuid).succeeded()
+            }
+            current(created)
+        }
+    }
+
+    /**
      * [group] as it is now.
      */
     fun current(group: Group): Group = checkNotNull(groups.getGroup(group.uuid)) { "Group ${group.name} is gone" }

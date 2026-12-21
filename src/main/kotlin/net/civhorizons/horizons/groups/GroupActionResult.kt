@@ -17,6 +17,7 @@ sealed interface GroupActionResult {
         ROLE_PROTECTED("horizons-groups.error.roleprotected"),
         INVALID_ROLE_NAME("horizons-groups.error.invalidrolename"),
         ROLE_NAME_TAKEN("horizons-groups.error.rolenametaken"),
+        ROLE_INHERITED("horizons-groups.error.roleinherited"),
         INVALID_NAME("horizons-groups.error.invalidname"),
         NAME_TAKEN("horizons-groups.error.nametaken"),
         PLAYER_OFFLINE("horizons-groups.error.playeroffline"),

@@ -10,6 +10,7 @@ import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
 import net.civhorizons.horizons.groups.GroupRoleScenarios
+import net.civhorizons.horizons.groups.SubgroupScenarios
 import net.civhorizons.horizons.menu.MenuScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
@@ -34,6 +35,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(GroupLifecycleScenarios())
         scenarios.suite(GroupInviteScenarios())
         scenarios.suite(GroupRoleScenarios())
+        scenarios.suite(SubgroupScenarios())
 
         scenarios.suite(ReinforcementBreakScenarios())
         scenarios.suite(ReinforcementAccessScenarios())
