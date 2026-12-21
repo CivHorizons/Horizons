@@ -1,0 +1,144 @@
+{
+  "$Comment": [
+    "Five nation continents in a ring 2900 from 0,0, and a spawn island at 0,0, in open sea.",
+    "Below 0.5 is land and above it ocean, so the sea is a constant ocean value."
+  ],
+  "Type": "BLEND",
+  "Alpha": {
+    "Type": "MIN",
+    "Noise": [
+      {
+        "Type": "DISTORTED",
+        "Noise": {
+          "Type": "MIN",
+          "Noise": [
+            {
+              "Type": "POINT",
+              "X": 0,
+              "Y": -2900,
+              "InnerRadius": 1000,
+              "OuterRadius": 1500
+            },
+            {
+              "Type": "POINT",
+              "X": 2758,
+              "Y": -896,
+              "InnerRadius": 1000,
+              "OuterRadius": 1500
+            },
+            {
+              "Type": "POINT",
+              "X": 1705,
+              "Y": 2346,
+              "InnerRadius": 1000,
+              "OuterRadius": 1500
+            },
+            {
+              "Type": "POINT",
+              "X": -1705,
+              "Y": 2346,
+              "InnerRadius": 1000,
+              "OuterRadius": 1500
+            },
+            {
+              "Type": "POINT",
+              "X": -2758,
+              "Y": -896,
+              "InnerRadius": 1000,
+              "OuterRadius": 1500
+            }
+          ]
+        },
+        "Randomizer": {
+          "Generators": [
+            {
+              "Amplitude": 450,
+              "Noise": {
+                "Type": "SIMPLEX",
+                "Seed": "HORIZONS-NATIONS-WARP",
+                "Scale": 0.00085
+              }
+            }
+          ]
+        }
+      },
+      {
+        "Type": "DISTORTED",
+        "Noise": {
+          "Type": "POINT",
+          "X": 0,
+          "Y": 0,
+          "InnerRadius": 200,
+          "OuterRadius": 550
+        },
+        "Randomizer": {
+          "Generators": [
+            {
+              "Amplitude": 150,
+              "Noise": {
+                "Type": "SIMPLEX",
+                "Seed": "HORIZONS-SPAWN-WARP",
+                "Scale": 0.002
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "Thresholds": [
+    0.0,
+    1.0
+  ],
+  "Noise": [
+    {
+      "$Comment": [
+        "Hytale's central continent noise, capped at deep ocean so lakes never rise into Zone 4 islands."
+      ],
+      "Type": "MIN",
+      "Noise": [
+        {
+          "Type": "DISTORTED",
+          "Noise": {
+            "Type": "SIMPLEX",
+            "Seed": "CONTINENT-CENTER",
+            "Octaves": 2,
+            "Lacunarity": 2.5,
+            "Persistence": 0.4,
+            "Scale": 0.0004,
+            "Normalize": [
+              0.45,
+              1.0
+            ]
+          },
+          "Randomizer": {
+            "Generators": [
+              {
+                "Amplitude": 100,
+                "Noise": {
+                  "Type": "SIMPLEX",
+                  "Seed": "CONTINENT-CENTER-WARP-1",
+                  "Scale": 0.001,
+                  "Octaves": 2,
+                  "Persistence": 0.5,
+                  "Lacunarity": 2.5
+                }
+              }
+            ]
+          }
+        },
+        {
+          "Type": "CONSTANT",
+          "Value": 0.3
+        }
+      ]
+    },
+    {
+      "$Comment": [
+        "Deep ocean. Noise runs -1 to 1 and is read as 0 to 1, so 0.3 is 0.65: past the shallows, short of the islands."
+      ],
+      "Type": "CONSTANT",
+      "Value": 0.3
+    }
+  ]
+}
