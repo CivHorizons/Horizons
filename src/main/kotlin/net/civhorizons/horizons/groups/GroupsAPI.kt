@@ -5,6 +5,8 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
@@ -19,6 +21,11 @@ class GroupsAPI(
      * saved to the database in the background.
      */
     private val groups = ConcurrentHashMap<UUID, Group>()
+
+    /**
+     * Held while claiming a group name, so two worlds can't take the same name at once.
+     */
+    private val nameLock = ReentrantLock()
 
     /**
      * Load every group from the database. Called once while the module sets up.
@@ -94,13 +101,32 @@ class GroupsAPI(
     }
 
     /**
-     * Create a new group with the default roles, Owner and Member, and the player as Owner.
+     * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
      *
-     * Returns null if the name is invalid. See [Group.validateName].
+     * Fails if the name is invalid (see [Group.validateGroupName]) or another active group has it.
      */
-    fun createNewGroup(playerRef: PlayerRef, name: String): Group? {
-        val validName = Group.validateName(name) ?: return null
-        return createOrUpdateGroup(Group.createDefault(validName, playerRef.uuid, playerRef.username))
+    fun createNewGroup(playerRef: PlayerRef, name: String): CreateGroupResult =
+        createNewGroup(playerRef.uuid, playerRef.username, name)
+
+    fun createNewGroup(creator: UUID, creatorName: String, name: String): CreateGroupResult {
+        val validName = Group.validateGroupName(name)
+            ?: return CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
+
+        return nameLock.withLock {
+            if (isNameTaken(validName)) {
+                CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
+            } else {
+                CreateGroupResult.Created(createOrUpdateGroup(Group.createDefault(validName, creator, creatorName)))
+            }
+        }
+    }
+
+    /**
+     * True if an active group is called [name], ignoring case. Deleted groups don't keep their name.
+     */
+    fun isNameTaken(name: String): Boolean {
+        val key = name.trim().lowercase()
+        return groups.values.any { !it.deleted && it.name.lowercase() == key }
     }
 
     fun invitePlayer(actor: PlayerRef, groupUuid: UUID, target: PlayerRef): GroupActionResult {

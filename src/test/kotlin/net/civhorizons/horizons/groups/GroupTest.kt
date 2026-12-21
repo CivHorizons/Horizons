@@ -499,6 +499,15 @@ class GroupTest {
     }
 
     @Test
+    fun `validateGroupName refuses the path separator`() {
+        assertEquals("Icenia", Group.validateGroupName(" Icenia "))
+        assertNull(Group.validateGroupName("Icenia/Vault"))
+        assertNull(Group.validateGroupName("   "))
+        // Role names may still contain it
+        assertEquals("Roads/Rails", Group.validateName("Roads/Rails"))
+    }
+
+    @Test
     fun `memberName prefers stored username`() {
         assertEquals("Bob", group().memberName(member))
     }

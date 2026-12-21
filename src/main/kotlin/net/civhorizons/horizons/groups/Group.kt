@@ -257,9 +257,19 @@ class Group(
         const val MAX_NAME_LENGTH = 32
 
         /**
-         * Returns the trimmed name if it is a valid group or role name, or null.
+         * Separates the names in a group's path, such as `Icenia/Vault`, so group names can't contain it.
+         */
+        const val PATH_SEPARATOR = '/'
+
+        /**
+         * Returns the trimmed name if it is a valid role or other name, or null.
          */
         fun validateName(raw: String): String? = raw.trim().takeIf { it.length in 1..MAX_NAME_LENGTH }
+
+        /**
+         * Returns the trimmed name if it is a valid group name, or null.
+         */
+        fun validateGroupName(raw: String): String? = validateName(raw)?.takeUnless { PATH_SEPARATOR in it }
 
         /**
          * Create a group with the default roles, Owner, Admin, and Member, and the creator as Owner.

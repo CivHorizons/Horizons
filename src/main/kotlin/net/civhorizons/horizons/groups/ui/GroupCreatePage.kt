@@ -9,7 +9,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
-import net.civhorizons.horizons.groups.GroupActionResult
+import net.civhorizons.horizons.groups.CreateGroupResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.toMessage
 
@@ -34,13 +34,13 @@ class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroup
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
         when (data.action) {
             CREATE -> {
-                val group = groupsApi.createNewGroup(playerRef, data.value.orEmpty())
-                if (group == null) {
-                    showStatus(GroupActionResult.Error.INVALID_NAME.toMessage())
-                    return
+                when (val result = groupsApi.createNewGroup(playerRef, data.value.orEmpty())) {
+                    is CreateGroupResult.Failed -> showStatus(result.error.toMessage())
+                    is CreateGroupResult.Created -> {
+                        val created = groupsTranslation("ui.create.success").param("name", result.group.name)
+                        navigate(ref, store, GroupDetailPage(playerRef, result.group.uuid, created))
+                    }
                 }
-                val created = groupsTranslation("ui.create.success").param("name", group.name)
-                navigate(ref, store, GroupDetailPage(playerRef, group.uuid, created))
             }
             CANCEL -> navigate(ref, store, GroupsHomePage(playerRef))
         }

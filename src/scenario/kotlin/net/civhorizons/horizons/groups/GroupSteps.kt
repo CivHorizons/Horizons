@@ -29,8 +29,9 @@ interface GroupSteps : ScenarioContext {
         val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
 
         return action("${owner.name} creates group $name$joining") {
-            val created = checkNotNull(groups.createNewGroup(owner.playerRef, uniqueName(name))) {
-                "${owner.name} couldn't create group $name"
+            val result = groups.createNewGroup(owner.playerRef, uniqueName(name))
+            val created = checkNotNull((result as? CreateGroupResult.Created)?.group) {
+                "${owner.name} couldn't create group $name: $result"
             }
 
             onCleanUp {
