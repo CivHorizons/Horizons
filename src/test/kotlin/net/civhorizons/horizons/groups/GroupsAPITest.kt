@@ -172,4 +172,23 @@ class GroupsAPITest {
         val loadedVault = reload().findByPath("Icenia/Vault")!!
         assertEquals(loadedVault.memberRole(), loadedVault.roleOf(bob))
     }
+
+    // --- inherited memberships ---
+
+    @Test
+    fun `a player's groups include the subgroups they inherit, after loading too`() {
+        val icenia = created(create(alice, "Icenia"))
+        val bobAsMember = Group.GroupMembershipData(roles = setOf(icenia.memberRole()!!.uuid), username = "Bob")
+        val vault = Group(name = "Vault", parent = icenia.uuid).apply { membership[bob] = bobAsMember }
+        created(api.addGroup(vault))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        created(create(bob, "Pavia"))
+        assertTrue(writer.flushOnce())
+
+        val paths = { groups: GroupsAPI, player: UUID -> groups.getGroups(player).values.map(groups::pathOf).toSet() }
+        assertEquals(setOf(icenia, vault, doors, roads), api.getGroups(alice).values.toSet())
+        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(api, bob))
+        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
+    }
 }

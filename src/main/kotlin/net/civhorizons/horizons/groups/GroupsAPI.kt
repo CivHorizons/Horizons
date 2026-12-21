@@ -31,7 +31,7 @@ class GroupsAPI(
      */
     fun load() {
         groups.putAll(repository.loadAll())
-        groups.values.forEach { it.topLevel = topLevelOf(it) }
+        groups.values.forEach { group -> group.parentGroup = group.parent?.let(groups::get) }
         groups.values.filterNot { it.deleted }.forEach { activeNames[NameKey.of(it)] = it.uuid }
     }
 
@@ -67,12 +67,12 @@ class GroupsAPI(
     }
 
     /**
-     * Only get active Groups a player is on
+     * Active groups a player is on, directly or through a parent
      */
     fun getGroups(player: PlayerRef): Map<UUID, Group> = getGroups(player.uuid)
 
     /**
-     * Only get active Groups a player is on
+     * Active groups a player is on, directly or through a parent
      */
     fun getGroups(player: UUID): Map<UUID, Group> {
         return getGroups().filterValues { !it.deleted && it.isMember(player) }
@@ -105,23 +105,8 @@ class GroupsAPI(
     /**
      * The names of [group] and its parents, from the top-level group down, such as `Icenia/Vault/Doors`.
      */
-    fun pathOf(group: Group): String = lineage(group).joinToString(Group.PATH_SEPARATOR.toString()) { it.name }
-
-    /**
-     * [group] and its parents, from the top-level group down.
-     */
-    private fun lineage(group: Group): List<Group> {
-        val lineage = ArrayDeque<Group>()
-        var current: Group? = group
-        // Bounded, so a broken parent chain in the database can't loop forever
-        while (current != null && lineage.size <= groups.size) {
-            lineage.addFirst(current)
-            current = current.parent?.let(groups::get)
-        }
-        return lineage
-    }
-
-    private fun topLevelOf(group: Group): Group = lineage(group).first()
+    fun pathOf(group: Group): String =
+        group.lineage.toList().asReversed().joinToString(Group.PATH_SEPARATOR.toString()) { it.name }
 
     /**
      * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
@@ -156,7 +141,7 @@ class GroupsAPI(
         activeNames.putIfAbsent(NameKey.of(group), group.uuid) != null ->
             CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
         else -> {
-            group.topLevel = topLevelOf(group)
+            group.parentGroup = group.parent?.let(groups::get)
             synchronized(group.topLevel) {
                 groups[group.uuid] = group
                 save(group)
@@ -295,11 +280,12 @@ class GroupsAPI(
     }
 
     /**
-     * Store the player's current username on every group they belong to, so offline members display by name.
+     * Store the player's current username on every group they're a direct member of, so offline members display
+     * by name.
      */
     fun refreshUsername(player: PlayerRef) {
         getGroups(player).values
-            .filter { it.membership[player.uuid]?.username != player.username }
+            .filter { it.isDirectMember(player.uuid) && it.membership[player.uuid]?.username != player.username }
             .forEach { group ->
                 mutate(group) {
                     val membership = group.membership[player.uuid] ?: return@mutate GroupActionResult.Error.NOT_MEMBER

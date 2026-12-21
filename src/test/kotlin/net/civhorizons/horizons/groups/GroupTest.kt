@@ -493,8 +493,12 @@ class GroupTest {
     /**
      * A subgroup of [top], linked as GroupsAPI would.
      */
-    private fun subgroup(top: Group, name: String = "Vault"): Group =
-        Group(name = name, parent = top.uuid).also { it.topLevel = top }
+    private fun subgroup(parent: Group, name: String = "Vault"): Group =
+        Group(name = name, parent = parent.uuid).also { it.parentGroup = parent }
+
+    private fun Group.add(player: UUID, role: GroupRole) {
+        membership[player] = Group.GroupMembershipData(roles = setOf(role.uuid), username = "Player")
+    }
 
     @Test
     fun `a subgroup shares its top-level group's roles and holds none of its own`() {
@@ -538,6 +542,92 @@ class GroupTest {
 
         vault.dropRole(guard.uuid)
         assertEquals(top.role("Member"), vault.roleOf(member))
+    }
+
+    // --- inherited memberships ---
+
+    @Test
+    fun `a membership applies to the group and everything below it`() {
+        val top = group()
+        val vault = subgroup(top)
+        val doors = subgroup(vault, "Doors")
+
+        assertTrue(doors.isMember(member))
+        assertFalse(doors.isDirectMember(member))
+        assertEquals(top.role("Member"), doors.roleOf(member))
+        assertNull(doors.directRoleOf(member))
+        assertTrue(doors.hasPermission(admin, Permission.REMOVE_MEMBERS))
+        assertEquals("Bob", doors.memberName(member))
+    }
+
+    @Test
+    fun `a membership on a subgroup doesn't reach its parents or siblings`() {
+        val top = group()
+        val vault = subgroup(top)
+        val doors = subgroup(vault, "Doors")
+        val roads = subgroup(top, "Roads")
+        val outsider = UUID.randomUUID()
+        doors.add(outsider, top.role("Member"))
+
+        assertTrue(doors.isMember(outsider))
+        assertFalse(vault.isMember(outsider))
+        assertFalse(top.isMember(outsider))
+        assertFalse(roads.isMember(outsider))
+        assertFalse(vault.hasPermission(outsider, Permission.ACCESS))
+    }
+
+    @Test
+    fun `memberships on two branches cover both and nothing else`() {
+        val top = group()
+        val roads = subgroup(top, "Roads")
+        val vault = subgroup(top, "Vault")
+        val farms = subgroup(top, "Farms")
+        val builder = UUID.randomUUID()
+        roads.add(builder, top.role("Member"))
+        vault.add(builder, top.role("Member"))
+
+        assertTrue(roads.isMember(builder))
+        assertTrue(subgroup(vault, "Doors").isMember(builder))
+        assertFalse(farms.isMember(builder))
+        assertFalse(top.isMember(builder))
+    }
+
+    @Test
+    fun `the highest-ranked role along the lineage wins`() {
+        val top = group()
+        val vault = subgroup(top)
+        val doors = subgroup(vault, "Doors")
+        // Bob is a Member of the tree and an Admin of Vault
+        vault.add(member, top.role("Admin"))
+        // Dana is an Admin of the tree and only a Member of Vault, which takes nothing away
+        vault.add(admin, top.role("Member"))
+
+        assertEquals(top.role("Admin"), doors.roleOf(member))
+        assertEquals(top.role("Member"), top.roleOf(member))
+        assertTrue(vault.hasPermission(member, Permission.INVITE_MEMBERS))
+        assertFalse(top.hasPermission(member, Permission.INVITE_MEMBERS))
+        assertEquals(top.role("Admin"), vault.roleOf(admin))
+    }
+
+    @Test
+    fun `only a membership on the group itself can be removed from it`() {
+        val top = group()
+        val vault = subgroup(top)
+        vault.add(admin, top.role("Member"))
+
+        assertEquals(GroupActionResult.Error.NOT_MEMBER, vault.removeMember(owner, member))
+        assertEquals(GroupActionResult.Success, vault.removeMember(owner, admin))
+        // Dana still has her membership on the tree
+        assertTrue(vault.isMember(admin))
+    }
+
+    @Test
+    fun `a subgroup's snapshot keeps each member's own role, not the inherited one`() {
+        val top = group()
+        val vault = subgroup(top)
+        vault.add(admin, top.role("Member"))
+
+        assertEquals(setOf(top.role("Member").uuid), vault.deepCopy().membership.getValue(admin).roles)
     }
 
     // --- names ---

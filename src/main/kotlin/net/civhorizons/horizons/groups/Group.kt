@@ -34,11 +34,22 @@ class Group(
 ) {
 
     /**
-     * The top-level group of this group's tree, which holds the tree's roles. GroupsAPI links it when the group
-     * is loaded or added: until then a group is its own top-level group.
+     * The group this is a subgroup of. GroupsAPI links it when the group is loaded or added: until then a group
+     * stands alone, as its own top-level group.
      */
-    var topLevel: Group = this
+    var parentGroup: Group? = null
         internal set
+
+    /**
+     * This group, then its parents up to the top-level group. Parents are fixed when a group is created, so the
+     * chain can't loop.
+     */
+    val lineage: Sequence<Group> get() = generateSequence(this) { it.parentGroup }
+
+    /**
+     * The top-level group of this group's tree, which holds the tree's roles.
+     */
+    val topLevel: Group get() = lineage.last()
 
     /**
      * The roles this group holds itself. Only a top-level group has any.
@@ -61,7 +72,7 @@ class Group(
      * A copy sharing nothing mutable with this group, to hand to the database writer. Take it while holding the
      * lock of the group's tree.
      *
-     * The copy is its own top-level group, so a subgroup's copy has no roles. Each member's role is resolved
+     * The copy stands alone, so a subgroup's copy has no roles. Each member's own role on this group is resolved
      * against the tree's roles instead, falling back to Member if theirs is somehow gone, and members left with
      * no role are dropped.
      */
@@ -72,7 +83,7 @@ class Group(
         roles = Array(ownRoles.size) { ownRoles[it].copy() },
         membership = ConcurrentHashMap(
             membership.mapNotNull { (player, data) ->
-                val role = roleOf(player) ?: memberRole() ?: return@mapNotNull null
+                val role = directRoleOf(player) ?: memberRole() ?: return@mapNotNull null
                 player to data.copy(roles = setOf(role.uuid))
             }.toMap(),
         ),
@@ -81,7 +92,7 @@ class Group(
     )
 
     /**
-     * Return true if the player's role grants the permission. Owners hold every permission.
+     * Return true if the player's effective role grants the permission. Owners hold every permission.
      */
     fun hasPermission(player: UUID, permission: GroupRole.Permission): Boolean {
         val role = roleOf(player) ?: return false
@@ -92,16 +103,28 @@ class Group(
         hasPermission(player.uuid, permission)
 
     /**
-     * Returns true if the player is any member of a group at all, even if they don't have a role assigned
+     * True if the player is a member of this group or of any of its parents, whose memberships apply here too.
      */
-    fun isMember(player: UUID): Boolean = membership.containsKey(player)
+    fun isMember(player: UUID): Boolean = lineage.any { it.isDirectMember(player) }
 
     fun isPlayerMember(player: PlayerRef): Boolean = isMember(player.uuid)
 
     /**
-     * The member's role. Members hold exactly one role.
+     * True if the player has a membership on this group itself, not only through a parent.
      */
-    fun roleOf(member: UUID): GroupRole? {
+    fun isDirectMember(player: UUID): Boolean = membership.containsKey(player)
+
+    /**
+     * The member's effective role: the highest-ranked of their roles on this group and its parents. A membership
+     * on a subgroup can only add to what a parent grants.
+     */
+    fun roleOf(member: UUID): GroupRole? =
+        lineage.mapNotNull { it.directRoleOf(member) }.minByOrNull { rankOf(it.uuid) }
+
+    /**
+     * The member's role on this group itself, ignoring parents. A membership holds exactly one role.
+     */
+    fun directRoleOf(member: UUID): GroupRole? {
         val roleUUIDs = membership[member]?.roles ?: return null
         return roles.firstOrNull { roleUUIDs.contains(it.uuid) }
     }
@@ -144,7 +167,7 @@ class Group(
      * Display name for a member: stored username, then online username, then UUID.
      */
     fun memberName(member: UUID): String =
-        membership[member]?.username?.takeIf { it.isNotEmpty() }
+        lineage.firstNotNullOfOrNull { group -> group.membership[member]?.username?.takeIf { it.isNotEmpty() } }
             ?: Universe.get().getPlayer(member)?.username
             ?: member.toString()
 
@@ -176,7 +199,8 @@ class Group(
 
     fun removeMember(actor: UUID, target: UUID): GroupActionResult {
         if (!hasPermission(actor, GroupRole.Permission.REMOVE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
-        if (!isMember(target)) return GroupActionResult.Error.NOT_MEMBER
+        // Only a membership on this group can be removed here, not one inherited from a parent
+        if (!isDirectMember(target)) return GroupActionResult.Error.NOT_MEMBER
         if (!outranksMember(actor, target)) return GroupActionResult.Error.NO_PERMISSION
 
         membership.remove(target)
