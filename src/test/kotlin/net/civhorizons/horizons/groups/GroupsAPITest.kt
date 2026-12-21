@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class GroupsAPITest {
@@ -27,6 +28,18 @@ class GroupsAPITest {
             writer.register(GroupWriteDomain),
             writer.register(GroupInviteWriteDomain),
         )
+    }
+
+    /**
+     * A fresh API loaded from the database.
+     */
+    private fun reload(): GroupsAPI {
+        val other = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        return GroupsAPI(
+            GroupRepository(TestDatabase.dataSource),
+            other.register(GroupWriteDomain),
+            other.register(GroupInviteWriteDomain),
+        ).also { it.load() }
     }
 
     private fun create(creator: UUID, name: String): CreateGroupResult = api.createNewGroup(creator, "Player", name)
@@ -114,14 +127,49 @@ class GroupsAPITest {
         created(subgroup(vault, "Doors"))
         assertTrue(writer.flushOnce())
 
-        val other = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
-        val reloaded = GroupsAPI(
-            GroupRepository(TestDatabase.dataSource),
-            other.register(GroupWriteDomain),
-            other.register(GroupInviteWriteDomain),
-        )
-        reloaded.load()
+        val reloaded = reload()
         assertEquals(vault.uuid, reloaded.findByPath("Icenia/Vault/Doors")?.parent)
         assertTrue(reloaded.isNameTaken(vault.uuid, "Doors"))
+    }
+
+    // --- shared roles ---
+
+    @Test
+    fun `a subgroup saves no roles and shares its top-level group's after loading`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        assertSame(icenia, doors.topLevel)
+        assertTrue(writer.flushOnce())
+
+        val roleRows = TestDatabase.dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT count(*) FROM group_role WHERE group_id = ANY(?)").use {
+                it.setArray(1, connection.createArrayOf("uuid", arrayOf(vault.uuid, doors.uuid)))
+                it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
+            }
+        }
+        assertEquals(0, roleRows)
+
+        val reloaded = reload()
+        val loadedDoors = reloaded.findByPath("Icenia/Vault/Doors")!!
+        assertSame(reloaded.findByPath("Icenia"), loadedDoors.topLevel)
+        assertEquals(listOf("Owner", "Admin", "Member"), loadedDoors.roles.map { it.name })
+    }
+
+    @Test
+    fun `deleting a role moves its holders across the tree to Member`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        val guard = icenia.roles.first { it.name == "Guard" }
+        vault.membership[bob] = Group.GroupMembershipData(roles = setOf(guard.uuid), username = "Bob")
+        assertTrue(writer.flushOnce())
+
+        assertEquals(GroupActionResult.Success, api.deleteRole(alice, icenia.uuid, guard.uuid))
+        assertEquals(icenia.memberRole(), vault.roleOf(bob))
+        assertTrue(writer.flushOnce())
+
+        val loadedVault = reload().findByPath("Icenia/Vault")!!
+        assertEquals(loadedVault.memberRole(), loadedVault.roleOf(bob))
     }
 }

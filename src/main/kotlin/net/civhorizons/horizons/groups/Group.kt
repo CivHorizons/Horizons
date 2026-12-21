@@ -8,7 +8,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A group, shared by every world in the universe. Worlds tick on their own threads, so GroupsAPI serializes
- * changes per group, and the maps are concurrent so pages can read while another world writes.
+ * changes per tree of groups, and the maps are concurrent so pages can read while another world writes.
+ *
+ * A top-level group holds the roles of its whole tree: subgroups share them and hold none of their own.
  */
 // Guard clauses read as the rule list for each operation, and the group owns all of its rules.
 @Suppress("ReturnCount", "TooManyFunctions")
@@ -20,7 +22,7 @@ class Group(
      */
     val parent: UUID? = null,
 
-    var roles: Array<GroupRole> = arrayOf(),
+    roles: Array<GroupRole> = arrayOf(),
     var membership: MutableMap<UUID, GroupMembershipData> = ConcurrentHashMap(),
     var invites: MutableMap<UUID, GroupInviteData> = ConcurrentHashMap(),
     /**
@@ -32,15 +34,48 @@ class Group(
 ) {
 
     /**
+     * The top-level group of this group's tree, which holds the tree's roles. GroupsAPI links it when the group
+     * is loaded or added: until then a group is its own top-level group.
+     */
+    var topLevel: Group = this
+        internal set
+
+    /**
+     * The roles this group holds itself. Only a top-level group has any.
+     */
+    internal var ownRoles: Array<GroupRole> = roles
+        private set
+
+    /**
+     * The roles of this group's tree, in rank order, held by its top-level group.
+     */
+    var roles: Array<GroupRole>
+        get() = topLevel.ownRoles
+        set(value) {
+            topLevel.ownRoles = value
+        }
+
+    private val isTopLevel: Boolean get() = topLevel === this
+
+    /**
      * A copy sharing nothing mutable with this group, to hand to the database writer. Take it while holding the
-     * group's lock.
+     * lock of the group's tree.
+     *
+     * The copy is its own top-level group, so a subgroup's copy has no roles. Each member's role is resolved
+     * against the tree's roles instead, falling back to Member if theirs is somehow gone, and members left with
+     * no role are dropped.
      */
     fun deepCopy(): Group = Group(
         uuid = uuid,
         name = name,
         parent = parent,
-        roles = Array(roles.size) { roles[it].copy() },
-        membership = ConcurrentHashMap(membership.mapValues { it.value.copy() }),
+        roles = Array(ownRoles.size) { ownRoles[it].copy() },
+        membership = ConcurrentHashMap(
+            membership.mapNotNull { (player, data) ->
+                val role = roleOf(player) ?: memberRole() ?: return@mapNotNull null
+                player to data.copy(roles = setOf(role.uuid))
+            }.toMap(),
+        ),
         invites = ConcurrentHashMap(invites.mapValues { it.value.copy() }),
         deleted = deleted,
     )
@@ -165,10 +200,15 @@ class Group(
         if (hasPermission(actor, GroupRole.Permission.DELETE_GROUP)) GroupActionResult.Success
         else GroupActionResult.Error.NO_PERMISSION
 
-    fun canManageRole(actor: UUID, role: UUID): Boolean =
-        hasPermission(actor, GroupRole.Permission.MANAGE_ROLES) && outranksRole(actor, role)
+    // Roles belong to the whole tree, so they're managed on its top-level group, with the permissions held there
+
+    fun canManageRole(actor: UUID, role: UUID): Boolean {
+        if (!isTopLevel) return topLevel.canManageRole(actor, role)
+        return hasPermission(actor, GroupRole.Permission.MANAGE_ROLES) && outranksRole(actor, role)
+    }
 
     fun createRole(actor: UUID, name: String): GroupActionResult {
+        if (!isTopLevel) return topLevel.createRole(actor, name)
         if (!hasPermission(actor, GroupRole.Permission.MANAGE_ROLES)) return GroupActionResult.Error.NO_PERMISSION
         val validName = validateName(name) ?: return GroupActionResult.Error.INVALID_ROLE_NAME
         if (isRoleNameTaken(validName, except = null)) return GroupActionResult.Error.ROLE_NAME_TAKEN
@@ -179,6 +219,7 @@ class Group(
     }
 
     fun renameRole(actor: UUID, role: UUID, name: String): GroupActionResult {
+        if (!isTopLevel) return topLevel.renameRole(actor, role, name)
         val target = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         if (!canManageRole(actor, role)) return GroupActionResult.Error.NO_PERMISSION
         val validName = validateName(name) ?: return GroupActionResult.Error.INVALID_ROLE_NAME
@@ -194,6 +235,7 @@ class Group(
         permission: GroupRole.Permission,
         granted: Boolean,
     ): GroupActionResult {
+        if (!isTopLevel) return topLevel.setRolePermission(actor, role, permission, granted)
         val target = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         if (target.kind == GroupRole.Kind.OWNER) return GroupActionResult.Error.ROLE_PROTECTED
         if (!canManageRole(actor, role)) return GroupActionResult.Error.NO_PERMISSION
@@ -214,6 +256,7 @@ class Group(
      * Swap a custom role with its neighbour above or below.
      */
     fun moveRole(actor: UUID, role: UUID, up: Boolean): GroupActionResult {
+        if (!isTopLevel) return topLevel.moveRole(actor, role, up)
         val check = checkMove(actor, role, up)
         if (check != GroupActionResult.Success) return check
 
@@ -226,20 +269,34 @@ class Group(
         return GroupActionResult.Success
     }
 
+    /**
+     * Delete a custom role. Its members on this group fall back to Member: members on the rest of the tree are
+     * moved with [dropRole].
+     */
     fun deleteRole(actor: UUID, role: UUID): GroupActionResult {
+        if (!isTopLevel) return topLevel.deleteRole(actor, role)
         val target = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         if (target.kind != GroupRole.Kind.CUSTOM) return GroupActionResult.Error.ROLE_PROTECTED
         if (!canManageRole(actor, role)) return GroupActionResult.Error.NO_PERMISSION
-        val fallback = memberRole() ?: return GroupActionResult.Error.ROLE_NOT_FOUND
+        if (memberRole() == null) return GroupActionResult.Error.ROLE_NOT_FOUND
 
-        membership.replaceAll { _, data ->
-            if (data.roles.contains(role)) data.copy(roles = setOf(fallback.uuid)) else data
-        }
+        dropRole(role)
         roles = roles.filter { it.uuid != role }.toTypedArray()
         return GroupActionResult.Success
     }
 
+    /**
+     * Move this group's members who hold [role] to the Member role.
+     */
+    internal fun dropRole(role: UUID) {
+        val fallback = memberRole() ?: return
+        membership.replaceAll { _, data ->
+            if (data.roles.contains(role)) data.copy(roles = setOf(fallback.uuid)) else data
+        }
+    }
+
     private fun checkMove(actor: UUID, role: UUID, up: Boolean): GroupActionResult {
+        if (!isTopLevel) return topLevel.checkMove(actor, role, up)
         val target = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         if (target.kind != GroupRole.Kind.CUSTOM) return GroupActionResult.Error.ROLE_PROTECTED
         if (!canManageRole(actor, role)) return GroupActionResult.Error.NO_PERMISSION

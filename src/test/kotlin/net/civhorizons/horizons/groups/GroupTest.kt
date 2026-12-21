@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class GroupTest {
@@ -485,6 +486,58 @@ class GroupTest {
         assertEquals(GroupActionResult.Error.ROLE_PROTECTED, group.deleteRole(owner, group.role("Owner").uuid))
         assertEquals(GroupActionResult.Error.ROLE_PROTECTED, group.deleteRole(owner, group.role("Member").uuid))
         assertEquals(GroupActionResult.Error.NO_PERMISSION, group.deleteRole(admin, group.role("Admin").uuid))
+    }
+
+    // --- subgroups ---
+
+    /**
+     * A subgroup of [top], linked as GroupsAPI would.
+     */
+    private fun subgroup(top: Group, name: String = "Vault"): Group =
+        Group(name = name, parent = top.uuid).also { it.topLevel = top }
+
+    @Test
+    fun `a subgroup shares its top-level group's roles and holds none of its own`() {
+        val top = group()
+        val vault = subgroup(top)
+
+        assertSame(top.roles, vault.roles)
+        assertEquals(top.memberRole(), vault.memberRole())
+        assertTrue(vault.ownRoles.isEmpty())
+        assertTrue(vault.deepCopy().roles.isEmpty())
+    }
+
+    @Test
+    fun `joining a subgroup gives the tree's Member role`() {
+        val top = group()
+        val vault = subgroup(top)
+        vault.join(member, "Bob")
+
+        assertEquals(top.role("Member"), vault.roleOf(member))
+    }
+
+    @Test
+    fun `roles changed through a subgroup change the tree's roles, with the top-level group's permissions`() {
+        val top = group()
+        val vault = subgroup(top)
+        // Owner of the subgroup alone, which grants nothing over the tree's roles
+        vault.membership[member] = Group.GroupMembershipData(roles = setOf(top.role("Owner").uuid), username = "Bob")
+
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, vault.createRole(member, "Guard"))
+        assertEquals(GroupActionResult.Success, vault.createRole(owner, "Guard"))
+        assertEquals(listOf("Owner", "Admin", "Guard", "Member"), top.roles.map { it.name })
+        assertTrue(vault.ownRoles.isEmpty())
+    }
+
+    @Test
+    fun `dropRole moves a subgroup's holders of a role to Member`() {
+        val top = group()
+        val guard = top.addRole("Guard")
+        val vault = subgroup(top)
+        vault.membership[member] = Group.GroupMembershipData(roles = setOf(guard.uuid), username = "Bob")
+
+        vault.dropRole(guard.uuid)
+        assertEquals(top.role("Member"), vault.roleOf(member))
     }
 
     // --- names ---

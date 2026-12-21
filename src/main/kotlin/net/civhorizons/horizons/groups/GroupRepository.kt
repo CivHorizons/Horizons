@@ -166,10 +166,10 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
 
     private fun upsertMembers(connection: Connection, groups: Collection<Group>) {
         val members = groups.flatMap { group ->
+            // Snapshots hold each member's one role, already resolved against the tree's roles. See Group.deepCopy.
             group.membership.mapNotNull { (player, data) ->
-                // Members hold exactly one role. Fall back to Member if theirs is somehow gone.
-                val role = group.roleOf(player) ?: group.memberRole() ?: return@mapNotNull null
-                arrayOf<Any?>(group.uuid, player, role.uuid, data.username, Timestamp(data.joinedAt))
+                val role = data.roles.firstOrNull() ?: return@mapNotNull null
+                arrayOf<Any?>(group.uuid, player, role, data.username, Timestamp(data.joinedAt))
             }
         }
         // created_at follows the snapshot, so someone who left and rejoined between saves gets their new join time

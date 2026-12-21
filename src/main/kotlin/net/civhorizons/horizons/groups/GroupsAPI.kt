@@ -31,6 +31,7 @@ class GroupsAPI(
      */
     fun load() {
         groups.putAll(repository.loadAll())
+        groups.values.forEach { it.topLevel = topLevelOf(it) }
         groups.values.filterNot { it.deleted }.forEach { activeNames[NameKey.of(it)] = it.uuid }
     }
 
@@ -51,8 +52,10 @@ class GroupsAPI(
      * Get an active group only if the player is on it. Group-scoped actions treat
      * "not a member" the same as "doesn't exist" so UUIDs can't be probed.
      */
-    fun getMemberGroup(player: PlayerRef, groupUuid: UUID): Group? =
-        getActiveGroup(groupUuid)?.takeIf { it.isMember(player.uuid) }
+    fun getMemberGroup(player: PlayerRef, groupUuid: UUID): Group? = getMemberGroup(player.uuid, groupUuid)
+
+    fun getMemberGroup(player: UUID, groupUuid: UUID): Group? =
+        getActiveGroup(groupUuid)?.takeIf { it.isMember(player) }
 
     /**
      * Get every group in the universe, including deleted ones.
@@ -102,16 +105,23 @@ class GroupsAPI(
     /**
      * The names of [group] and its parents, from the top-level group down, such as `Icenia/Vault/Doors`.
      */
-    fun pathOf(group: Group): String {
-        val names = ArrayDeque<String>()
+    fun pathOf(group: Group): String = lineage(group).joinToString(Group.PATH_SEPARATOR.toString()) { it.name }
+
+    /**
+     * [group] and its parents, from the top-level group down.
+     */
+    private fun lineage(group: Group): List<Group> {
+        val lineage = ArrayDeque<Group>()
         var current: Group? = group
         // Bounded, so a broken parent chain in the database can't loop forever
-        while (current != null && names.size <= groups.size) {
-            names.addFirst(current.name)
+        while (current != null && lineage.size <= groups.size) {
+            lineage.addFirst(current)
             current = current.parent?.let(groups::get)
         }
-        return names.joinToString(Group.PATH_SEPARATOR.toString())
+        return lineage
     }
+
+    private fun topLevelOf(group: Group): Group = lineage(group).first()
 
     /**
      * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
@@ -141,10 +151,13 @@ class GroupsAPI(
     internal fun addGroup(group: Group): CreateGroupResult = when {
         group.parent != null && getActiveGroup(group.parent) == null ->
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+        group.parent != null && group.ownRoles.isNotEmpty() ->
+            error("Subgroup ${group.name} has roles of its own: a tree's roles belong to its top-level group")
         activeNames.putIfAbsent(NameKey.of(group), group.uuid) != null ->
             CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
         else -> {
-            synchronized(group) {
+            group.topLevel = topLevelOf(group)
+            synchronized(group.topLevel) {
                 groups[group.uuid] = group
                 save(group)
             }
@@ -210,7 +223,8 @@ class GroupsAPI(
 
     fun createRole(actor: PlayerRef, groupUuid: UUID, name: String): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.createRole(actor.uuid, name) }
+        val top = group.topLevel
+        return mutate(top) { top.createRole(actor.uuid, name) }
     }
 
     fun renameRole(
@@ -220,7 +234,8 @@ class GroupsAPI(
         name: String,
     ): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.renameRole(actor.uuid, role, name) }
+        val top = group.topLevel
+        return mutate(top) { top.renameRole(actor.uuid, role, name) }
     }
 
     fun setRolePermission(
@@ -231,17 +246,34 @@ class GroupsAPI(
         granted: Boolean,
     ): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.setRolePermission(actor.uuid, role, permission, granted) }
+        val top = group.topLevel
+        return mutate(top) { top.setRolePermission(actor.uuid, role, permission, granted) }
     }
 
     fun moveRole(actor: PlayerRef, groupUuid: UUID, role: UUID, up: Boolean): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.moveRole(actor.uuid, role, up) }
+        val top = group.topLevel
+        return mutate(top) { top.moveRole(actor.uuid, role, up) }
     }
 
-    fun deleteRole(actor: PlayerRef, groupUuid: UUID, role: UUID): GroupActionResult {
+    fun deleteRole(actor: PlayerRef, groupUuid: UUID, role: UUID): GroupActionResult =
+        deleteRole(actor.uuid, groupUuid, role)
+
+    fun deleteRole(actor: UUID, groupUuid: UUID, role: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.deleteRole(actor.uuid, role) }
+        val top = group.topLevel
+        return mutate(top) {
+            top.deleteRole(actor, role).also { result ->
+                if (result != GroupActionResult.Success) return@also
+                // Members on the rest of the tree lose the role too
+                groups.values
+                    .filter { it.topLevel === top && it !== top && it.membership.values.any { m -> role in m.roles } }
+                    .forEach {
+                        it.dropRole(role)
+                        save(it)
+                    }
+            }
+        }
     }
 
     /**
@@ -251,7 +283,7 @@ class GroupsAPI(
     fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult = deleteGroup(actor.uuid, groupUuid)
 
     fun deleteGroup(actor: UUID, groupUuid: UUID): GroupActionResult {
-        val group = getActiveGroup(groupUuid)?.takeIf { it.isMember(actor) } ?: return GroupActionResult.Error.NOT_FOUND
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
         return mutate(group) {
             group.canDelete(actor).also {
                 if (it == GroupActionResult.Success) {
@@ -278,13 +310,13 @@ class GroupsAPI(
     }
 
     /**
-     * Apply [change] to the group while holding its lock, then save it if the change succeeded. Another world
-     * may have deleted or replaced the group since it was looked up, so those groups aren't changed.
+     * Apply [change] to the group while holding its tree's lock, then save it if the change succeeded. Another
+     * world may have deleted or replaced the group since it was looked up, so those groups aren't changed.
      */
     private fun mutate(
         group: Group,
         change: () -> GroupActionResult,
-    ): GroupActionResult = synchronized(group) {
+    ): GroupActionResult = synchronized(group.topLevel) {
         if (group.deleted || groups[group.uuid] !== group) return GroupActionResult.Error.NOT_FOUND
 
         change().also { if (it == GroupActionResult.Success) save(group) }
