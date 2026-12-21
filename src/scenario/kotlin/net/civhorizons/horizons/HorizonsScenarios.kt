@@ -21,6 +21,7 @@ import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
 import net.civhorizons.horizons.world.ForgottenTempleScenarios
 import net.civhorizons.horizons.world.HorizonsWorldGenScenarios
 import net.civhorizons.horizons.world.TeleporterScenarios
+import net.civhorizons.horizons.welcome.WelcomeScenarios
 import net.civhorizons.puppet.scenario.ScenarioCatalog
 import net.civhorizons.puppet.scenario.ScenarioRegistry
 
@@ -56,5 +57,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ForgottenTempleScenarios())
         scenarios.suite(TeleporterScenarios())
         scenarios.suite(HorizonsWorldGenScenarios())
+
+        scenarios.suite(WelcomeScenarios())
     }
 }

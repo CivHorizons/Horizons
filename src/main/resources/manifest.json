@@ -16,7 +16,7 @@
         
     },
     "OptionalDependencies": {
-        
+        "Conczin:Books and Papers": "^1.2.4"
     },
     "DisabledByDefault": false,
     "UpdateChecker": {

@@ -29,3 +29,5 @@ Horizons_Sentry.name=Sentry
 Horizons_Sentry.description=Alerts your group when someone walks nearby. Only works while reinforced.
 Horizons_Sentinel.name=Sentinel
 Horizons_Sentinel.description=Alerts your group and keeps a log of who came near and what they did. Only works while reinforced.
+Horizons_Welcome_Book.name=Welcome to Horizons
+Horizons_Welcome_Book.description=What to expect from the alpha, and how to get started.

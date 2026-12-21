@@ -67,6 +67,8 @@ hytaleTools {
     assetPackRunDirectory = layout.projectDirectory.dir("run/mods/CivHorizons_Horizons_Assets")
 
     manifestDependencies = ""
+    // Loaded first when present, so the welcome book item can build on its book template
+    manifestOptionalDependencies = "Conczin:Books and Papers=^1.2.4"
 
     bundleAssetEditorRuntime = false
     disableCurseMaven = true
