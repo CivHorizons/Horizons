@@ -42,11 +42,11 @@ class ReinforcementService(
     }
 
     /**
-     * The active groups [player] can reinforce to, sorted by name.
+     * The active groups [player] can reinforce to, sorted by path.
      */
     fun reinforceableGroups(player: UUID): List<Group> = groupsApi.getGroups().values
         .filter { ReinforcementRules.canReinforce(it, player) }
-        .sortedBy { it.name.lowercase() }
+        .sortedBy { it.path.lowercase() }
 
     /**
      * Apply a new reinforcement with full strength.

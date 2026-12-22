@@ -18,6 +18,13 @@ Group {
     Style: (TextColor: #ffffff(0.6));
   }
 
+  // Shown for members who belong through a parent group
+  Label #Inherited {
+    Style: (TextColor: #ffffff(0.4), RenderItalics: true);
+    Anchor: (Left: 6);
+    Visible: false;
+  }
+
   $C.@DropdownBox #RoleDropdown {
     @Anchor = (Width: 140, Right: 6);
   }

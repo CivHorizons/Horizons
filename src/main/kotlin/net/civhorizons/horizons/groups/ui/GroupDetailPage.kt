@@ -21,7 +21,7 @@ import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
 /**
- * One group: members and their roles, pending invites, and management actions.
+ * One group: everyone who belongs to it and their roles, its subgroups, pending invites, and management actions.
  * Each control is only shown to members whose role allows it; the API re-checks on every action.
  */
 class GroupDetailPage(
@@ -48,13 +48,23 @@ class GroupDetailPage(
         val me = playerRef.uuid
         val canInvite = group.hasPermission(me, Permission.INVITE_MEMBERS)
         val canDelete = group.canDelete(me) == GroupActionResult.Success
-        val canManageRoles = group.hasPermission(me, Permission.MANAGE_ROLES)
-        commands.set("#MainTitle.Text", group.name)
+        // Roles belong to the whole tree, so they're managed on the top-level group
+        val canManageRoles = group.topLevel.hasPermission(me, Permission.MANAGE_ROLES)
+        val canCreateSubgroup =
+            group.hasPermission(me, Permission.MANAGE_SUBGROUPS) && groupsApi.canHaveSubgroups(group)
+        commands.set("#MainTitle.Text", group.path)
         commands.set("#MembersHeader.Text", groupsTranslation("ui.detail.members"))
         commands.set("#InvitesHeader.Text", groupsTranslation("ui.detail.invites"))
 
         buildMembers(group, commands, events)
+        buildSubgroups(group, commands, events)
         buildInvites(group, canInvite, commands, events)
+
+        commands.set("#NewSubgroupButton.Visible", canCreateSubgroup)
+        if (canCreateSubgroup) {
+            commands.set("#NewSubgroupButton.Text", groupsTranslation("ui.detail.newsubgroup"))
+            events.bindAction("#NewSubgroupButton", NEW_SUBGROUP)
+        }
 
         commands.set("#InviteButton.Visible", canInvite)
         commands.set("#DeleteButton.Visible", canDelete)
@@ -81,13 +91,16 @@ class GroupDetailPage(
         val roleEntries = group.roles.filter { group.outranksRole(me, it.uuid) }.map {
             DropdownEntryInfo(LocalizableString.fromString(it.name), it.uuid.toString())
         }
-        val members = group.membership.keys.sortedBy { group.memberName(it).lowercase() }
+        val members = group.members.sortedBy { group.memberName(it).lowercase() }
 
         members.forEachIndexed { i, member ->
             val row = "#MemberList[$i]"
             val role = group.roleOf(member)
-            val outranked = group.outranksMember(me, member)
-            val assignable = canAssign && outranked
+            // Only a membership on this group can be changed here: one from a parent is managed there
+            val source = group.roleSourceOf(member)
+            val inherited = source != null && source !== group
+            val outranked = group.isDirectMember(member) && group.outranksMember(me, member)
+            val assignable = canAssign && outranked && !inherited
             val removable = canRemove && outranked
 
             commands.append("#MemberList", "Pages/Groups/MemberRow.ui")
@@ -96,6 +109,11 @@ class GroupDetailPage(
             commands.set("$row #Offline.Visible", Universe.get().getPlayer(member) == null)
             commands.set("$row #Role.Text", role?.name.orEmpty())
             commands.set("$row #Role.Visible", !assignable)
+            commands.set("$row #Inherited.Visible", inherited)
+            if (inherited) {
+                val from = groupsTranslation("ui.detail.inherited").param("group", source.path)
+                commands.set("$row #Inherited.Text", from)
+            }
             commands.set("$row #RoleDropdown.Visible", assignable)
             commands.set("$row #RemoveButton.Visible", removable)
 
@@ -108,6 +126,22 @@ class GroupDetailPage(
                 commands.set("$row #RemoveButton.Text", groupsTranslation("ui.detail.remove"))
                 events.bindAction("$row #RemoveButton", REMOVE, member.toString())
             }
+        }
+    }
+
+    private fun buildSubgroups(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
+        val subgroups = groupsApi.getChildren(group.uuid)
+        commands.set("#SubgroupsSection.Visible", subgroups.isNotEmpty())
+        commands.set("#SubgroupsHeader.Text", groupsTranslation("ui.detail.subgroups"))
+
+        subgroups.forEachIndexed { i, subgroup ->
+            val row = "#SubgroupList[$i]"
+            commands.append("#SubgroupList", "Pages/Groups/EntryButton.ui")
+            commands.set("$row #Name.Text", subgroup.name)
+            commands.set("$row #Detail.Text", groupsTranslation("ui.list.row")
+                .param("role", subgroup.roleOf(playerRef.uuid)?.name.orEmpty())
+                .param("count", subgroup.members.size))
+            events.bindAction(row, OPEN_SUBGROUP, subgroup.uuid.toString())
         }
     }
 
@@ -139,7 +173,9 @@ class GroupDetailPage(
 
         when (data.action) {
             INVITE -> navigate(ref, store, GroupInvitePage(playerRef, selectedGroup))
-            ROLES -> navigate(ref, store, GroupRolesPage(playerRef, selectedGroup))
+            ROLES -> navigate(ref, store, GroupRolesPage(playerRef, group.topLevel.uuid))
+            NEW_SUBGROUP -> navigate(ref, store, GroupCreatePage(playerRef, parent = selectedGroup))
+            OPEN_SUBGROUP -> data.targetUuid()?.let { navigate(ref, store, GroupDetailPage(playerRef, it)) }
             DELETE -> confirmDelete(ref, store, group)
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
@@ -173,11 +209,11 @@ class GroupDetailPage(
         navigate(ref, store, ConfirmPage(
             playerRef,
             title = groupsTranslation("ui.detail.deleteconfirm.title"),
-            message = groupsTranslation("ui.detail.deleteconfirm.message").param("name", group.name),
+            message = groupsTranslation("ui.detail.deleteconfirm.message").param("name", group.path),
             onConfirm = { r, s ->
                 when (val result = groupsApi.deleteGroup(playerRef, selectedGroup)) {
                     GroupActionResult.Success -> {
-                        val deleted = groupsTranslation("ui.detail.deleted").param("name", group.name)
+                        val deleted = groupsTranslation("ui.detail.deleted").param("name", group.path)
                         navigate(r, s, GroupsHomePage(playerRef, deleted))
                     }
                     is GroupActionResult.Error ->
@@ -196,7 +232,7 @@ class GroupDetailPage(
             title = groupsTranslation("ui.detail.removeconfirm.title"),
             message = groupsTranslation("ui.detail.removeconfirm.message")
                 .param("player", name)
-                .param("name", group.name),
+                .param("name", group.path),
             onConfirm = { r, s ->
                 val result = groupsApi.removeMember(playerRef, selectedGroup, target)
                 val status = result.toMessage { groupsTranslation("ui.detail.removed").param("player", name) }
@@ -214,5 +250,7 @@ class GroupDetailPage(
         const val SET_ROLE = "SetRole"
         const val REVOKE = "Revoke"
         const val ROLES = "Roles"
+        const val NEW_SUBGROUP = "NewSubgroup"
+        const val OPEN_SUBGROUP = "OpenSubgroup"
     }
 }

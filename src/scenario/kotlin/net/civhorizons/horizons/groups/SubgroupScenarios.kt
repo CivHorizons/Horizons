@@ -40,7 +40,7 @@ class SubgroupScenarios : ScenarioSuite {
      */
     private fun HorizonsScenarioContext.join(owner: Actor, group: Group, actor: Actor) {
         owner.invite(group, actor)
-        action("${actor.name} accepts the invite to ${groups.pathOf(group)}") {
+        action("${actor.name} accepts the invite to ${group.path}") {
             check(groups.acceptInvite(actor.playerRef, group.uuid) == GroupActionResult.Success) { "It failed" }
         }
     }
@@ -146,6 +146,7 @@ class SubgroupScenarios : ScenarioSuite {
     }
 
     private companion object {
+
         val KEEP_CHEST = pos(-3, 1, 0)
         val ROADS_CHEST = pos(-1, 1, 0)
         val VAULT_CHEST = pos(1, 1, 0)

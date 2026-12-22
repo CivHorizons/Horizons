@@ -27,6 +27,18 @@ class ChatScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `group chat reaches a subgroup by its path`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val member = puppet("Member", RIGHT)
+        val keep = owner.createGroup("Chat")
+        val vault = owner.createSubgroup(keep, "Vault", member)
+        val text = uniqueName("vault")
+
+        owner.command("c ${vault.path} $text")
+        member.expectChatText("${owner.name}: $text")
+    }
+
+    @Scenario
     fun `group chat with only a group name sends all chat there until switched back`() = scenario {
         val owner = puppet("Owner", LEFT)
         val member = puppet("Member", RIGHT)

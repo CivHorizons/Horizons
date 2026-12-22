@@ -118,8 +118,8 @@ class GroupsAPITest {
         assertNull(api.findByPath("Icenia/Doors"))
         assertNull(api.findByPath("Vault"))
         assertNull(api.findByPath("Icenia/Vault/"))
-        assertEquals("Icenia/Vault/Doors", api.pathOf(doors))
-        assertEquals("Icenia", api.pathOf(icenia))
+        assertEquals("Icenia/Vault/Doors", doors.path)
+        assertEquals("Icenia", icenia.path)
     }
 
     @Test
@@ -188,7 +188,7 @@ class GroupsAPITest {
         created(create(bob, "Pavia"))
         assertTrue(writer.flushOnce())
 
-        val paths = { groups: GroupsAPI, player: UUID -> groups.getGroups(player).values.map(groups::pathOf).toSet() }
+        val paths = { groups: GroupsAPI, player: UUID -> groups.getGroups(player).values.map { it.path }.toSet() }
         assertEquals(setOf(icenia, vault, doors, roads), api.getGroups(alice).values.toSet())
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(api, bob))
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
@@ -257,7 +257,7 @@ class GroupsAPITest {
 
         val reloaded = reload()
         assertTrue(reloaded.getGroup(doors.uuid)!!.deleted)
-        val paths = reloaded.getGroups(alice).values.map(reloaded::pathOf).toSet()
+        val paths = reloaded.getGroups(alice).values.map { it.path }.toSet()
         assertEquals(setOf("Icenia", "Icenia/Roads", "Icenia/Vault"), paths)
     }
 

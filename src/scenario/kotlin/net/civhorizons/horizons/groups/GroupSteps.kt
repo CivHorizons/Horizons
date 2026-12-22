@@ -58,7 +58,7 @@ interface GroupSteps : ScenarioContext {
         val owner = this
         val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
 
-        return action("${owner.name} creates subgroup ${groups.pathOf(parent)}/$name$joining") {
+        return action("${owner.name} creates subgroup ${parent.path}/$name$joining") {
             val result = groups.createSubgroup(owner.playerRef, parent.uuid, name)
             val created = checkNotNull((result as? CreateGroupResult.Created)?.group) {
                 "${owner.name} couldn't create subgroup $name: $result"

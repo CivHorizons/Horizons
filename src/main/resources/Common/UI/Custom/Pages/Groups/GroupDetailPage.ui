@@ -24,6 +24,20 @@ Group {
       ScrollbarStyle: $C.@DefaultScrollbarStyle;
     }
 
+    Group #SubgroupsSection {
+      LayoutMode: Top;
+      Anchor: (Top: 12);
+
+      Label #SubgroupsHeader {
+        Style: (RenderBold: true);
+        Anchor: (Bottom: 4);
+      }
+
+      Group #SubgroupList {
+        LayoutMode: Top;
+      }
+    }
+
     Group #InvitesSection {
       LayoutMode: Top;
       Anchor: (Top: 12);
@@ -51,6 +65,11 @@ Group {
       LayoutMode: Left;
 
       $C.@SecondaryTextButton #RolesButton {
+        @Text = "";
+        @Anchor = (Right: 6);
+      }
+
+      $C.@SecondaryTextButton #NewSubgroupButton {
         @Text = "";
         @Anchor = (Right: 6);
       }

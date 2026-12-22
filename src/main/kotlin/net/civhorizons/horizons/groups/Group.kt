@@ -47,6 +47,12 @@ class Group(
     val lineage: Sequence<Group> get() = generateSequence(this) { it.parentGroup }
 
     /**
+     * The names of this group and its parents, from the top-level group down, such as `Icenia/Vault/Doors`.
+     * Unique among active groups, so it is how players name a group.
+     */
+    val path: String get() = lineage.toList().asReversed().joinToString(PATH_SEPARATOR.toString()) { it.name }
+
+    /**
      * The top-level group of this group's tree, which holds the tree's roles.
      */
     val topLevel: Group get() = lineage.last()
@@ -108,6 +114,19 @@ class Group(
     fun isMember(player: UUID): Boolean = lineage.any { it.isDirectMember(player) }
 
     fun isPlayerMember(player: PlayerRef): Boolean = isMember(player.uuid)
+
+    /**
+     * Everyone who belongs to this group: its own members and those of its parents.
+     */
+    val members: Set<UUID> get() = lineage.flatMap { it.membership.keys }.toSet()
+
+    /**
+     * The group, this one or a parent, whose membership gives [member] their role here.
+     */
+    fun roleSourceOf(member: UUID): Group? {
+        val role = roleOf(member) ?: return null
+        return lineage.firstOrNull { it.directRoleOf(member)?.uuid == role.uuid }
+    }
 
     /**
      * True if the player has a membership on this group itself, not only through a parent.

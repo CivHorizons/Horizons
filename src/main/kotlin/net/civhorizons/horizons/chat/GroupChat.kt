@@ -70,25 +70,19 @@ class GroupChat(val groupsApi: GroupsAPI) {
     sealed interface Target {
         data class Found(val group: Group, val message: String) : Target
         data class NotFound(val name: String) : Target
-        data class Ambiguous(val name: String) : Target
     }
 
     companion object {
         /**
-         * Split command text into one of [groups] and the message after its name. Names can contain spaces,
-         * so the longest name that the text starts with wins, as long as a space or the end of the text follows.
+         * Split command text into one of [groups], named by its path, and the message after it. Names can contain
+         * spaces, so the longest path that the text starts with wins, as long as a space or the end of the text
+         * follows. Paths are unique, so at most one group has it.
          */
         fun findTarget(text: String, groups: Collection<Group>): Target {
             val input = text.trim()
-            val matches = groups.filter { input.startsWithName(it.name) }
-            val longest = matches.maxOfOrNull { it.name.length }
-            val best = matches.filter { it.name.length == longest }
-
-            return when {
-                best.isEmpty() -> Target.NotFound(input.substringBefore(' '))
-                best.size > 1 -> Target.Ambiguous(best.first().name)
-                else -> Target.Found(best.single(), input.substring(longest!!).trim())
-            }
+            val best = groups.filter { input.startsWithName(it.path) }.maxByOrNull { it.path.length }
+                ?: return Target.NotFound(input.substringBefore(' '))
+            return Target.Found(best, input.substring(best.path.length).trim())
         }
 
         private fun String.startsWithName(name: String): Boolean =

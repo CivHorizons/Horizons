@@ -40,6 +40,7 @@ ui.create.title=Create Group
 ui.create.name=Group name
 ui.create.submit=Create
 ui.create.success=Group "{name}" has been created!
+ui.create.subtitle=New Subgroup of {parent}
 
 ui.detail.members=Members
 ui.detail.invites=Pending Invites
@@ -56,6 +57,9 @@ ui.detail.deleteconfirm.message=Delete "{name}"? Only a server admin can restore
 ui.detail.removeconfirm.title=Remove Member
 ui.detail.removeconfirm.message=Remove {player} from "{name}"?
 ui.detail.roles=Roles
+ui.detail.subgroups=Subgroups
+ui.detail.newsubgroup=New Subgroup
+ui.detail.inherited=from {group}
 
 ui.roles.title=Roles
 ui.roles.members={count} members

@@ -15,7 +15,7 @@ class GroupsAPI(
     /**
      * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
      */
-    private val maxSubgroupDepth: Int = GroupsConfig.DEFAULT_MAX_SUBGROUP_DEPTH,
+    val maxSubgroupDepth: Int = GroupsConfig.DEFAULT_MAX_SUBGROUP_DEPTH,
 ) {
 
     /**
@@ -107,12 +107,6 @@ class GroupsAPI(
     }
 
     /**
-     * The names of [group] and its parents, from the top-level group down, such as `Icenia/Vault/Doors`.
-     */
-    fun pathOf(group: Group): String =
-        group.lineage.toList().asReversed().joinToString(Group.PATH_SEPARATOR.toString()) { it.name }
-
-    /**
      * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
      *
      * Fails if the name is invalid (see [Group.validateGroupName]) or another active group has it.
@@ -144,12 +138,17 @@ class GroupsAPI(
                 parent.deleted -> CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
                 !parent.hasPermission(actor, Permission.MANAGE_SUBGROUPS) ->
                     CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION)
-                parent.depth >= maxSubgroupDepth -> CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP)
+                !canHaveSubgroups(parent) -> CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP)
                 validName == null -> CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
                 else -> addGroup(Group(name = validName, parent = parent.uuid))
             }
         }
     }
+
+    /**
+     * True if [group] is shallow enough to have subgroups below it.
+     */
+    fun canHaveSubgroups(group: Group): Boolean = group.depth < maxSubgroupDepth
 
     /**
      * True if an active group below [parent], or an active top-level group if it's null, is called [name],
@@ -187,7 +186,7 @@ class GroupsAPI(
         }
 
         if (result == GroupActionResult.Success) {
-            target.sendMessage(groupsTranslation("invite.received").param("name", group.name))
+            target.sendMessage(groupsTranslation("invite.received").param("name", group.path))
         }
         return result
     }

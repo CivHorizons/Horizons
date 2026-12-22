@@ -26,4 +26,14 @@ class GroupArgTypeTest {
     fun `stops suggesting once a message follows the name`() {
         assertEquals(emptyList(), GroupArgType.suggestions("farmers hello", groups))
     }
+
+    @Test
+    fun `suggests subgroups by their path`() {
+        val miners = groups.first { it.name == "Miners" }
+        val vault = Group(name = "Vault", parent = miners.uuid).also { it.parentGroup = miners }
+        val all = groups + vault
+
+        assertEquals(listOf("Miners", "Miners Guild", "Miners/Vault"), GroupArgType.suggestions("miners", all))
+        assertEquals(listOf("Miners/Vault"), GroupArgType.suggestions("Miners/", all))
+    }
 }

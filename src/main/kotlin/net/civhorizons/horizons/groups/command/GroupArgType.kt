@@ -8,10 +8,11 @@ import net.civhorizons.horizons.groups.Group
 import java.util.UUID
 
 /**
- * A group name argument that autocompletes the names of the [groups] the player typing it can pick.
+ * A group argument, given as the group's path such as `Icenia/Vault`, that autocompletes the paths of the [groups]
+ * the player typing it can pick.
  *
- * Set [greedy] when the group name is followed by free text in the same argument, such as the message
- * in `/c <group> <message>`. Group names can contain spaces, so that text has to be split by the command.
+ * Set [greedy] when the path is followed by free text in the same argument, such as the message in
+ * `/c <group> <message>`. Group names can contain spaces, so that text has to be split by the command.
  */
 class GroupArgType(
     usage: String,
@@ -34,10 +35,10 @@ class GroupArgType(
 
     companion object {
         /**
-         * The names of [groups] that start with [entered], ignoring case, in alphabetical order.
+         * The paths of [groups] that start with [entered], ignoring case, in alphabetical order.
          */
         fun suggestions(entered: String, groups: Collection<Group>): List<String> =
-            groups.map { it.name }
+            groups.map { it.path }
                 .filter { it.startsWith(entered.trimStart(), ignoreCase = true) }
                 .sortedBy { it.lowercase() }
     }

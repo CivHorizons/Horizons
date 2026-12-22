@@ -233,7 +233,7 @@ private class ModeSwitch(
     }
 
     /**
-     * Picks the group named [group], and the fortify [material] if given, then turns the mode on.
+     * Picks the group at the path [group], and the fortify [material] if given, then turns the mode on.
      */
     @Suppress("ReturnCount")
     fun select(
@@ -243,7 +243,7 @@ private class ModeSwitch(
         group: String,
         material: String?,
     ) {
-        val picked = service.reinforceableGroups(playerRef.uuid).find { it.name.equals(group, ignoreCase = true) }
+        val picked = service.reinforceableGroups(playerRef.uuid).find { it.path.equals(group, ignoreCase = true) }
         if (picked == null) {
             playerRef.sendMessage(reinforcementTranslation("error.unknowngroup").param("group", group))
             return

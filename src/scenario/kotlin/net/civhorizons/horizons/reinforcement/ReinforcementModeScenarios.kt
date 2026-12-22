@@ -83,6 +83,24 @@ class ReinforcementModeScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `reinforce mode takes a subgroup by its path`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val keep = owner.createGroup("Keep")
+        val vault = owner.createSubgroup(keep, "Vault")
+        owner.place(STONE, BLOCK)
+        owner.clearInventory()
+
+        owner.command("rr ${vault.path}")
+        owner.expectChat(MODE_REINFORCE)
+        removeWhenDone(BLOCK)
+        owner.hold(BASIC, 1)
+        owner.hit(BLOCK)
+
+        owner.expectChat(REINFORCE_DONE)
+        expectReinforced(BLOCK, vault, BASIC)
+    }
+
+    @Scenario
     fun `hitting with a different material replaces the reinforcement and refunds the old one`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val group = owner.createGroup("Keep")
