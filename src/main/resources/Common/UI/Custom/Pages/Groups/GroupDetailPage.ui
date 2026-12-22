@@ -24,20 +24,6 @@ Group {
       ScrollbarStyle: $C.@DefaultScrollbarStyle;
     }
 
-    Group #SubgroupsSection {
-      LayoutMode: Top;
-      Anchor: (Top: 12);
-
-      Label #SubgroupsHeader {
-        Style: (RenderBold: true);
-        Anchor: (Bottom: 4);
-      }
-
-      Group #SubgroupList {
-        LayoutMode: Top;
-      }
-    }
-
     Group #InvitesSection {
       LayoutMode: Top;
       Anchor: (Top: 12);
@@ -61,26 +47,44 @@ Group {
       FlexWeight: 1;
     }
 
+    // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
     Group #ManageButtons {
-      LayoutMode: Left;
+      LayoutMode: Top;
 
-      $C.@SecondaryTextButton #RolesButton {
-        @Text = "";
-        @Anchor = (Right: 6);
+      Group {
+        LayoutMode: Right;
+
+        $C.@SecondaryTextButton #NewSubgroupButton {
+          @Text = "";
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        $C.@SecondaryTextButton #RolesButton {
+          @Text = "";
+        }
       }
 
-      $C.@SecondaryTextButton #NewSubgroupButton {
-        @Text = "";
-        @Anchor = (Right: 6);
+      Group {
+        Anchor: (Height: 8);
       }
 
-      $C.@TextButton #InviteButton {
-        @Text = "";
-        @Anchor = (Right: 6);
-      }
+      Group {
+        LayoutMode: Right;
 
-      $C.@CancelTextButton #DeleteButton {
-        @Text = "";
+        $C.@CancelTextButton #DeleteButton {
+          @Text = "";
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        $C.@TextButton #InviteButton {
+          @Text = "";
+        }
       }
     }
   }

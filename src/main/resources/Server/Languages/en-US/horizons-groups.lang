@@ -57,7 +57,6 @@ ui.detail.deleteconfirm.message=Delete "{name}"? Only a server admin can restore
 ui.detail.removeconfirm.title=Remove Member
 ui.detail.removeconfirm.message=Remove {player} from "{name}"?
 ui.detail.roles=Roles
-ui.detail.subgroups=Subgroups
 ui.detail.newsubgroup=New Subgroup
 ui.detail.inherited=from {group}
 

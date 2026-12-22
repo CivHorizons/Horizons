@@ -32,7 +32,8 @@ class SubgroupPageScenarios : ScenarioSuite {
             val names = groups.getChildren(keep.uuid).map { it.name }
             if (names != listOf("Vault")) fail("It has $names")
         }
-        owner.openGroup(keep).selectorFor(groups.getChildren(keep.uuid).single().uuid.toString(), "#SubgroupList[")
+        // Listed in the sidebar, which every groups page has
+        created.selectorFor(groups.getChildren(keep.uuid).single().uuid.toString(), "#SidebarGroupList[")
     }
 
     @Scenario

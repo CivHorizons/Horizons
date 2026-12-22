@@ -21,7 +21,8 @@ import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
 /**
- * One group: everyone who belongs to it and their roles, its subgroups, pending invites, and management actions.
+ * One group: everyone who belongs to it and their roles, pending invites, and management actions. Its subgroups are
+ * listed in the sidebar.
  * Each control is only shown to members whose role allows it; the API re-checks on every action.
  */
 class GroupDetailPage(
@@ -57,7 +58,6 @@ class GroupDetailPage(
         commands.set("#InvitesHeader.Text", groupsTranslation("ui.detail.invites"))
 
         buildMembers(group, commands, events)
-        buildSubgroups(group, commands, events)
         buildInvites(group, canInvite, commands, events)
 
         commands.set("#NewSubgroupButton.Visible", canCreateSubgroup)
@@ -129,22 +129,6 @@ class GroupDetailPage(
         }
     }
 
-    private fun buildSubgroups(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
-        val subgroups = groupsApi.getChildren(group.uuid)
-        commands.set("#SubgroupsSection.Visible", subgroups.isNotEmpty())
-        commands.set("#SubgroupsHeader.Text", groupsTranslation("ui.detail.subgroups"))
-
-        subgroups.forEachIndexed { i, subgroup ->
-            val row = "#SubgroupList[$i]"
-            commands.append("#SubgroupList", "Pages/Groups/EntryButton.ui")
-            commands.set("$row #Name.Text", subgroup.name)
-            commands.set("$row #Detail.Text", groupsTranslation("ui.list.row")
-                .param("role", subgroup.roleOf(playerRef.uuid)?.name.orEmpty())
-                .param("count", subgroup.members.size))
-            events.bindAction(row, OPEN_SUBGROUP, subgroup.uuid.toString())
-        }
-    }
-
     private fun buildInvites(
         group: Group,
         canInvite: Boolean,
@@ -175,7 +159,6 @@ class GroupDetailPage(
             INVITE -> navigate(ref, store, GroupInvitePage(playerRef, selectedGroup))
             ROLES -> navigate(ref, store, GroupRolesPage(playerRef, group.topLevel.uuid))
             NEW_SUBGROUP -> navigate(ref, store, GroupCreatePage(playerRef, parent = selectedGroup))
-            OPEN_SUBGROUP -> data.targetUuid()?.let { navigate(ref, store, GroupDetailPage(playerRef, it)) }
             DELETE -> confirmDelete(ref, store, group)
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
@@ -251,6 +234,5 @@ class GroupDetailPage(
         const val REVOKE = "Revoke"
         const val ROLES = "Roles"
         const val NEW_SUBGROUP = "NewSubgroup"
-        const val OPEN_SUBGROUP = "OpenSubgroup"
     }
 }
