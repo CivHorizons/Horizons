@@ -115,7 +115,7 @@ class ReinforcementService(
      * Describe a reinforcement for info mode.
      */
     fun describe(reinforcement: BlockReinforcement) = reinforcementTranslation("info.reinforced")
-        .param("group", groupsApi.getGroup(reinforcement.group)?.name ?: "?")
+        .param("group", groupsApi.getGroup(reinforcement.group)?.path ?: "?")
         .param("material", itemName(reinforcement.material))
         .param("health", ceil(reinforcement.health).toInt())
         .param("max", ceil(reinforcement.maxHealth).toInt())

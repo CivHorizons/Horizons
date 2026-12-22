@@ -280,7 +280,7 @@ private class ModeSwitch(
 
         service.players.update(playerRef.uuid) { it.copy(mode = mode) }
         val message = reinforcementTranslation("mode.${mode.name.lowercase()}")
-            .param("group", group?.name.orEmpty())
+            .param("group", group?.path.orEmpty())
             .param("material", material?.let(::itemName) ?: reinforcementTranslation("ui.none"))
         playerRef.sendMessage(message)
     }

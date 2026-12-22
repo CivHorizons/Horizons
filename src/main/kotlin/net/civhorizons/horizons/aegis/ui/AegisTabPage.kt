@@ -54,10 +54,10 @@ class AegisTabPage(playerRef: PlayerRef, status: Message? = null) :
         val shown = service.ofGroups(groups.keys)
             .filter { entry ->
                 val group = groups.getValue(entry.aegis.group)
-                query.isEmpty() || group.name.lowercase().contains(query) ||
+                query.isEmpty() || group.path.lowercase().contains(query) ||
                     entry.aegis.kind.displayText(language).lowercase().contains(query)
             }
-            .sortedWith(compareBy({ groups.getValue(it.aegis.group).name.lowercase() }, { it.aegis.kind }))
+            .sortedWith(compareBy({ groups.getValue(it.aegis.group).path.lowercase() }, { it.aegis.kind }))
 
         commands.set("#BlockMessage.Visible", shown.isEmpty())
         commands.set("#BlockMessage.Text", aegisTranslation("tab.blocks.empty"))
@@ -70,7 +70,7 @@ class AegisTabPage(playerRef: PlayerRef, status: Message? = null) :
             commands.append("#BlockList", BLOCK_ROW)
             commands.set("$row #Name.Text", aegis.kind.displayText(language))
             val group = groups.getValue(aegis.group)
-            commands.set("$row #Detail.Text", aegisTranslation("ui.group").param("group", group.name))
+            commands.set("$row #Detail.Text", aegisTranslation("ui.group").param("group", group.path))
             commands.set("$row #Where.Text", "${entry.key.x}, ${entry.key.y}, ${entry.key.z}")
             commands.set(
                 "$row #State.Text",

@@ -125,7 +125,7 @@ class AegisService(
      * The message telling [player] that [stopped] kept them from doing [action].
      */
     fun stoppedMessage(stopped: Stopped, action: AegisAction): Message =
-        aegisTranslation("stopped.${action.name.lowercase()}").param("group", stopped.group.name)
+        aegisTranslation("stopped.${action.name.lowercase()}").param("group", stopped.group.path)
 
     // Reinforcement decides ownership: an Aegis is active exactly while reinforced, and belongs to that group.
 

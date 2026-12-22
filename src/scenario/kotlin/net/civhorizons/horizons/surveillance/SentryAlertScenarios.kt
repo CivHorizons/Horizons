@@ -41,6 +41,27 @@ class SentryAlertScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a subgroup's sentry alerts it and its parents' members, not its subgroups'`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val citizen = puppet("Citizen", near = owner)
+        val guard = puppet("Guard", near = owner)
+        // Out of range, as its own arrival would set the sentry off: it doesn't belong to Vault
+        val doorman = puppet("Doorman", FAR.offset(dz = 4))
+        val stranger = puppet("Stranger", FAR)
+        val watch = owner.createGroup("Watch", citizen)
+        val vault = owner.createSubgroup(watch, "Vault", guard)
+        owner.createSubgroup(vault, "Doors", doorman)
+
+        owner.placeReinforced(SENTRY, BLOCK, vault)
+
+        stranger.walk(NEAR)
+        guard.expectChat(ALERT)
+        citizen.expectChat(ALERT)
+        owner.expectChat(ALERT)
+        doorman.expectNoChat(ALERT)
+    }
+
+    @Scenario
     fun `a stranger who comes back within the cooldown sets off no second alert`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", FAR)
