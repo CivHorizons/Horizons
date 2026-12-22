@@ -96,6 +96,17 @@ class GroupsAPI(
         groups.values.filter { !it.deleted && it.parent == group }.sortedBy { it.name.lowercase() }
 
     /**
+     * How many players hold [role] on an active group of [group]'s tree, which shares its roles.
+     */
+    fun membersWithRole(group: Group, role: UUID): Int {
+        val top = group.topLevel
+        return groups.values
+            .filter { !it.deleted && it.topLevel === top }
+            .flatMap { tree -> tree.membership.filterValues { role in it.roles }.keys }
+            .toSet().size
+    }
+
+    /**
      * The active group at [path], such as `Icenia/Vault/Doors`, ignoring case.
      */
     fun findByPath(path: String): Group? {
@@ -191,13 +202,30 @@ class GroupsAPI(
         return result
     }
 
-    fun acceptInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
+    fun acceptInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult =
+        acceptInvite(player.uuid, player.username, groupUuid)
+
+    fun acceptInvite(player: UUID, username: String, groupUuid: UUID): GroupActionResult {
         val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
         return mutate(group) {
-            closeInvite(group, player.uuid, { group.acceptInvite(player.uuid, player.username) }) {
+            closeInvite(group, player, { group.acceptInvite(player, username) }) {
                 it.copy(acceptedAt = System.currentTimeMillis())
-            }
+            }.also { if (it == GroupActionResult.Success) supersedeInvitesBelow(group, player) }
         }
+    }
+
+    /**
+     * Close [player]'s invites to the subgroups below [group], which they now belong to through it. Call while
+     * holding the group's lock.
+     */
+    private fun supersedeInvitesBelow(group: Group, player: UUID) {
+        groups.values
+            .filter { it !== group && group in it.lineage && it.invites.containsKey(player) }
+            .forEach { subgroup ->
+                closeInvite(subgroup, player, { subgroup.supersedeInvite(player) }) {
+                    it.copy(supersededAt = System.currentTimeMillis())
+                }
+            }
     }
 
     fun declineInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {

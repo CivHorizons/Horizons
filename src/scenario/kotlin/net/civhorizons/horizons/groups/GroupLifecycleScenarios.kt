@@ -15,7 +15,7 @@ class GroupLifecycleScenarios : ScenarioSuite {
     @Scenario
     fun `a player creates a group from the Groups menu`() = scenario {
         val owner = puppet("Owner")
-        val name = uniqueName("Made")
+        val name = uniqueGroupName("Made")
         val groupsCalledName = { groups.getGroups(owner.uuid).values.filter { it.name == name } }
 
         // The menu makes this group, not the group step, so nothing else deletes it
@@ -58,7 +58,7 @@ class GroupLifecycleScenarios : ScenarioSuite {
     }
 
     @Scenario
-    fun `a blank, overlong or slashed group name is refused`() = scenario {
+    fun `a blank, overlong or non-alphanumeric group name is refused`() = scenario {
         val owner = puppet("Owner")
 
         owner.command("groups")
@@ -68,7 +68,8 @@ class GroupLifecycleScenarios : ScenarioSuite {
 
         owner.click("#CreateButton", "   ")
         owner.click("#CreateButton", "N".repeat(Group.MAX_NAME_LENGTH + 1))
-        owner.click("#CreateButton", uniqueName("Icenia/Vault"))
+        owner.click("#CreateButton", uniqueGroupName("Icenia") + "/Vault")
+        owner.click("#CreateButton", uniqueGroupName("New") + " Icenia")
         pause(PAGE_SETTLE)
         expect("${owner.name} has no groups") {
             val made = groups.getGroups(owner.uuid).values.map { it.name }

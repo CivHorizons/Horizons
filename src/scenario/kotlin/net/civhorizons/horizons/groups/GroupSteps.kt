@@ -20,7 +20,7 @@ interface GroupSteps : ScenarioContext {
     /**
      * Create a group, then invite each of [members], who accept. The group is deleted when the scenario ends.
      *
-     * This run's tag is appended to the group name, to prevent clashes
+     * This run's tag is appended to the group name, to prevent clashes. See [uniqueGroupName].
      *
      * @return the group as it is once everyone has joined
      */
@@ -29,7 +29,7 @@ interface GroupSteps : ScenarioContext {
         val joining = if (members.isEmpty()) "" else " with ${members.joinToString { it.name }}"
 
         return action("${owner.name} creates group $name$joining") {
-            val result = groups.createNewGroup(owner.playerRef, uniqueName(name))
+            val result = groups.createNewGroup(owner.playerRef, uniqueGroupName(name))
             val created = checkNotNull((result as? CreateGroupResult.Created)?.group) {
                 "${owner.name} couldn't create group $name: $result"
             }
@@ -75,6 +75,12 @@ interface GroupSteps : ScenarioContext {
             current(created)
         }
     }
+
+    /**
+     * [name] with this run's tag appended, as a valid group name: letters and digits only.
+     */
+    fun uniqueGroupName(name: String): String =
+        uniqueName(name).filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
 
     /**
      * [group] as it is now.

@@ -186,8 +186,6 @@ class Group(
         return outranksRole(actor, role.uuid)
     }
 
-    fun membersWithRole(role: UUID): Int = membership.values.count { it.roles.contains(role) }
-
     /**
      * Display name for a member: stored username, then online username, then UUID.
      */
@@ -218,6 +216,17 @@ class Group(
 
     fun declineInvite(player: UUID): GroupActionResult =
         if (invites.remove(player) == null) GroupActionResult.Error.NOT_INVITED else GroupActionResult.Success
+
+    /**
+     * Drop the player's invite once they belong to this group through a parent.
+     */
+    fun supersedeInvite(player: UUID): GroupActionResult {
+        if (!invites.containsKey(player)) return GroupActionResult.Error.NOT_INVITED
+        if (!isMember(player)) return GroupActionResult.Error.NOT_MEMBER
+
+        invites.remove(player)
+        return GroupActionResult.Success
+    }
 
     fun revokeInvite(actor: UUID, target: UUID): GroupActionResult {
         if (!hasPermission(actor, GroupRole.Permission.INVITE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
@@ -386,7 +395,7 @@ class Group(
         const val MAX_NAME_LENGTH = 32
 
         /**
-         * Separates the names in a group's path, such as `Icenia/Vault`, so group names can't contain it.
+         * Separates the names in a group's path, such as `Icenia/Vault`.
          */
         const val PATH_SEPARATOR = '/'
 
@@ -396,9 +405,14 @@ class Group(
         fun validateName(raw: String): String? = raw.trim().takeIf { it.length in 1..MAX_NAME_LENGTH }
 
         /**
+         * Letters and digits only, so names fold to lower case the same way here and in the database.
+         */
+        private val GROUP_NAME = Regex("[A-Za-z0-9]+")
+
+        /**
          * Returns the trimmed name if it is a valid group name, or null.
          */
-        fun validateGroupName(raw: String): String? = validateName(raw)?.takeUnless { PATH_SEPARATOR in it }
+        fun validateGroupName(raw: String): String? = validateName(raw)?.takeIf { GROUP_NAME.matches(it) }
 
         /**
          * Create a group with the default roles, Owner, Admin, and Member, and the creator as Owner.

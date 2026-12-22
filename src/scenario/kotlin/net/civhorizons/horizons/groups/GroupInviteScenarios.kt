@@ -77,6 +77,31 @@ class GroupInviteScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `joining a group closes the invites to its subgroups`() = scenario {
+        val owner = puppet("Owner")
+        val invitee = puppet("Invitee", near = owner)
+        val group = owner.createGroup("Club")
+        val vault = owner.createSubgroup(group, "Vault")
+        owner.invite(vault, invitee)
+        owner.invite(group, invitee)
+
+        invitee.command("groups")
+        val home = invitee.expectPage("GroupsHomePage")
+        invitee.click(home.selectorFor(group.uuid.toString(), "#SidebarInviteList[", "#AcceptButton"))
+        expectMember(group, invitee, Group.DEFAULT_MEMBER_ROLE)
+
+        eventually("${invitee.name}'s invite to ${vault.path} is closed", explain = { "It is still pending" }) {
+            invitee.uuid !in current(vault).invites
+        }
+        invitee.command("groups")
+        val after = invitee.expectPage("GroupsHomePage")
+        expect("${invitee.name} has no invite to ${vault.path} to accept") {
+            val accept = after.boundTo(vault.uuid.toString()).filter { it.endsWith("#AcceptButton") }
+            if (accept.isNotEmpty()) fail("It can still click $accept")
+        }
+    }
+
+    @Scenario
     fun `a player with a pending invite is told when they join`() = scenario {
         val owner = puppet("Owner")
         val invitee = puppet("Invitee", near = owner)

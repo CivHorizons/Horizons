@@ -58,7 +58,7 @@ class GroupRepository(private val dataSource: DataSource) {
         connection.query(
             """
             SELECT id, group_id, player_id, inviter_id, username, created_at FROM group_invite
-            WHERE accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+            WHERE accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL AND superseded_at IS NULL
             """.trimIndent(),
         ) { row ->
             groups[row.uuid("group_id")]?.invites?.put(
@@ -185,8 +185,8 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
 }
 
 /**
- * One invite in the log, in its latest state. At most one of [acceptedAt], [declinedAt], and [revokedAt] is set;
- * none means it's still pending. Times are epoch milliseconds.
+ * One invite in the log, in its latest state. At most one of [acceptedAt], [declinedAt], [revokedAt], and
+ * [supersededAt] is set; none means it's still pending. Times are epoch milliseconds.
  */
 data class InviteRecord(
     val group: UUID,
@@ -196,8 +196,12 @@ data class InviteRecord(
     val declinedAt: Long? = null,
     val revokedAt: Long? = null,
     val revokedBy: UUID? = null,
+    /**
+     * When the player joined a parent group, which already gives them this one.
+     */
+    val supersededAt: Long? = null,
 ) {
-    val isPending: Boolean get() = acceptedAt == null && declinedAt == null && revokedAt == null
+    val isPending: Boolean get() = acceptedAt == null && declinedAt == null && revokedAt == null && supersededAt == null
 }
 
 /**
@@ -214,11 +218,12 @@ object GroupInviteWriteDomain : WriteDomain<UUID, InviteRecord> {
             """
             INSERT INTO group_invite (
                 id, group_id, player_id, inviter_id, username, created_at,
-                accepted_at, declined_at, revoked_at, revoked_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                accepted_at, declined_at, revoked_at, revoked_by, superseded_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET
                 accepted_at = excluded.accepted_at, declined_at = excluded.declined_at,
-                revoked_at = excluded.revoked_at, revoked_by = excluded.revoked_by
+                revoked_at = excluded.revoked_at, revoked_by = excluded.revoked_by,
+                superseded_at = excluded.superseded_at
             """.trimIndent(),
             // Closed invites first: a player re-invited in the same batch must not briefly hold two pending invites
             batch.values.sortedBy { it.isPending },
@@ -227,7 +232,7 @@ object GroupInviteWriteDomain : WriteDomain<UUID, InviteRecord> {
             arrayOf<Any?>(
                 invite.id, record.group, record.player, invite.inviter, invite.username, Timestamp(invite.createdAt),
                 record.acceptedAt?.let(::Timestamp), record.declinedAt?.let(::Timestamp),
-                record.revokedAt?.let(::Timestamp), record.revokedBy,
+                record.revokedAt?.let(::Timestamp), record.revokedBy, record.supersededAt?.let(::Timestamp),
             )
         }
     }

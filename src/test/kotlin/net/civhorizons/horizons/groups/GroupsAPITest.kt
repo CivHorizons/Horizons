@@ -59,6 +59,7 @@ class GroupsAPITest {
     fun `invalid group names are refused`() {
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, "Icenia/Vault"))
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, " "))
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, "New Icenia"))
     }
 
     @Test
@@ -159,6 +160,28 @@ class GroupsAPITest {
     }
 
     @Test
+    fun `a role's holders are counted across the tree`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val roads = created(subgroup(icenia, "Roads"))
+        val pavia = created(create(bob, "Pavia"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        val guard = icenia.roles.first { it.name == "Guard" }
+        val carol = UUID.randomUUID()
+        val asGuard = { name: String -> Group.GroupMembershipData(roles = setOf(guard.uuid), username = name) }
+        icenia.membership[bob] = asGuard("Bob")
+        vault.membership[bob] = asGuard("Bob")
+        vault.membership[carol] = asGuard("Carol")
+        roads.membership[alice] = asGuard("Alice")
+
+        // Bob counts once, and Roads is left out once it's deleted
+        assertEquals(3, api.membersWithRole(vault, guard.uuid))
+        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, roads.uuid))
+        assertEquals(2, api.membersWithRole(icenia, guard.uuid))
+        assertEquals(0, api.membersWithRole(pavia, guard.uuid))
+    }
+
+    @Test
     fun `deleting a role moves its holders across the tree to Member`() {
         val icenia = created(create(alice, "Icenia"))
         val vault = created(subgroup(icenia, "Vault"))
@@ -192,6 +215,26 @@ class GroupsAPITest {
         assertEquals(setOf(icenia, vault, doors, roads), api.getGroups(alice).values.toSet())
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(api, bob))
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
+    }
+
+    @Test
+    fun `joining a group closes invites to the subgroups below it`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        vault.invite(alice, bob, "Bob")
+        doors.invite(alice, bob, "Bob")
+        icenia.invite(alice, bob, "Bob")
+        roads.invite(alice, bob, "Bob")
+
+        assertEquals(GroupActionResult.Success, api.acceptInvite(bob, "Bob", vault.uuid))
+
+        assertTrue(vault.isDirectMember(bob))
+        assertFalse(doors.invites.containsKey(bob))
+        // Invites to the group itself, its parents and its siblings stay pending
+        assertTrue(icenia.invites.containsKey(bob))
+        assertTrue(roads.invites.containsKey(bob))
     }
 
     // --- creating and deleting subgroups ---

@@ -150,14 +150,6 @@ class GroupTest {
         assertFalse(group.outranksMember(admin, owner))
     }
 
-    @Test
-    fun `membersWithRole counts holders`() {
-        val group = group()
-
-        assertEquals(1, group.membersWithRole(group.role("Admin").uuid))
-        assertEquals(0, group.membersWithRole(UUID.randomUUID()))
-    }
-
     // --- invites ---
 
     @Test
@@ -521,6 +513,21 @@ class GroupTest {
     }
 
     @Test
+    fun `an invite is superseded only once the player belongs through a parent`() {
+        val top = group()
+        val vault = subgroup(top)
+        vault.invite(owner, outsider, "Carol")
+
+        assertEquals(GroupActionResult.Error.NOT_MEMBER, vault.supersedeInvite(outsider))
+        assertTrue(vault.invites.containsKey(outsider))
+
+        top.join(outsider, "Carol")
+        assertEquals(GroupActionResult.Success, vault.supersedeInvite(outsider))
+        assertFalse(vault.invites.containsKey(outsider))
+        assertEquals(GroupActionResult.Error.NOT_INVITED, vault.supersedeInvite(outsider))
+    }
+
+    @Test
     fun `roles changed through a subgroup change the tree's roles, with the top-level group's permissions`() {
         val top = group()
         val vault = subgroup(top)
@@ -732,9 +739,14 @@ class GroupTest {
     }
 
     @Test
-    fun `validateGroupName refuses the path separator`() {
+    fun `validateGroupName accepts only letters and digits`() {
         assertEquals("Icenia", Group.validateGroupName(" Icenia "))
+        assertEquals("Vault2", Group.validateGroupName("Vault2"))
         assertNull(Group.validateGroupName("Icenia/Vault"))
+        assertNull(Group.validateGroupName("New Icenia"))
+        assertNull(Group.validateGroupName("Icenia-2"))
+        assertNull(Group.validateGroupName("Ασ"))
+        assertNull(Group.validateGroupName("Café"))
         assertNull(Group.validateGroupName("   "))
         // Role names may still contain it
         assertEquals("Roads/Rails", Group.validateName("Roads/Rails"))
