@@ -75,7 +75,7 @@ class GroupRolesPage(
 
             commands.append("#RoleList", "Pages/Groups/RoleRow.ui")
             commands.set("$row #Name.Text", role.name)
-            val count = group.membersWithRole(role.uuid)
+            val count = groupsApi.membersWithRole(group, role.uuid)
             commands.set("$row #Detail.Text", groupsTranslation("ui.roles.members").param("count", count))
             button("UpButton", "ui.roles.up", MOVE_UP, group.canMoveRole(me, role.uuid, up = true))
             button("DownButton", "ui.roles.down", MOVE_DOWN, group.canMoveRole(me, role.uuid, up = false))
@@ -125,7 +125,7 @@ class GroupRolesPage(
             title = groupsTranslation("ui.roles.deleteconfirm.title"),
             message = groupsTranslation("ui.roles.deleteconfirm.message")
                 .param("role", target.name)
-                .param("count", group.membersWithRole(role))
+                .param("count", groupsApi.membersWithRole(group, role))
                 .param("member", fallback),
             onConfirm = { r, s ->
                 val result = groupsApi.deleteRole(playerRef, selectedGroup, role)

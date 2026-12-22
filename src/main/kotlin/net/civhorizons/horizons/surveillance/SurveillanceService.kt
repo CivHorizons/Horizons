@@ -227,13 +227,14 @@ class SurveillanceService(
 
         val pos = found.pos
         val message = surveillanceTranslation("alert.enter")
-            .param("group", group.name)
+            .param("group", group.path)
             .param("player", intruder.username)
             .param("name", block.name)
             .param("x", pos.x)
             .param("y", pos.y)
             .param("z", pos.z)
-        group.membership.keys
+        // Everyone who belongs to the group, through a parent too, but not those only on its subgroups
+        group.members
             .filter { it != intruder.uuid && SurveillanceRules.hearsAlerts(group, it, mutes) }
             .forEach { member -> Universe.get().getPlayer(member)?.sendMessage(message) }
     }

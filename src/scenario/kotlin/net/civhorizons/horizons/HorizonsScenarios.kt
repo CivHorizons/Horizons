@@ -10,6 +10,8 @@ import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
 import net.civhorizons.horizons.groups.GroupRoleScenarios
+import net.civhorizons.horizons.groups.SubgroupPageScenarios
+import net.civhorizons.horizons.groups.SubgroupScenarios
 import net.civhorizons.horizons.menu.MenuScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
@@ -21,6 +23,7 @@ import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
 import net.civhorizons.horizons.world.ForgottenTempleScenarios
 import net.civhorizons.horizons.world.HorizonsWorldGenScenarios
 import net.civhorizons.horizons.world.TeleporterScenarios
+import net.civhorizons.horizons.welcome.WelcomeScenarios
 import net.civhorizons.puppet.scenario.ScenarioCatalog
 import net.civhorizons.puppet.scenario.ScenarioRegistry
 
@@ -33,6 +36,8 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(GroupLifecycleScenarios())
         scenarios.suite(GroupInviteScenarios())
         scenarios.suite(GroupRoleScenarios())
+        scenarios.suite(SubgroupScenarios())
+        scenarios.suite(SubgroupPageScenarios())
 
         scenarios.suite(ReinforcementBreakScenarios())
         scenarios.suite(ReinforcementAccessScenarios())
@@ -56,5 +61,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ForgottenTempleScenarios())
         scenarios.suite(TeleporterScenarios())
         scenarios.suite(HorizonsWorldGenScenarios())
+
+        scenarios.suite(WelcomeScenarios())
     }
 }

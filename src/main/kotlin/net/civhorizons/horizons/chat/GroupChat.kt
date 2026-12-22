@@ -34,7 +34,7 @@ class GroupChat(val groupsApi: GroupsAPI) {
     fun send(sender: PlayerRef, group: Group, content: String) {
         val message = format(group, sender, content)
         recipients(sender, group).forEach { it.sendMessage(message) }
-        ChatModule.LOGGER.atInfo().log("[%s] %s: %s", group.name, sender.username, content)
+        ChatModule.LOGGER.atInfo().log("[%s] %s: %s", group.path, sender.username, content)
     }
 
     /**
@@ -56,39 +56,34 @@ class GroupChat(val groupsApi: GroupsAPI) {
         return group != null
     }
 
+    // Everyone who belongs to the group, through a parent too, but not those only on its subgroups
     private fun recipients(sender: PlayerRef, group: Group): List<PlayerRef> =
-        group.membership.keys
+        group.members
             .mapNotNull { Universe.get().getPlayer(it) }
             .filter { !it.hiddenPlayersManager.isPlayerHidden(sender.uuid) }
 
     private fun format(group: Group, sender: PlayerRef, content: String): Message =
         chatTranslation("group.message")
-            .param("group", group.name)
+            .param("group", group.path)
             .param("username", sender.username)
             .param("message", content)
 
     sealed interface Target {
         data class Found(val group: Group, val message: String) : Target
         data class NotFound(val name: String) : Target
-        data class Ambiguous(val name: String) : Target
     }
 
     companion object {
         /**
-         * Split command text into one of [groups] and the message after its name. Names can contain spaces,
-         * so the longest name that the text starts with wins, as long as a space or the end of the text follows.
+         * Split command text into one of [groups], named by its path, and the message after it. Names can contain
+         * spaces, so the longest path that the text starts with wins, as long as a space or the end of the text
+         * follows. Paths are unique, so at most one group has it.
          */
         fun findTarget(text: String, groups: Collection<Group>): Target {
             val input = text.trim()
-            val matches = groups.filter { input.startsWithName(it.name) }
-            val longest = matches.maxOfOrNull { it.name.length }
-            val best = matches.filter { it.name.length == longest }
-
-            return when {
-                best.isEmpty() -> Target.NotFound(input.substringBefore(' '))
-                best.size > 1 -> Target.Ambiguous(best.first().name)
-                else -> Target.Found(best.single(), input.substring(longest!!).trim())
-            }
+            val best = groups.filter { input.startsWithName(it.path) }.maxByOrNull { it.path.length }
+                ?: return Target.NotFound(input.substringBefore(' '))
+            return Target.Found(best, input.substring(best.path.length).trim())
         }
 
         private fun String.startsWithName(name: String): Boolean =

@@ -13,12 +13,16 @@ Group {
     @Anchor = (Bottom: 12);
   }
 
+  // A spacer group keeps the buttons apart: anchor margins don't in a right-aligned row
   Group {
     LayoutMode: Right;
 
     $C.@TextButton #CreateButton {
       @Text = "";
-      @Anchor = (Left: 6);
+    }
+
+    Group {
+      Anchor: (Width: 8);
     }
 
     $C.@CancelTextButton #CancelButton {

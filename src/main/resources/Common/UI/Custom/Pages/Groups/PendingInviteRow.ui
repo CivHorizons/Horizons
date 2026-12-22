@@ -1,14 +1,26 @@
 $C = "../../Common.ui";
 
+// Sized like a member row, with Revoke in the column where members have Remove
 Group {
   LayoutMode: Left;
-  Padding: (Full: 6);
+  Anchor: (Height: 40);
+  Padding: (Horizontal: 6, Vertical: 4);
 
-  Label #Name {
-    FlexWeight: 1;
+  Group {
+    Anchor: (Width: 90);
+    LayoutMode: Left;
+
+    $C.@SmallTertiaryTextButton #RevokeButton {
+      @Text = "";
+    }
   }
 
-  $C.@CancelTextButton #RevokeButton {
-    @Text = "";
+  Group {
+    Anchor: (Width: 8);
+  }
+
+  Label #Name {
+    Style: (VerticalAlignment: Center);
+    FlexWeight: 1;
   }
 }

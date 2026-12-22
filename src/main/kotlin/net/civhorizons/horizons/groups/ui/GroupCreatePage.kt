@@ -9,11 +9,21 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
-import net.civhorizons.horizons.groups.GroupActionResult
+import net.civhorizons.horizons.groups.CreateGroupResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.toMessage
+import java.util.UUID
 
-class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroupsPage(playerRef, status) {
+/**
+ * Create a top-level group, or a subgroup of [parent].
+ */
+class GroupCreatePage(
+    playerRef: PlayerRef,
+    status: Message? = null,
+    private val parent: UUID? = null,
+) : BaseGroupsPage(playerRef, status) {
+
+    override val selectedGroup: UUID? get() = parent
 
     override fun buildMain(
         ref: Ref<EntityStore>,
@@ -22,7 +32,12 @@ class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroup
         store: Store<EntityStore>,
     ) {
         appendMain(commands, "Pages/Groups/GroupCreatePage.ui")
-        commands.set("#MainTitle.Text", groupsTranslation("ui.create.title"))
+        val parentPath = parent?.let { groupsApi.getGroup(it)?.path }
+        commands.set(
+            "#MainTitle.Text",
+            if (parentPath == null) groupsTranslation("ui.create.title")
+            else groupsTranslation("ui.create.subtitle").param("parent", parentPath),
+        )
         commands.set("#NameInput.PlaceholderText", groupsTranslation("ui.create.name"))
         commands.set("#CreateButton.Text", groupsTranslation("ui.create.submit"))
         commands.set("#CancelButton.Text", groupsTranslation("ui.common.cancel"))
@@ -34,15 +49,18 @@ class GroupCreatePage(playerRef: PlayerRef, status: Message? = null) : BaseGroup
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
         when (data.action) {
             CREATE -> {
-                val group = groupsApi.createNewGroup(playerRef, data.value.orEmpty())
-                if (group == null) {
-                    showStatus(GroupActionResult.Error.INVALID_NAME.toMessage())
-                    return
+                val name = data.value.orEmpty()
+                val result = if (parent == null) groupsApi.createNewGroup(playerRef, name)
+                else groupsApi.createSubgroup(playerRef, parent, name)
+                when (result) {
+                    is CreateGroupResult.Failed -> showStatus(result.error.toMessage())
+                    is CreateGroupResult.Created -> {
+                        val created = groupsTranslation("ui.create.success").param("name", result.group.path)
+                        navigate(ref, store, GroupDetailPage(playerRef, result.group.uuid, created))
+                    }
                 }
-                val created = groupsTranslation("ui.create.success").param("name", group.name)
-                navigate(ref, store, GroupDetailPage(playerRef, group.uuid, created))
             }
-            CANCEL -> navigate(ref, store, GroupsHomePage(playerRef))
+            CANCEL -> navigate(ref, store, parent?.let { GroupDetailPage(playerRef, it) } ?: GroupsHomePage(playerRef))
         }
     }
 

@@ -44,8 +44,12 @@ class GroupChatTargetTest {
     }
 
     @Test
-    fun `reports names shared by more than one group`() {
-        val twin = group("Farmers")
-        assertEquals(Target.Ambiguous("Farmers"), GroupChat.findTarget("Farmers hi", groups + twin))
+    fun `finds subgroups by their path`() {
+        val roads = Group(name = "Roads", parent = minersGuild.uuid).also { it.parentGroup = minersGuild }
+        val all = groups + roads
+
+        assertEquals(Target.Found(roads, "hi"), GroupChat.findTarget("Miners Guild/roads hi", all))
+        assertEquals(Target.Found(minersGuild, "roads hi"), GroupChat.findTarget("Miners Guild roads hi", all))
+        assertIs<Target.NotFound>(GroupChat.findTarget("Roads hi", all))
     }
 }

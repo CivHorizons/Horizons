@@ -15,7 +15,7 @@ class GroupLifecycleScenarios : ScenarioSuite {
     @Scenario
     fun `a player creates a group from the Groups menu`() = scenario {
         val owner = puppet("Owner")
-        val name = uniqueName("Made")
+        val name = uniqueGroupName("Made")
         val groupsCalledName = { groups.getGroups(owner.uuid).values.filter { it.name == name } }
 
         // The menu makes this group, not the group step, so nothing else deletes it
@@ -58,7 +58,7 @@ class GroupLifecycleScenarios : ScenarioSuite {
     }
 
     @Scenario
-    fun `a blank or overlong group name is refused`() = scenario {
+    fun `a blank, overlong or non-alphanumeric group name is refused`() = scenario {
         val owner = puppet("Owner")
 
         owner.command("groups")
@@ -68,6 +68,8 @@ class GroupLifecycleScenarios : ScenarioSuite {
 
         owner.click("#CreateButton", "   ")
         owner.click("#CreateButton", "N".repeat(Group.MAX_NAME_LENGTH + 1))
+        owner.click("#CreateButton", uniqueGroupName("Icenia") + "/Vault")
+        owner.click("#CreateButton", uniqueGroupName("New") + " Icenia")
         pause(PAGE_SETTLE)
         expect("${owner.name} has no groups") {
             val made = groups.getGroups(owner.uuid).values.map { it.name }
@@ -75,6 +77,29 @@ class GroupLifecycleScenarios : ScenarioSuite {
         }
         expect("${owner.name} is still on the create page") {
             val page = owner.page.key
+            if (page?.endsWith("GroupCreatePage") != true) fail("It is on $page")
+        }
+    }
+
+    @Scenario
+    fun `a group name another group has is refused, ignoring case`() = scenario {
+        val owner = puppet("Owner")
+        val rival = puppet("Rival", near = owner)
+        val group = owner.createGroup("Keep")
+
+        rival.command("groups")
+        rival.expectPage("GroupsHomePage")
+        rival.click("#SidebarCreateButton")
+        rival.expectPage("GroupCreatePage")
+
+        rival.click("#CreateButton", group.name.uppercase())
+        pause(PAGE_SETTLE)
+        expect("${rival.name} has no groups") {
+            val made = groups.getGroups(rival.uuid).values.map { it.name }
+            if (made.isNotEmpty()) fail("It made $made")
+        }
+        expect("${rival.name} is still on the create page") {
+            val page = rival.page.key
             if (page?.endsWith("GroupCreatePage") != true) fail("It is on $page")
         }
     }

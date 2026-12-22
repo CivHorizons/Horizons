@@ -58,7 +58,7 @@ class ReinforcementPlaceSystem(
         val refusal = when {
             group == null -> reinforcementTranslation("error.nogroup")
             !ReinforcementRules.canReinforce(group, playerRef.uuid) ->
-                reinforcementTranslation("error.nopermission").param("group", group.name)
+                reinforcementTranslation("error.nopermission").param("group", group.path)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
             // Asked before paying, so a refused placement costs nothing
             else -> service.store.refusal(location, blockId, playerRef)

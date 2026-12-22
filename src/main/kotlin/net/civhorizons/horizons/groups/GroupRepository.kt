@@ -5,6 +5,7 @@ import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.textArray
 import net.civhorizons.horizons.database.uuid
+import net.civhorizons.horizons.database.uuidOrNull
 import net.civhorizons.horizons.groups.Group.GroupInviteData
 import net.civhorizons.horizons.groups.Group.GroupMembershipData
 import net.civhorizons.horizons.groups.Group.GroupRole
@@ -21,9 +22,14 @@ class GroupRepository(private val dataSource: DataSource) {
      */
     fun loadAll(): Map<UUID, Group> = dataSource.connection.use { connection ->
         val groups = LinkedHashMap<UUID, Group>()
-        connection.query("SELECT id, name, deleted FROM horizons_group") { row ->
+        connection.query("SELECT id, name, parent_id, deleted FROM horizons_group") { row ->
             val id = row.uuid("id")
-            groups[id] = Group(uuid = id, name = row.getString("name"), deleted = row.getBoolean("deleted"))
+            groups[id] = Group(
+                uuid = id,
+                name = row.getString("name"),
+                parent = row.uuidOrNull("parent_id"),
+                deleted = row.getBoolean("deleted"),
+            )
         }
 
         val roles = HashMap<UUID, MutableList<GroupRole>>()
@@ -52,7 +58,7 @@ class GroupRepository(private val dataSource: DataSource) {
         connection.query(
             """
             SELECT id, group_id, player_id, inviter_id, username, created_at FROM group_invite
-            WHERE accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+            WHERE accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL AND superseded_at IS NULL
             """.trimIndent(),
         ) { row ->
             groups[row.uuid("group_id")]?.invites?.put(
@@ -92,15 +98,17 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
     override val name = "groups"
 
     override fun flush(connection: Connection, batch: Map<UUID, Group>) {
-        val groups = batch.values
+        val groups = parentsFirst(batch)
         connection.batch(
             """
-            INSERT INTO horizons_group AS g (id, name, deleted) VALUES (?, ?, ?)
-            ON CONFLICT (id) DO UPDATE SET name = excluded.name, deleted = excluded.deleted, updated_at = now()
-            WHERE (g.name, g.deleted) IS DISTINCT FROM (excluded.name, excluded.deleted)
+            INSERT INTO horizons_group AS g (id, name, parent_id, deleted) VALUES (?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+                name = excluded.name, parent_id = excluded.parent_id, deleted = excluded.deleted, updated_at = now()
+            WHERE (g.name, g.parent_id, g.deleted)
+                IS DISTINCT FROM (excluded.name, excluded.parent_id, excluded.deleted)
             """.trimIndent(),
             groups,
-        ) { arrayOf<Any?>(it.uuid, it.name, it.deleted) }
+        ) { arrayOf<Any?>(it.uuid, it.name, it.parent, it.deleted) }
 
         upsertRoles(connection, groups)
         upsertMembers(connection, groups)
@@ -118,6 +126,22 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
         ) { group ->
             arrayOf<Any?>(group.uuid, connection.createArrayOf("uuid", group.roles.map { it.uuid }.toTypedArray()))
         }
+    }
+
+    /**
+     * The groups in [batch], each after its parent when both are in it, since a subgroup references its parent.
+     */
+    internal fun parentsFirst(batch: Map<UUID, Group>): List<Group> {
+        fun depthInBatch(group: Group): Int {
+            var depth = 0
+            var parent = group.parent?.let(batch::get)
+            while (parent != null && depth < batch.size) {
+                depth++
+                parent = parent.parent?.let(batch::get)
+            }
+            return depth
+        }
+        return batch.values.sortedBy(::depthInBatch)
     }
 
     private fun upsertRoles(connection: Connection, groups: Collection<Group>) {
@@ -142,10 +166,10 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
 
     private fun upsertMembers(connection: Connection, groups: Collection<Group>) {
         val members = groups.flatMap { group ->
+            // Snapshots hold each member's one role, already resolved against the tree's roles. See Group.deepCopy.
             group.membership.mapNotNull { (player, data) ->
-                // Members hold exactly one role. Fall back to Member if theirs is somehow gone.
-                val role = group.roleOf(player) ?: group.memberRole() ?: return@mapNotNull null
-                arrayOf<Any?>(group.uuid, player, role.uuid, data.username, Timestamp(data.joinedAt))
+                val role = data.roles.firstOrNull() ?: return@mapNotNull null
+                arrayOf<Any?>(group.uuid, player, role, data.username, Timestamp(data.joinedAt))
             }
         }
         // created_at follows the snapshot, so someone who left and rejoined between saves gets their new join time
@@ -161,8 +185,8 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
 }
 
 /**
- * One invite in the log, in its latest state. At most one of [acceptedAt], [declinedAt], and [revokedAt] is set;
- * none means it's still pending. Times are epoch milliseconds.
+ * One invite in the log, in its latest state. At most one of [acceptedAt], [declinedAt], [revokedAt], and
+ * [supersededAt] is set; none means it's still pending. Times are epoch milliseconds.
  */
 data class InviteRecord(
     val group: UUID,
@@ -172,8 +196,12 @@ data class InviteRecord(
     val declinedAt: Long? = null,
     val revokedAt: Long? = null,
     val revokedBy: UUID? = null,
+    /**
+     * When the player joined a parent group, which already gives them this one.
+     */
+    val supersededAt: Long? = null,
 ) {
-    val isPending: Boolean get() = acceptedAt == null && declinedAt == null && revokedAt == null
+    val isPending: Boolean get() = acceptedAt == null && declinedAt == null && revokedAt == null && supersededAt == null
 }
 
 /**
@@ -190,11 +218,12 @@ object GroupInviteWriteDomain : WriteDomain<UUID, InviteRecord> {
             """
             INSERT INTO group_invite (
                 id, group_id, player_id, inviter_id, username, created_at,
-                accepted_at, declined_at, revoked_at, revoked_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                accepted_at, declined_at, revoked_at, revoked_by, superseded_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET
                 accepted_at = excluded.accepted_at, declined_at = excluded.declined_at,
-                revoked_at = excluded.revoked_at, revoked_by = excluded.revoked_by
+                revoked_at = excluded.revoked_at, revoked_by = excluded.revoked_by,
+                superseded_at = excluded.superseded_at
             """.trimIndent(),
             // Closed invites first: a player re-invited in the same batch must not briefly hold two pending invites
             batch.values.sortedBy { it.isPending },
@@ -203,7 +232,7 @@ object GroupInviteWriteDomain : WriteDomain<UUID, InviteRecord> {
             arrayOf<Any?>(
                 invite.id, record.group, record.player, invite.inviter, invite.username, Timestamp(invite.createdAt),
                 record.acceptedAt?.let(::Timestamp), record.declinedAt?.let(::Timestamp),
-                record.revokedAt?.let(::Timestamp), record.revokedBy,
+                record.revokedAt?.let(::Timestamp), record.revokedBy, record.supersededAt?.let(::Timestamp),
             )
         }
     }

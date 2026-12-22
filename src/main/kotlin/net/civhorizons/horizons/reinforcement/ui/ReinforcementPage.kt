@@ -78,7 +78,7 @@ class ReinforcementPage(playerRef: PlayerRef, status: Message? = null) :
 
         commands.set(
             "#GroupDropdown.Entries",
-            groups.map { DropdownEntryInfo(LocalizableString.fromString(it.name), it.uuid.toString()) },
+            groups.map { DropdownEntryInfo(LocalizableString.fromString(it.path), it.uuid.toString()) },
         )
         groups.find { it.uuid == selected }?.let { commands.set("#GroupDropdown.Value", it.uuid.toString()) }
         events.bindValueChanged("#GroupDropdown", SET_GROUP, capture = "#GroupDropdown.Value")

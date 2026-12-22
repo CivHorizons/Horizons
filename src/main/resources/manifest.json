@@ -11,12 +11,12 @@
     "IncludesAssetPack": true,
     "Description": "",
     "Website": "",
-    "ServerVersion": ">=0.8.2",
+    "ServerVersion": ">=0.8.3",
     "Dependencies": {
         
     },
     "OptionalDependencies": {
-        
+        "Conczin:Books and Papers": "^1.2.4"
     },
     "DisabledByDefault": false,
     "UpdateChecker": {

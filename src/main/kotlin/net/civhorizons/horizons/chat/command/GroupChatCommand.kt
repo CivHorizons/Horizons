@@ -42,10 +42,9 @@ class GroupChatCommand(val groupChat: GroupChat) : AbstractPlayerCommand("groupc
         val groups = groupChat.groupsApi.getGroups(playerRef).values
         when (val target = GroupChat.findTarget(textArg.get(context), groups)) {
             is Target.NotFound -> playerRef.sendMessage(chatTranslation("group.notfound").param("name", target.name))
-            is Target.Ambiguous -> playerRef.sendMessage(chatTranslation("group.ambiguous").param("name", target.name))
             is Target.Found if target.message.isEmpty() -> {
                 groupChat.focus(playerRef, target.group)
-                playerRef.sendMessage(chatTranslation("group.focused").param("group", target.group.name))
+                playerRef.sendMessage(chatTranslation("group.focused").param("group", target.group.path))
             }
             is Target.Found -> groupChat.send(playerRef, target.group, target.message)
         }

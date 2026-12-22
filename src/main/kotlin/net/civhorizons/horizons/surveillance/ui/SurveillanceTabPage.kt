@@ -65,7 +65,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
         groups.forEachIndexed { i, group ->
             val row = "#AlertList[$i]"
             commands.append("#AlertList", ALERT_ROW)
-            commands.set("$row #Name.Text", group.name)
+            commands.set("$row #Name.Text", group.path)
             commands.set("$row #CheckBox.Value", !service.isMuted(playerRef.uuid, group.uuid))
             events.bindValueChanged("$row #CheckBox", TOGGLE_ALERTS, group.uuid.toString())
         }
@@ -78,7 +78,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
         val query = search.trim().lowercase()
         val shown = listed.orEmpty().filter { entry ->
             val group = groups[entry.block.group] ?: return@filter false
-            query.isEmpty() || entry.block.name.lowercase().contains(query) || group.name.lowercase().contains(query)
+            query.isEmpty() || entry.block.name.lowercase().contains(query) || group.path.lowercase().contains(query)
         }
         val message = when {
             blocksFailed -> surveillanceTranslation("tab.blocks.failed")
@@ -100,7 +100,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
                 "$row #Detail.Text",
                 surveillanceTranslation("ui.group")
                     .param("kind", block.kind.displayText(playerRef.language))
-                    .param("group", group.name),
+                    .param("group", group.path),
             )
             commands.set("$row #Where.Text", "${entry.pos.x}, ${entry.pos.y}, ${entry.pos.z}")
             commands.set("$row #State.Text", SurveillanceRules.state(block, group, now, service.config).shortName())
@@ -138,7 +138,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
                 val muted = !service.isMuted(playerRef.uuid, group.uuid)
                 service.setMuted(playerRef.uuid, group.uuid, muted)
                 val key = if (muted) "tab.alerts.muted" else "tab.alerts.unmuted"
-                refresh(surveillanceTranslation(key).param("group", group.name))
+                refresh(surveillanceTranslation(key).param("group", group.path))
             }
         }
     }
@@ -151,7 +151,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
 
     private fun playerGroups(): List<Group> = service.groupsApi.getGroups(playerRef.uuid).values
         .filter { !it.deleted }
-        .sortedBy { it.name.lowercase() }
+        .sortedBy { it.path.lowercase() }
 
     private companion object {
         const val BODY = "Pages/Surveillance/SurveillanceTabPage.ui"

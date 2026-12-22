@@ -168,6 +168,35 @@ class GroupRepositoryTest {
     }
 
     @Test
+    fun `a superseded invite is logged and no longer loads`() {
+        val group = Group.createDefault("Test", owner, "Alice")
+        save(group)
+        val invite = GroupInviteData(owner, "Carol")
+        invites.enqueue(invite.id, InviteRecord(group.uuid, invitee, invite))
+        assertTrue(writer.flushOnce())
+        invites.enqueue(invite.id, InviteRecord(group.uuid, invitee, invite, supersededAt = 3_000L))
+        assertTrue(writer.flushOnce())
+
+        assertEquals(3_000L, queryOne("SELECT superseded_at FROM group_invite WHERE id = ?", invite.id) {
+            it.getTimestamp("superseded_at").time
+        })
+        assertEquals(emptyMap(), load(group.uuid).invites)
+    }
+
+    @Test
+    fun `subgroups are written after their parents`() {
+        val top = Group(name = "Icenia")
+        val middle = Group(name = "Vault", parent = top.uuid)
+        val bottom = Group(name = "Doors", parent = middle.uuid)
+        val elsewhere = Group(name = "Roads", parent = UUID.randomUUID())
+        val batch = listOf(bottom, elsewhere, middle, top).associateBy { it.uuid }
+
+        val order = GroupWriteDomain.parentsFirst(batch)
+        assertTrue(order.indexOf(top) < order.indexOf(middle))
+        assertTrue(order.indexOf(middle) < order.indexOf(bottom))
+    }
+
+    @Test
     fun `unknown permission names are dropped`() {
         assertEquals(mapOf(Permission.ACCESS to true), GroupRepository.permissionsOf(arrayOf("ACCESS", "GONE")))
     }

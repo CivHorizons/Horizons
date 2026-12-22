@@ -17,6 +17,8 @@ fun Connection.query(sql: String, bind: (PreparedStatement) -> Unit = {}, onRow:
 
 fun ResultSet.uuid(column: String): UUID = getObject(column, UUID::class.java)
 
+fun ResultSet.uuidOrNull(column: String): UUID? = getObject(column, UUID::class.java)
+
 @Suppress("UNCHECKED_CAST")
 fun ResultSet.textArray(column: String): Array<String> = (getArray(column)?.array as? Array<String>) ?: emptyArray()
 

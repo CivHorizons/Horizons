@@ -1,6 +1,5 @@
 package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.groups.Group.GroupRole
 import net.civhorizons.horizons.groups.Group.GroupRole.Kind
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import java.util.UUID
@@ -10,39 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class GroupTest {
-
-    private val owner = UUID.randomUUID()
-    private val admin = UUID.randomUUID()
-    private val member = UUID.randomUUID()
-    private val outsider = UUID.randomUUID()
-
-    /**
-     * Owner "Alice", Admin "Dana", Member "Bob".
-     */
-    private fun group(): Group {
-        val group = Group.createDefault("Test", owner, "Alice")
-        group.join(admin, "Dana")
-        group.join(member, "Bob")
-        group.setRole(owner, admin, group.role("Admin").uuid)
-        return group
-    }
-
-    private fun Group.join(player: UUID, name: String) {
-        invites[player] = Group.GroupInviteData(owner, name)
-        acceptInvite(player, name)
-    }
-
-    private fun Group.role(name: String) = roles.first { it.name == name }
-
-    /**
-     * Insert a custom role just above Member without going through createRole.
-     */
-    private fun Group.addRole(name: String, vararg permissions: Permission): GroupRole {
-        val role = GroupRole(name = name, permissions = permissions.associateWith { true })
-        roles = roles.toMutableList().apply { add(lastIndex, role) }.toTypedArray()
-        return role
-    }
+class GroupTest : GroupFixture() {
 
     // --- defaults ---
 
@@ -147,14 +114,6 @@ class GroupTest {
         assertTrue(group.outranksMember(owner, admin))
         assertTrue(group.outranksMember(admin, member))
         assertFalse(group.outranksMember(admin, owner))
-    }
-
-    @Test
-    fun `membersWithRole counts holders`() {
-        val group = group()
-
-        assertEquals(1, group.membersWithRole(group.role("Admin").uuid))
-        assertEquals(0, group.membersWithRole(UUID.randomUUID()))
     }
 
     // --- invites ---
@@ -496,6 +455,20 @@ class GroupTest {
         assertNull(Group.validateName("   "))
         assertNull(Group.validateName("x".repeat(max + 1)))
         assertEquals("x".repeat(max), Group.validateName("x".repeat(max)))
+    }
+
+    @Test
+    fun `validateGroupName accepts only letters and digits`() {
+        assertEquals("Icenia", Group.validateGroupName(" Icenia "))
+        assertEquals("Vault2", Group.validateGroupName("Vault2"))
+        assertNull(Group.validateGroupName("Icenia/Vault"))
+        assertNull(Group.validateGroupName("New Icenia"))
+        assertNull(Group.validateGroupName("Icenia-2"))
+        assertNull(Group.validateGroupName("Ασ"))
+        assertNull(Group.validateGroupName("Café"))
+        assertNull(Group.validateGroupName("   "))
+        // Role names may still contain it
+        assertEquals("Roads/Rails", Group.validateName("Roads/Rails"))
     }
 
     @Test

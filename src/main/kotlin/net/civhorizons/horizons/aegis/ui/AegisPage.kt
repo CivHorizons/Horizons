@@ -68,7 +68,7 @@ class AegisPage(
         val language = playerRef.language
 
         commands.set("#PageTitle.Text", aegis.kind.displayText(language))
-        commands.set("#GroupLabel.Text", aegisTranslation("ui.group").param("group", group.name))
+        commands.set("#GroupLabel.Text", aegisTranslation("ui.group").param("group", group.path))
         commands.set(
             "#WhereLabel.Text",
             aegisTranslation("ui.where").param("x", key.x).param("y", key.y).param("z", key.z),

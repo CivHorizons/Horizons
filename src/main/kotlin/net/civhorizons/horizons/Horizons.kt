@@ -15,11 +15,13 @@ import net.civhorizons.horizons.database.DatabaseModule
 import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.menu.MenuModule
-import net.civhorizons.horizons.menu.sandbox.SandboxPage
+import net.civhorizons.horizons.player.PlayerModule
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.surveillance.SurveillanceConfig
 import net.civhorizons.horizons.surveillance.SurveillanceModule
+import net.civhorizons.horizons.welcome.WelcomeConfig
+import net.civhorizons.horizons.welcome.WelcomeModule
 import net.civhorizons.horizons.world.WorldConfig
 import net.civhorizons.horizons.world.WorldModule
 
@@ -28,6 +30,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     // Early runs. These modules MUST be created first, for others to use them and to run critical setup
     val menuModule = MenuModule()
     val databaseModule = DatabaseModule(withConfig("Config/Database", DatabaseConfig.CODEC))
+    val playerModule = PlayerModule(this)
 
     // Other modules, usually feature ones.
     val groupsModule = GroupsModule(this, withConfig("Config/Groups", GroupsConfig.CODEC))
@@ -36,6 +39,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val aegisModule = AegisModule(this, withConfig("Config/Aegis", AegisConfig.CODEC))
     val worldModule = WorldModule(this, withConfig("Config/World", WorldConfig.CODEC))
     val chatModule = ChatModule(this)
+    val welcomeModule = WelcomeModule(this, withConfig("Config/Welcome", WelcomeConfig.CODEC))
 
     init {
         instance = this
@@ -63,6 +67,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
         // Early setups, these ones should remain first
         databaseModule.setup()
+        playerModule.setup()
 
         // The rest of the setups
         groupsModule.setup()
@@ -71,9 +76,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         aegisModule.setup()
         worldModule.setup()
         chatModule.setup()
-
-        // Dummy tab for trying out the menu; remove before release
-        SandboxPage.register(menuModule)
+        welcomeModule.setup()
     }
 
     override fun shutdown() {

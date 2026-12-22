@@ -14,8 +14,8 @@ Group {
     FlexWeight: 1;
 
     Label #MembersHeader {
-      Style: (RenderBold: true);
-      Anchor: (Bottom: 4);
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Bottom: 6);
     }
 
     Group #MemberList {
@@ -29,8 +29,8 @@ Group {
       Anchor: (Top: 12);
 
       Label #InvitesHeader {
-        Style: (RenderBold: true);
-        Anchor: (Bottom: 4);
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        Anchor: (Bottom: 6);
       }
 
       Group #InviteList {
@@ -47,21 +47,44 @@ Group {
       FlexWeight: 1;
     }
 
+    // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
     Group #ManageButtons {
-      LayoutMode: Left;
+      LayoutMode: Top;
 
-      $C.@SecondaryTextButton #RolesButton {
-        @Text = "";
-        @Anchor = (Right: 6);
+      Group {
+        LayoutMode: Right;
+
+        $C.@SecondaryTextButton #NewSubgroupButton {
+          @Text = "";
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        $C.@SecondaryTextButton #RolesButton {
+          @Text = "";
+        }
       }
 
-      $C.@TextButton #InviteButton {
-        @Text = "";
-        @Anchor = (Right: 6);
+      Group {
+        Anchor: (Height: 8);
       }
 
-      $C.@CancelTextButton #DeleteButton {
-        @Text = "";
+      Group {
+        LayoutMode: Right;
+
+        $C.@CancelTextButton #DeleteButton {
+          @Text = "";
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        $C.@TextButton #InviteButton {
+          @Text = "";
+        }
       }
     }
   }

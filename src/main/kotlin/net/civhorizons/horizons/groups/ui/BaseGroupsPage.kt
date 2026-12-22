@@ -77,7 +77,7 @@ abstract class BaseGroupsPage(
 
     // Joining opens the group straight away
     private fun acceptInvite(ref: Ref<EntityStore>, store: Store<EntityStore>, groupUuid: UUID) {
-        val name = groupsApi.getGroup(groupUuid)?.name.orEmpty()
+        val name = groupsApi.getGroup(groupUuid)?.path.orEmpty()
         when (val result = groupsApi.acceptInvite(playerRef, groupUuid)) {
             GroupActionResult.Success -> {
                 val joined = groupsTranslation("ui.list.accepted").param("name", name)
@@ -88,7 +88,7 @@ abstract class BaseGroupsPage(
     }
 
     private fun declineInvite(groupUuid: UUID) {
-        val name = groupsApi.getGroup(groupUuid)?.name.orEmpty()
+        val name = groupsApi.getGroup(groupUuid)?.path.orEmpty()
         val result = groupsApi.declineInvite(playerRef, groupUuid)
         refresh(result.toMessage { groupsTranslation("ui.list.declined").param("name", name) })
     }

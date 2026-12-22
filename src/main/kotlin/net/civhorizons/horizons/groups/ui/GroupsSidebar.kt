@@ -3,13 +3,14 @@ package net.civhorizons.horizons.groups.ui
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
+import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.menu.ui.bindAction
 import java.util.UUID
 
 /**
- * The left pane of every Groups page: the player's groups, their pending invites, and Create.
+ * The left pane of every Groups page: the player's groups as trees, their pending invites, and Create.
  * [BaseGroupsPage] handles its actions.
  */
 internal object GroupsSidebar {
@@ -44,18 +45,23 @@ internal object GroupsSidebar {
         commands: UICommandBuilder,
         events: UIEventBuilder,
     ) {
-        val groups = groupsApi.getGroups(playerRef).values.sortedBy { it.name.lowercase() }
+        val groups = treeOrder(groupsApi.getGroups(playerRef).values)
         commands.set("#SidebarEmptyLabel.Visible", groups.isEmpty())
+        val listed = groups.toSet()
 
         groups.forEachIndexed { i, group ->
             val row = "#SidebarGroupList[$i]"
+            // Indented below its parent when that is listed too; otherwise named in full, as nothing above shows
+            val shownParents = group.lineage.drop(1).count { it in listed }
             commands.append("#SidebarGroupList", "Pages/Groups/EntryButton.ui")
-            commands.set("$row #Name.Text", group.name)
+            commands.set("$row #Indent1.Visible", shownParents >= 1)
+            commands.set("$row #Indent2.Visible", shownParents >= 2)
+            commands.set("$row #Name.Text", if (group.parentGroup in listed) group.name else group.path)
             commands.set(
                 "$row #Detail.Text",
                 groupsTranslation("ui.list.row")
                     .param("role", group.roleOf(playerRef.uuid)?.name.orEmpty())
-                    .param("count", group.membership.size)
+                    .param("count", group.members.size)
             )
             commands.set("$row #Marker.Visible", group.uuid == selected)
             events.bindAction(row, OPEN, group.uuid.toString())
@@ -68,14 +74,14 @@ internal object GroupsSidebar {
         commands: UICommandBuilder,
         events: UIEventBuilder,
     ) {
-        val invited = groupsApi.getInvitesFor(playerRef).values.sortedBy { it.name.lowercase() }
+        val invited = treeOrder(groupsApi.getInvitesFor(playerRef).values)
         commands.set("#SidebarInvitesSection.Visible", invited.isNotEmpty())
 
         invited.forEachIndexed { i, group ->
             val row = "#SidebarInviteList[$i]"
             val invite = group.invites.getValue(playerRef.uuid)
             commands.append("#SidebarInviteList", "Pages/Groups/IncomingInviteRow.ui")
-            commands.set("$row #Name.Text", group.name)
+            commands.set("$row #Name.Text", group.path)
             val inviter = group.memberName(invite.inviter)
             commands.set("$row #Detail.Text", groupsTranslation("ui.list.inviterow").param("inviter", inviter))
             commands.set("$row #AcceptButton.Text", groupsTranslation("ui.list.accept"))
@@ -83,5 +89,14 @@ internal object GroupsSidebar {
             events.bindAction("$row #AcceptButton", ACCEPT, group.uuid.toString())
             events.bindAction("$row #DeclineButton", DECLINE, group.uuid.toString())
         }
+    }
+
+    /**
+     * [groups] with each subgroup right after its parent, siblings by name.
+     */
+    fun treeOrder(groups: Collection<Group>): List<Group> = groups.sortedWith { a, b ->
+        val first = a.lineage.toList().asReversed().map { it.name.lowercase() }
+        val second = b.lineage.toList().asReversed().map { it.name.lowercase() }
+        first.zip(second).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: first.size.compareTo(second.size)
     }
 }

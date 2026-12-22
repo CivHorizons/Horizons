@@ -146,7 +146,7 @@ class ReinforcementDamageSystem(
                 return
             }
             if (!ReinforcementRules.canReinforce(group, playerRef.uuid)) {
-                playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.name))
+                playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.path))
                 return
             }
             service.store.refusal(location, location.blockType?.id, playerRef)?.let {
@@ -161,7 +161,7 @@ class ReinforcementDamageSystem(
             playerRef.sendMessage(
                 reinforcementTranslation("reinforce.done")
                     .param("material", itemName(materialId))
-                    .param("group", group.name),
+                    .param("group", group.path),
             )
         }
 
@@ -189,7 +189,7 @@ class ReinforcementDamageSystem(
             playerRef.sendMessage(
                 reinforcementTranslation("reinforce.done")
                     .param("material", itemName(materialId))
-                    .param("group", group?.name.orEmpty()),
+                    .param("group", group?.path.orEmpty()),
             )
         }
     }

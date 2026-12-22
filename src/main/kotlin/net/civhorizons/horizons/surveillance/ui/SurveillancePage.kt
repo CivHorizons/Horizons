@@ -91,7 +91,7 @@ class SurveillancePage(
             "#GroupLabel.Text",
             surveillanceTranslation("ui.group")
                 .param("kind", block.kind.displayText(playerRef.language))
-                .param("group", group.name),
+                .param("group", group.path),
         )
         commands.set("#StateLabel.Text", service.state(block, now).describe(block, now))
 

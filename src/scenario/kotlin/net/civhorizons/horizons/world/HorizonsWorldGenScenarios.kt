@@ -15,7 +15,8 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * The Horizons world: five nation continents around a spawn island, in open sea inside the border.
+ * The Horizons world: five nation continents around a spawn island, with Zone 4 islands between them,
+ * in open sea inside the border.
  */
 @Scenarios
 class HorizonsWorldGenScenarios : ScenarioSuite {
@@ -33,12 +34,10 @@ class HorizonsWorldGenScenarios : ScenarioSuite {
 
     @Scenario
     fun `the nations and the spawn island are land, apart, and inside the border`() = scenario {
-        val generator = HytaleAssetsWorldGenProvider(CONFIG).generator as? ChunkGenerator
-            ?: fail("$CONFIG does not build a Hytale chunk generator")
+        val generator = chunkGenerator()
 
         for (seed in SEEDS) {
-            fun zone(at: Pair<Double, Double>): String =
-                generator.generateZoneBiomeResultAt(seed, at.first.toInt(), at.second.toInt()).zoneResult.zone.name()
+            fun zone(at: Pair<Double, Double>) = zoneAt(generator, seed, at)
 
             expect("seed $seed: a map of the world is saved for review") {
                 saveMap(generator, seed)
@@ -87,14 +86,46 @@ class HorizonsWorldGenScenarios : ScenarioSuite {
                     fail("Mostly: north nation $north, spawn $spawn, south nations $south")
                 }
             }
+        }
+    }
 
-            expect("seed $seed: no Devastated Lands inside the border") {
-                val devastated = discPoints(0.0 to 0.0, SEA_RADIUS, step = SCAN_STEP)
-                    .count { zone(it).startsWith("Zone4") }
-                if (devastated > 0) fail("Zone 4 at $devastated of the points scanned")
+    @Scenario
+    fun `Zone 4 islands lie between the spawn island and the nations`() = scenario {
+        val generator = chunkGenerator()
+
+        for (seed in SEEDS) {
+            fun devastated(cell: Pair<Int, Int>) = zoneAt(generator, seed, cellPoint(cell)).startsWith("Zone4")
+            val land = landMasses { zoneAt(generator, seed, it) }
+            val mainland = mainlandMasses(land)
+
+            expect("seed $seed: there are at least $MIN_ISLANDS Zone 4 islands") {
+                val islands = land.filterValues { it !in mainland }.entries
+                    .groupBy({ it.value }, { it.key })
+                    .filterValues { cells -> cells.any { devastated(it) } }
+                if (islands.size < MIN_ISLANDS) fail("${islands.size} Zone 4 islands")
+            }
+
+            expect("seed $seed: no Zone 4 on the spawn island or a nation") {
+                val onMainland = land.filter { (cell, mass) -> mass in mainland && devastated(cell) }.keys
+                if (onMainland.isNotEmpty()) {
+                    fail("Zone 4 at ${onMainland.size} points, first at ${cellPoint(onMainland.first())}")
+                }
+            }
+
+            expect("seed $seed: no Zone 4 outside the island band") {
+                val astray = land.keys.filter { devastated(it) }.map { cellPoint(it) }
+                    .filter { hypot(it.first, it.second) !in ISLAND_BAND }
+                if (astray.isNotEmpty()) fail("Zone 4 at ${astray.size} points, first at ${astray.first()}")
             }
         }
     }
+
+    private fun chunkGenerator(): ChunkGenerator =
+        HytaleAssetsWorldGenProvider(CONFIG).generator as? ChunkGenerator
+            ?: error("$CONFIG does not build a Hytale chunk generator")
+
+    private fun zoneAt(generator: ChunkGenerator, seed: Int, at: Pair<Double, Double>): String =
+        generator.generateZoneBiomeResultAt(seed, at.first.toInt(), at.second.toInt()).zoneResult.zone.name()
 
     /**
      * Each land point on a grid inside the border, numbered by the land mass it belongs to.
@@ -127,6 +158,14 @@ class HorizonsWorldGenScenarios : ScenarioSuite {
         }
         return mass
     }
+
+    // The land masses of the spawn island and the nations
+    private fun mainlandMasses(masses: Map<Pair<Int, Int>, Int>): Set<Int> =
+        (listOf(landMassOf(masses, 0.0 to 0.0, SPAWN_CORE)) +
+            NATION_ANGLES.map { landMassOf(masses, ringPoint(NATION_DISTANCE, it), NATION_CORE) })
+            .filterNotNull().toSet()
+
+    private fun cellPoint(cell: Pair<Int, Int>) = cell.first * SCAN_STEP to cell.second * SCAN_STEP
 
     // The land mass most of a core lies on
     private fun landMassOf(masses: Map<Pair<Int, Int>, Int>, centre: Pair<Double, Double>, radius: Double): Int? =
@@ -176,6 +215,10 @@ class HorizonsWorldGenScenarios : ScenarioSuite {
         private const val MIN_LAND = 0.6
         private const val CORE_STEP = 50.0
         private const val SCAN_STEP = 32.0
+
+        // The Zone 4 islands in Horizons_Continent.json, between the spawn island and the nations
+        private const val MIN_ISLANDS = 10
+        private val ISLAND_BAND = 600.0..2000.0
 
         private fun isSea(zone: String) = "Ocean" in zone
 

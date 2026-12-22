@@ -14,12 +14,20 @@ Group {
     Style: (Wrap: true);
   }
 
+  // Spacer groups keep the buttons apart and off the message: anchor margins don't
+  Group {
+    Anchor: (Height: 12);
+  }
+
   Group {
     LayoutMode: Right;
 
     $C.@TextButton #ConfirmButton {
       @Text = "";
-      @Anchor = (Left: 6);
+    }
+
+    Group {
+      Anchor: (Width: 8);
     }
 
     $C.@CancelTextButton #CancelButton {
