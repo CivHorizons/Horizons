@@ -47,6 +47,7 @@ ui.detail.invites=Pending Invites
 ui.detail.invite=Invite Player
 ui.detail.delete=Delete Group
 ui.detail.remove=Remove
+ui.detail.reset=Reset
 ui.detail.revoke=Revoke
 ui.detail.rolechanged={player} is now {role}.
 ui.detail.removed=Removed {player}.
@@ -58,7 +59,8 @@ ui.detail.removeconfirm.title=Remove Member
 ui.detail.removeconfirm.message=Remove {player} from "{name}"?
 ui.detail.roles=Roles
 ui.detail.newsubgroup=New Subgroup
-ui.detail.inherited=from {group}
+ui.detail.inherited=Inherited
+ui.detail.overridden=Overridden
 
 ui.roles.title=Roles
 ui.roles.members={count} members

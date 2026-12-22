@@ -237,6 +237,30 @@ class GroupsAPITest {
         assertTrue(roads.invites.containsKey(bob))
     }
 
+    @Test
+    fun `joining a group drops memberships below it that add nothing, and keeps higher roles`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        val asRole = { name: String ->
+            Group.GroupMembershipData(roles = setOf(icenia.roles.first { it.name == name }.uuid), username = "Bob")
+        }
+        vault.membership[bob] = asRole("Member")
+        doors.membership[bob] = asRole("Member")
+        roads.membership[bob] = asRole("Admin")
+        icenia.invite(alice, bob, "Bob")
+
+        assertEquals(GroupActionResult.Success, api.acceptInvite(bob, "Bob", icenia.uuid))
+
+        assertFalse(vault.isDirectMember(bob))
+        assertFalse(doors.isDirectMember(bob))
+        assertTrue(roads.isDirectMember(bob))
+        assertEquals("Admin", roads.roleOf(bob)?.name)
+        assertTrue(writer.flushOnce())
+        assertFalse(reload().findByPath("Icenia/Vault")!!.isDirectMember(bob))
+    }
+
     // --- creating and deleting subgroups ---
 
     private fun join(group: Group, player: UUID, roleName: String = "Member") {

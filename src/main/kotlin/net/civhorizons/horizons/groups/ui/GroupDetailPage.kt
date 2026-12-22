@@ -84,49 +84,89 @@ class GroupDetailPage(
     }
 
     private fun buildMembers(group: Group, commands: UICommandBuilder, events: UIEventBuilder) {
+        val members = group.members.sortedBy { group.memberName(it).lowercase() }
+        members.forEachIndexed { i, member ->
+            commands.append("#MemberList", "Pages/Groups/MemberRow.ui")
+            buildMemberRow(group, "#MemberList[$i]", member, commands, events)
+        }
+    }
+
+    private fun buildMemberRow(
+        group: Group,
+        row: String,
+        member: UUID,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
         val me = playerRef.uuid
-        val canRemove = group.hasPermission(me, Permission.REMOVE_MEMBERS)
-        val canAssign = group.hasPermission(me, Permission.ASSIGN_ROLES)
-        // Only roles below the viewer can be handed out
-        val roleEntries = group.roles.filter { group.outranksRole(me, it.uuid) }.map {
+        val inherited = group.roleSourceOf(member).let { it != null && it !== group }
+        val inheritedRole = group.inheritedRoleOf(member)
+        val overridden = !inherited && inheritedRole != null
+        // A member from a parent can be raised here, or set back to what they inherit
+        val assignableRoles = group.assignableRoles(me, member)
+
+        commands.set("$row #Name.Text", group.memberName(member))
+        commands.set("$row #Offline.Text", groupsTranslation("ui.common.offline"))
+        commands.set("$row #Offline.Visible", Universe.get().getPlayer(member) == null)
+        // Whether the role comes from a parent, or a membership here overrides one that does. The column stays in
+        // place when empty, so every row lines up.
+        val origin = when {
+            inherited -> "ui.detail.inherited"
+            overridden -> "ui.detail.overridden"
+            else -> null
+        }
+        origin?.let { commands.set("$row #RoleOrigin.Text", groupsTranslation(it)) }
+        buildRoleDropdown(row, member, group.roleOf(member), assignableRoles, commands, events)
+
+        // An overriding membership is reset to what the member inherits instead of removed, as they'd stay anyway
+        val resettable = overridden && assignableRoles.any { it.uuid == inheritedRole?.uuid }
+        // Only a membership on this group can be removed here: one from a parent is managed there
+        val removable = !overridden && group.hasPermission(me, Permission.REMOVE_MEMBERS) &&
+            group.isDirectMember(member) && group.outranksMember(me, member)
+        rowButton(row, "#RemoveButton", "ui.detail.remove", REMOVE, member, removable, commands, events)
+        rowButton(row, "#ResetButton", "ui.detail.reset", RESET, member, resettable, commands, events)
+    }
+
+    /**
+     * Every role shows in a dropdown: one the viewer can't change shows in the locked one, offering only itself.
+     */
+    private fun buildRoleDropdown(
+        row: String,
+        member: UUID,
+        role: Group.GroupRole?,
+        assignableRoles: List<Group.GroupRole>,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
+        val assignable = assignableRoles.isNotEmpty()
+        val dropdown = if (assignable) "$row #RoleDropdown" else "$row #RoleLocked"
+        val entries = assignableRoles.ifEmpty { listOfNotNull(role) }.map {
             DropdownEntryInfo(LocalizableString.fromString(it.name), it.uuid.toString())
         }
-        val members = group.members.sortedBy { group.memberName(it).lowercase() }
-
-        members.forEachIndexed { i, member ->
-            val row = "#MemberList[$i]"
-            val role = group.roleOf(member)
-            // Only a membership on this group can be changed here: one from a parent is managed there
-            val source = group.roleSourceOf(member)
-            val inherited = source != null && source !== group
-            val outranked = group.isDirectMember(member) && group.outranksMember(me, member)
-            val assignable = canAssign && outranked && !inherited
-            val removable = canRemove && outranked
-
-            commands.append("#MemberList", "Pages/Groups/MemberRow.ui")
-            commands.set("$row #Name.Text", group.memberName(member))
-            commands.set("$row #Offline.Text", groupsTranslation("ui.common.offline"))
-            commands.set("$row #Offline.Visible", Universe.get().getPlayer(member) == null)
-            commands.set("$row #Role.Text", role?.name.orEmpty())
-            commands.set("$row #Role.Visible", !assignable)
-            commands.set("$row #Inherited.Visible", inherited)
-            if (inherited) {
-                val from = groupsTranslation("ui.detail.inherited").param("group", source.path)
-                commands.set("$row #Inherited.Text", from)
-            }
-            commands.set("$row #RoleDropdown.Visible", assignable)
-            commands.set("$row #RemoveButton.Visible", removable)
-
-            if (assignable) {
-                commands.set("$row #RoleDropdown.Entries", roleEntries)
-                role?.let { commands.set("$row #RoleDropdown.Value", it.uuid.toString()) }
-                events.bindValueChanged("$row #RoleDropdown", SET_ROLE, member.toString(), "$row #RoleDropdown.Value")
-            }
-            if (removable) {
-                commands.set("$row #RemoveButton.Text", groupsTranslation("ui.detail.remove"))
-                events.bindAction("$row #RemoveButton", REMOVE, member.toString())
-            }
+        commands.set("$row #RoleDropdown.Visible", assignable)
+        commands.set("$row #RoleLocked.Visible", !assignable)
+        commands.set("$dropdown.Entries", entries)
+        role?.let { commands.set("$dropdown.Value", it.uuid.toString()) }
+        if (assignable) {
+            events.bindValueChanged(dropdown, SET_ROLE, member.toString(), "$dropdown.Value")
         }
+    }
+
+    @Suppress("LongParameterList")
+    private fun rowButton(
+        row: String,
+        button: String,
+        textKey: String,
+        action: String,
+        member: UUID,
+        shown: Boolean,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
+        commands.set("$row $button.Visible", shown)
+        if (!shown) return
+        commands.set("$row $button.Text", groupsTranslation(textKey))
+        events.bindAction("$row $button", action, member.toString())
     }
 
     private fun buildInvites(
@@ -162,6 +202,7 @@ class GroupDetailPage(
             DELETE -> confirmDelete(ref, store, group)
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
+            RESET -> data.targetUuid()?.let { setRole(group, it, group.inheritedRoleOf(it)?.uuid?.toString()) }
             REVOKE -> data.targetUuid()?.let { revokeInvite(group, it) }
         }
     }
@@ -231,6 +272,7 @@ class GroupDetailPage(
         const val DELETE = "Delete"
         const val REMOVE = "Remove"
         const val SET_ROLE = "SetRole"
+        const val RESET = "Reset"
         const val REVOKE = "Revoke"
         const val ROLES = "Roles"
         const val NEW_SUBGROUP = "NewSubgroup"

@@ -47,12 +47,61 @@ class SubgroupPageScenarios : ScenarioSuite {
         val page = owner.openGroup(vault)
         page.expectText("#MainTitle", vault.path)
         val citizenRow = memberRow(page, citizen)
-        page.expectShown("$citizenRow #Inherited")
-        page.expectText("$citizenRow #Inherited", "from ${keep.path}")
-        page.expectShown("${memberRow(page, guard)} #Inherited", shown = false)
-        // Citizen's membership is managed on Keep, Guard's here
-        page.expectNothingBoundTo(citizen.uuid.toString())
+        page.expectText("$citizenRow #RoleOrigin", "Inherited")
+        expectNoRoleOrigin(page, guard)
+        // Citizen's membership is removed on Keep, Guard's here, but both can be given a role here
+        page.expectShown("$citizenRow #RemoveButton", shown = false)
+        page.selectorFor(citizen.uuid.toString(), "#MemberList[", "#RoleDropdown")
         page.selectorFor(guard.uuid.toString(), "#MemberList[", "#RemoveButton")
+    }
+
+    @Scenario
+    fun `a member from a parent is made Admin of a subgroup only, then reset`() = scenario {
+        val owner = puppet("Owner")
+        val citizen = puppet("Citizen", near = owner)
+        val keep = owner.createGroup("Keep", citizen)
+        val vault = owner.createSubgroup(keep, "Vault")
+
+        val page = owner.openGroup(vault)
+        val dropdown = page.selectorFor(citizen.uuid.toString(), "#MemberList[", "#RoleDropdown")
+        owner.click(dropdown, role(keep, Group.DEFAULT_ADMIN_ROLE).uuid.toString())
+        expectMember(vault, citizen, Group.DEFAULT_ADMIN_ROLE)
+        expectMember(keep, citizen, Group.DEFAULT_MEMBER_ROLE)
+        val row = memberRow(page, citizen)
+        page.expectText("$row #RoleOrigin", "Overridden")
+        // Removing the membership here would leave them in Vault through Keep anyway, so it's reset instead
+        page.expectShown("$row #RemoveButton", shown = false)
+        page.expectShown("$row #ResetButton")
+
+        owner.click(page.selectorFor(citizen.uuid.toString(), "#MemberList[", "#ResetButton"))
+        expectMember(vault, citizen, Group.DEFAULT_MEMBER_ROLE)
+        eventually("${citizen.name} only inherits ${vault.path}", explain = { "They still have a membership there" }) {
+            !current(vault).isDirectMember(citizen.uuid)
+        }
+        page.expectText("${memberRow(page, citizen)} #RoleOrigin", "Inherited")
+    }
+
+    @Scenario
+    fun `every member's role shows in a dropdown, changeable only where the viewer outranks them`() = scenario {
+        val owner = puppet("Owner")
+        val citizen = puppet("Citizen", near = owner)
+        val keep = owner.createGroup("Keep", citizen)
+
+        val page = owner.openGroup(keep)
+        val ownRow = memberRow(page, owner)
+        page.expectShown("$ownRow #RoleLocked")
+        page.expectShown("$ownRow #RoleDropdown", shown = false)
+        expect("${owner.name} can't change their own role") {
+            if (page.bindings.keys.any { it.startsWith(ownRow) && it.contains("#Role") }) fail("It is bound")
+        }
+        page.selectorFor(citizen.uuid.toString(), "#MemberList[", "#RoleDropdown")
+    }
+
+    private fun HorizonsScenarioContext.expectNoRoleOrigin(page: PageView, actor: Actor) {
+        val row = memberRow(page, actor)
+        expect("${actor.name}'s role is neither inherited nor overridden") {
+            page.text("$row #RoleOrigin")?.takeIf { it.isNotEmpty() }?.let { fail("It shows \"$it\"") }
+        }
     }
 
     /**

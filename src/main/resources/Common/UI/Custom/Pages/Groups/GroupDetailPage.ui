@@ -14,8 +14,8 @@ Group {
     FlexWeight: 1;
 
     Label #MembersHeader {
-      Style: (RenderBold: true);
-      Anchor: (Bottom: 4);
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Bottom: 6);
     }
 
     Group #MemberList {
@@ -29,8 +29,8 @@ Group {
       Anchor: (Top: 12);
 
       Label #InvitesHeader {
-        Style: (RenderBold: true);
-        Anchor: (Bottom: 4);
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        Anchor: (Bottom: 6);
       }
 
       Group #InviteList {

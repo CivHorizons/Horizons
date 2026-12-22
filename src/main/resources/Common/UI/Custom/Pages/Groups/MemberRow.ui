@@ -1,37 +1,74 @@
 $C = "../../Common.ui";
 
+// Columns: Remove or Reset, the name with (offline) beside it, the role, and whether it's inherited or overridden. Fixed widths
+// keep the columns lined up from row to row, and spacer groups separate them, since anchor margins don't.
 Group {
   LayoutMode: Left;
-  Padding: (Full: 6);
+  Anchor: (Height: 40);
+  Padding: (Horizontal: 6, Vertical: 4);
+
+  Group {
+    Anchor: (Width: 90);
+    LayoutMode: Left;
+
+    $C.@SmallTertiaryTextButton #RemoveButton {
+      @Text = "";
+    }
+
+    // In place of Remove when the member's role here overrides the one they inherit
+    $C.@SmallTertiaryTextButton #ResetButton {
+      @Text = "";
+      Visible: false;
+    }
+  }
+
+  Group {
+    Anchor: (Width: 8);
+  }
 
   Label #Name {
-    Style: (RenderBold: true);
-    FlexWeight: 1;
+    Style: (RenderBold: true, VerticalAlignment: Center);
+  }
+
+  Group {
+    Anchor: (Width: 6);
   }
 
   Label #Offline {
-    Style: (TextColor: #ffffff(0.4), RenderItalics: true);
-    Anchor: (Right: 8);
+    Style: (TextColor: #ffffff(0.4), RenderItalics: true, VerticalAlignment: Center);
   }
 
-  Label #Role {
-    Style: (TextColor: #ffffff(0.6));
-  }
-
-  // Shown for members who belong through a parent group
-  Label #Inherited {
-    Style: (TextColor: #ffffff(0.4), RenderItalics: true);
-    Anchor: (Left: 6);
-    Visible: false;
+  Group {
+    FlexWeight: 1;
   }
 
   // Not $C.@DropdownBox: it fixes the width at 330, whatever the anchor asks for
   DropdownBox #RoleDropdown {
-    Anchor: (Width: 140, Height: $C.@DropdownBoxHeight, Right: 6);
+    Anchor: (Width: 140, Height: $C.@DropdownBoxHeight);
     Style: $C.@DefaultDropdownBoxStyle;
   }
 
-  $C.@CancelTextButton #RemoveButton {
-    @Text = "";
+  // Shown instead of #RoleDropdown for a role the viewer can't change. The game's dropdown style has no disabled
+  // look, so this one dims the role and drops the caret.
+  DropdownBox #RoleLocked {
+    Anchor: (Width: 140, Height: $C.@DropdownBoxHeight);
+    Visible: false;
+    Disabled: true;
+    Style: DropdownBoxStyle(
+      ...$C.@DefaultDropdownBoxStyle,
+      LabelStyle: (...$C.@DefaultDropdownBoxLabelStyle, TextColor: #96a9be(0.4)),
+      ArrowWidth: 0,
+      ArrowHeight: 0
+    );
   }
+
+  Group {
+    Anchor: (Width: 8);
+  }
+
+  Label #RoleOrigin {
+    Anchor: (Width: 90);
+    Style: (TextColor: #ffffff(0.4), RenderItalics: true, VerticalAlignment: Center);
+  }
+
 }

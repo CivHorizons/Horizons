@@ -243,22 +243,65 @@ class Group(
         return GroupActionResult.Success
     }
 
+    /**
+     * Give [target] [role] on this group. A member who belongs through a parent gets a membership here, holding a role
+     * above the one they inherit. Setting someone back to the role they inherit removes their membership here.
+     */
     fun setRole(actor: UUID, target: UUID, role: UUID): GroupActionResult {
         if (!hasPermission(actor, GroupRole.Permission.ASSIGN_ROLES)) return GroupActionResult.Error.NO_PERMISSION
-        val current = membership[target] ?: return GroupActionResult.Error.NOT_MEMBER
+        if (!isMember(target)) return GroupActionResult.Error.NOT_MEMBER
         val newRole = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         // Both ends must be below the actor, so nobody can promote anyone to or above their own rank
-        if (!outranksMember(actor, target) || !outranksRole(actor, newRole.uuid)) {
+        if (!outranksMemberHere(actor, target) || !outranksRole(actor, newRole.uuid)) {
             return GroupActionResult.Error.NO_PERMISSION
         }
-        // A role here must add to what a parent already grants
-        val inherited = inheritedRoleOf(target)
-        if (inherited != null && rankOf(newRole.uuid) >= rankOf(inherited.uuid)) {
-            return GroupActionResult.Error.ROLE_INHERITED
-        }
 
-        membership[target] = current.copy(roles = setOf(newRole.uuid))
-        return GroupActionResult.Success
+        val inherited = inheritedRoleOf(target)
+        val rank = rankOf(newRole.uuid)
+        return when {
+            inherited == null || rank < rankOf(inherited.uuid) -> {
+                val current = membership[target]
+                membership[target] = current?.copy(roles = setOf(newRole.uuid))
+                    ?: GroupMembershipData(roles = setOf(newRole.uuid), username = memberName(target))
+                GroupActionResult.Success
+            }
+            // Back to what a parent grants, so the membership here adds nothing
+            rank == rankOf(inherited.uuid) && membership.remove(target) != null -> GroupActionResult.Success
+            else -> GroupActionResult.Error.ROLE_INHERITED
+        }
+    }
+
+    /**
+     * Remove [member]'s membership on this group if its role doesn't rank above the one they inherit, so it adds
+     * nothing. True if it was removed.
+     */
+    fun dropRedundantMembership(member: UUID): Boolean {
+        val own = directRoleOf(member) ?: return false
+        val inherited = inheritedRoleOf(member) ?: return false
+        if (rankOf(own.uuid) < rankOf(inherited.uuid)) return false
+        return membership.remove(member) != null
+    }
+
+    /**
+     * True if [actor] may change [member]'s role on this group: compared by their membership here, or by the role
+     * they inherit if they have none here.
+     */
+    fun outranksMemberHere(actor: UUID, member: UUID): Boolean {
+        if (actor == member) return false
+        val role = directRoleOf(member) ?: inheritedRoleOf(member) ?: return false
+        return outranksRole(actor, role.uuid)
+    }
+
+    /**
+     * The roles [actor] could give [member] on this group: those below the actor's own, and no lower than what the
+     * member inherits. Empty if the actor can't change the member's role at all.
+     */
+    fun assignableRoles(actor: UUID, member: UUID): List<GroupRole> {
+        if (!hasPermission(actor, GroupRole.Permission.ASSIGN_ROLES) || !outranksMemberHere(actor, member)) {
+            return emptyList()
+        }
+        val floor = inheritedRoleOf(member)?.let { rankOf(it.uuid) } ?: roles.lastIndex
+        return roles.filterIndexed { rank, role -> rank <= floor && outranksRole(actor, role.uuid) }
     }
 
     /**

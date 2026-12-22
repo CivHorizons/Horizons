@@ -210,8 +210,24 @@ class GroupsAPI(
         return mutate(group) {
             closeInvite(group, player, { group.acceptInvite(player, username) }) {
                 it.copy(acceptedAt = System.currentTimeMillis())
-            }.also { if (it == GroupActionResult.Success) supersedeInvitesBelow(group, player) }
+            }.also {
+                if (it != GroupActionResult.Success) return@also
+                supersedeInvitesBelow(group, player)
+                dropRedundantBelow(group, player)
+            }
         }
+    }
+
+    /**
+     * Remove [player]'s memberships on the subgroups below [group] that no longer add to the role they inherit,
+     * now they belong to [group]. Higher roles stay. Call while holding the group's lock.
+     */
+    private fun dropRedundantBelow(group: Group, player: UUID) {
+        // Parents first, as whether a membership adds anything depends on those above it
+        groups.values
+            .filter { it !== group && !it.deleted && group in it.lineage && it.isDirectMember(player) }
+            .sortedBy { it.depth }
+            .forEach { subgroup -> if (subgroup.dropRedundantMembership(player)) save(subgroup) }
     }
 
     /**
