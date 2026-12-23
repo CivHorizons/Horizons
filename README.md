@@ -26,7 +26,8 @@ Run `./gradlew runServer` to launch, with `run/` as the server directory.
 Run `./gradlew test` for the unit tests, and `./gradlew integrationTest` for the ones that use a database. Those start
 their own throwaway Postgres with Testcontainers, so Docker must be running. `./gradlew check` runs both, and detekt.
 
-Metrics are served at <http://127.0.0.1:9464/metrics>.
+Metrics are served at <http://127.0.0.1:9464/metrics>. Run `docker compose --profile monitoring up -d` to see them in
+Grafana at <http://127.0.0.1:3000>. Docker Desktop needs host networking enabled.
 
 Running with `-Ddebug=true` opens the debugger on port 5005; add `-Dhotswap=true` for hot swap.
 
