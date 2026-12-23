@@ -10,7 +10,7 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
 
     val config: MetricsConfig get() = configHandle.get()
 
-    val metrics = Metrics { message, cause -> LOGGER.atSevere().withCause(cause).log(message) }
+    val api = MetricsAPI { message, cause -> LOGGER.atSevere().withCause(cause).log(message) }
 
     private var endpoint: MetricsEndpoint? = null
 
@@ -23,9 +23,9 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
             val config = config
             if (!config.enabled) return
 
-            ServerMetrics(metrics).register(horizons.manifest.version.toString())
+            ServerMetrics(api).register(horizons.manifest.version.toString())
 
-            endpoint = MetricsEndpoint(metrics, config.address, config.port)
+            endpoint = MetricsEndpoint(api, config.address, config.port)
             LOGGER.atInfo().log("Serving metrics at http://${config.address}:${config.port}/metrics")
         } catch (e: Exception) {
             LOGGER.atSevere().withCause(e).log("Metrics can't be served")

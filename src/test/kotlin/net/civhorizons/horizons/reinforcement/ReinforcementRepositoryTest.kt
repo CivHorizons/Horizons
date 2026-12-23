@@ -6,6 +6,7 @@ import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import org.junit.jupiter.api.Tag
@@ -29,7 +30,7 @@ class ReinforcementRepositoryTest {
     @BeforeTest
     fun setUp() {
         TestDatabase.reset()
-        writer = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         writes = writer.register(ReinforcementWriteDomain)
     }

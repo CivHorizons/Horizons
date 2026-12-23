@@ -3,6 +3,7 @@ package net.civhorizons.horizons.groups
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -26,7 +27,7 @@ class GroupsAPITest {
     @BeforeTest
     fun setUp() {
         TestDatabase.reset()
-        writer = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         api = GroupsAPI(
             GroupRepository(TestDatabase.dataSource),
             writer.register(GroupWriteDomain),
@@ -38,7 +39,7 @@ class GroupsAPITest {
      * A fresh API loaded from the database.
      */
     private fun reload(): GroupsAPI {
-        val other = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        val other = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         return GroupsAPI(
             GroupRepository(TestDatabase.dataSource),
             other.register(GroupWriteDomain),

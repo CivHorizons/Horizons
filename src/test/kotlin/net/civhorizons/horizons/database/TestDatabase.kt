@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.database
 
 import com.zaxxer.hikari.HikariDataSource
+import net.civhorizons.horizons.metrics.testMetrics
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 /**
@@ -14,6 +15,7 @@ object TestDatabase {
     val dataSource: HikariDataSource by lazy {
         Postgres.createPool(
             DatabaseConfig(jdbcUrl = container.jdbcUrl, username = container.username, password = container.password),
+            testMetrics(),
         ).also(Postgres::migrate)
     }
 

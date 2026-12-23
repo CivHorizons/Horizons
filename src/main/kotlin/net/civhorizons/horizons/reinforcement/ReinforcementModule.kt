@@ -45,6 +45,7 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
             database.loaderExecutor,
             sectionType,
             LOGGER,
+            database.sectionLoadMetrics,
         )
         horizons.chunkStoreRegistry.registerSystem(EnsureReinforcementSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(ReinforcementSectionLoadSystem(sectionType, loader))

@@ -51,7 +51,14 @@ class SurveillanceModule(val horizons: Horizons, private val configHandle: Confi
         val muteWrites = database.writer.register(SurveillanceMuteWriteDomain)
         val repository = SurveillanceRepository(database.dataSource)
 
-        loader = SurveillanceLoader(repository, blockWrites, database.loaderExecutor, sectionType, LOGGER)
+        loader = SurveillanceLoader(
+            repository,
+            blockWrites,
+            database.loaderExecutor,
+            sectionType,
+            LOGGER,
+            database.sectionLoadMetrics,
+        )
         horizons.chunkStoreRegistry.registerSystem(EnsureSurveillanceSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(SurveillanceSectionLoadSystem(sectionType, loader))
 

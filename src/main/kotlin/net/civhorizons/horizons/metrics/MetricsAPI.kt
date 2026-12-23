@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Use labels with low cardinality.
  */
-class Metrics(private val logSevere: (message: String, cause: Throwable) -> Unit) {
+class MetricsAPI(private val logSevere: (message: String, cause: Throwable) -> Unit) {
 
     internal val registry = PrometheusRegistry()
 

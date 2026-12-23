@@ -1,10 +1,6 @@
 package net.civhorizons.horizons.metrics
 
 import java.net.BindException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -15,14 +11,9 @@ import kotlin.test.assertTrue
 class MetricsTest {
 
     private val errors = mutableListOf<String>()
-    private val metrics = Metrics { message, _ -> errors += message }
+    private val metrics = MetricsAPI { message, _ -> errors += message }
 
-    private fun read(): String = MetricsEndpoint(metrics, "127.0.0.1", 0).use { endpoint ->
-        val request = HttpRequest.newBuilder(URI("http://127.0.0.1:${endpoint.port}/metrics")).build()
-        val response = HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.ofString()) }
-        assertEquals(200, response.statusCode())
-        response.body()
-    }
+    private fun read(): String = metrics.readOverHttp()
 
     @Test
     fun `counters, timings and gauges can be read over HTTP`() {

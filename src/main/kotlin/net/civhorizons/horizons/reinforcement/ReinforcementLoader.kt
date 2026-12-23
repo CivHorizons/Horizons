@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.SectionLoader
 import net.civhorizons.horizons.database.SectionPos
+import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
@@ -23,9 +24,10 @@ class ReinforcementLoader(
     executor: ExecutorService,
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
     logger: HytaleLogger,
+    metrics: SectionLoadMetrics,
 ) : AutoCloseable {
 
-    private val loader = SectionLoader("Reinforcement", executor, logger, ::load, ::apply)
+    private val loader = SectionLoader("Reinforcement", executor, logger, metrics, ::load, ::apply)
 
     /**
      * Load the reinforcements of the main grid section at [section] in [world]. Safe to call from any thread.
