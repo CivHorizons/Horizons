@@ -6,6 +6,7 @@ import net.civhorizons.horizons.aegis.AegisMaturityScenarios
 import net.civhorizons.horizons.aegis.CitadelScenarios
 import net.civhorizons.horizons.aegis.FrontierScenarios
 import net.civhorizons.horizons.aegis.VaultScenarios
+import net.civhorizons.horizons.chat.AnnouncementScenarios
 import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
@@ -56,6 +57,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(AegisPageScenarios())
 
         scenarios.suite(ChatScenarios())
+        scenarios.suite(AnnouncementScenarios())
         scenarios.suite(MenuScenarios())
 
         scenarios.suite(ForgottenTempleScenarios())

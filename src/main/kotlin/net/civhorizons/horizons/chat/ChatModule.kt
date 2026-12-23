@@ -2,13 +2,21 @@ package net.civhorizons.horizons.chat
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.chat.command.GroupChatCommand
 
-class ChatModule(val horizons: Horizons) {
+class ChatModule(val horizons: Horizons, private val configHandle: Config<ChatConfig>) {
+
+    val config: ChatConfig get() = configHandle.get()
+
+    lateinit var announcements: Announcements
+        private set
 
     fun setup() {
         LOGGER.atInfo().log("Chat module starting...")
+
+        configHandle.save()
 
         val groupChat = GroupChat(horizons.groupsModule.api)
         val localChatListener = LocalChatListener()
@@ -24,6 +32,9 @@ class ChatModule(val horizons: Horizons) {
         }
 
         horizons.commandRegistry.registerCommand(GroupChatCommand(groupChat))
+
+        announcements = Announcements(config.announcements)
+        announcements.start(horizons.taskRegistry)
     }
 
     companion object {

@@ -4,4 +4,6 @@ group.unfocused=Your chat is now local.
 group.lost=You can no longer chat to that group, so your chat is local again.
 group.notfound=You are not in a group named "{name}".
 
+announcement.label=Horizons
+
 command.group.usage=The name of one of your groups, then an optional message
