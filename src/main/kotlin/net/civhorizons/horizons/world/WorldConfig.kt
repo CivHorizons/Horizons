@@ -21,6 +21,12 @@ class WorldConfig(
     var uncraftableItems: Set<String> = DEFAULT_UNCRAFTABLE_ITEMS,
     // World generator for the default world when it is first created; blank leaves Hytale's
     var worldGen: String = DEFAULT_WORLD_GEN,
+    // How far past the border to pregenerate, in blocks
+    var pregenerationMargin: Int = DEFAULT_PREGENERATION_MARGIN,
+    // Most chunk columns to generate and save at once while pregenerating
+    var pregenerationMaxInFlight: Int = DEFAULT_PREGENERATION_MAX_IN_FLIGHT,
+    // Pregeneration pauses when the disk has less space left than this
+    var pregenerationMinFreeDiskGb: Int = DEFAULT_PREGENERATION_MIN_FREE_DISK_GB,
 ) {
     companion object {
         const val DEFAULT_BORDER_RADIUS = 5000
@@ -31,6 +37,11 @@ class WorldConfig(
 
         // Five nation continents around a spawn island
         const val DEFAULT_WORLD_GEN = "Horizons"
+
+        // As far as players can see, 32 chunks
+        const val DEFAULT_PREGENERATION_MARGIN = 1024
+        const val DEFAULT_PREGENERATION_MAX_IN_FLIGHT = 64
+        const val DEFAULT_PREGENERATION_MIN_FREE_DISK_GB = 10
 
         val CODEC: BuilderCodec<WorldConfig> = BuilderCodec.builder(WorldConfig::class.java, ::WorldConfig)
             .append(KeyedCodec("BorderEnabled", Codec.BOOLEAN),
@@ -64,6 +75,18 @@ class WorldConfig(
             .append(KeyedCodec("WorldGen", Codec.STRING),
                 { config, worldGen -> config.worldGen = worldGen },
                 { it.worldGen },
+            ).add()
+            .append(KeyedCodec("PregenerationMargin", Codec.INTEGER),
+                { config, margin -> config.pregenerationMargin = margin },
+                { it.pregenerationMargin },
+            ).add()
+            .append(KeyedCodec("PregenerationMaxInFlight", Codec.INTEGER),
+                { config, max -> config.pregenerationMaxInFlight = max },
+                { it.pregenerationMaxInFlight },
+            ).add()
+            .append(KeyedCodec("PregenerationMinFreeDiskGb", Codec.INTEGER),
+                { config, gb -> config.pregenerationMinFreeDiskGb = gb },
+                { it.pregenerationMinFreeDiskGb },
             ).add()
             .build()
     }
