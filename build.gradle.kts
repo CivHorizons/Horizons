@@ -5,26 +5,23 @@ plugins {
     id("java-library")
     id("idea")
     id("com.gradleup.shadow") version "9.3.1"
-    id("dev.detekt") version "main-SNAPSHOT"
+    id("dev.detekt") version "2.0.0-alpha.8"
 
     id("com.azuredoom.hytale-tools") version "1.0.54"
 
-    id("net.civhorizons.puppet")
+    id("net.civhorizons.puppet") version "0.1.0-SNAPSHOT"
 }
 
 group = findProperty("pluginGroup") as String
 version = findProperty("pluginVersion") as String
 
-// TODO: Remove this once Detekt 2.0.0-alpha.2 is available
-allprojects {
-    repositories {
-        maven("https://central.sonatype.com/repository/maven-snapshots/")
-    }
-}
-
 repositories {
     mavenLocal()
     mavenCentral()
+    maven("https://maven.pkg.github.com/ci()horizons/puppet") {
+        name = "GitHubPackages"
+        credentials(PasswordCredentials::class)
+    }
 }
 
 dependencies {

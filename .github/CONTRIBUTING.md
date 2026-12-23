@@ -32,9 +32,10 @@ For a hotfix, branch `hotfix/X.Y.Z` from `main` and follow the same steps.  Keep
 ## Code Quality and Testing
 
 To maintain high code quality, there are a few helpful tools put in place.
-These are not meant to block your contributions nor get in the way, but are encouraged to ensure consistency and maintainability.
+Both run on every pull request, and must pass before it is merged.
 
-- Detekt for Static Code Analysis: A tool that checks for code smells and warns about potential issues in your code.
+- Detekt for Static Code Analysis: A tool that checks for code smells and potential issues in your code. Run it with `./gradlew detekt`.
+- Unit tests: Run them with `./gradlew test`. They need Docker running.
 
 [Github Issues]: https://github.com/CivHorizons/Horizons/issues
 [Help Wanted]: https://github.com/CivHorizons/Horizons/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Status%3A%20Help%20Wanted%22

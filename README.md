@@ -2,6 +2,18 @@
 
 To setup the development environment, you need either Windows or Linux, and Java 25+ installed.
 
+The build uses [Puppet](https://github.com/CivHorizons/Puppet), which runs our in-game tests, from GitHub Packages. That
+needs a login even for public packages.Create a
+
+
+[personal access token](https://github.com/settings/tokens/new?scopes=read:packages&description=Puppet) with the
+`read:packages` scope, and put it in your Gradle home (`~/.gradle/gradle.properties`):
+
+```properties
+GitHubPackagesUsername=your-github-name
+GitHubPackagesPassword=your-token
+```
+
 Run `./gradlew setupHytaleDev` to get the decompiled classes and Assets cached.
 
 Horizons stores its data in Postgres. Run `docker compose up -d` to start the development database before
