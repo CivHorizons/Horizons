@@ -1,5 +1,7 @@
 package net.civhorizons.horizons.metrics
 
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
 
@@ -26,7 +28,8 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
             if (!config.enabled) return
 
             ServerMetrics(api).register(horizons.manifest.version.toString())
-            horizons.entityStoreRegistry.registerSystem(TickTimeSystem(systemMetrics))
+            horizons.entityStoreRegistry.registerSystem(TickTimeSystem(systemMetrics, EntityStore::getWorld))
+            horizons.chunkStoreRegistry.registerSystem(TickTimeSystem(systemMetrics, ChunkStore::getWorld))
 
             endpoint = MetricsEndpoint(api, config.address, config.port)
             LOGGER.atInfo().log("Serving metrics at http://${config.address}:${config.port}/metrics")

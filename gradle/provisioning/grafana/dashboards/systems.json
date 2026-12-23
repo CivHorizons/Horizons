@@ -389,7 +389,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (system) (rate(horizons_system_seconds_count{job=\"horizons\",world=~\"$world\",system!~\"WorldBorder.*|ReinforcementInfoSparkleSystem|SurveillanceEntrySystem|TickTimeSystem\"}[$__rate_interval]))",
+          "expr": "sum by (system) (rate(horizons_system_seconds_count{job=\"horizons\",world=~\"$world\",system!~\"WorldBorder.*|ReinforcementInfoSparkleSystem|ReinforcementCrackSystem|SurveillanceEntrySystem|TickTimeSystem\"}[$__rate_interval]))",
           "legendFormat": "{{system}}"
         }
       ],
