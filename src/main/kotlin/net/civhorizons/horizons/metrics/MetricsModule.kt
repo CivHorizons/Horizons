@@ -12,6 +12,8 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
 
     val api = MetricsAPI { message, cause -> LOGGER.atSevere().withCause(cause).log(message) }
 
+    val systemMetrics = SystemMetrics(api)
+
     private var endpoint: MetricsEndpoint? = null
 
     @Suppress("TooGenericExceptionCaught")
@@ -24,6 +26,7 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
             if (!config.enabled) return
 
             ServerMetrics(api).register(horizons.manifest.version.toString())
+            horizons.entityStoreRegistry.registerSystem(TickTimeSystem(systemMetrics))
 
             endpoint = MetricsEndpoint(api, config.address, config.port)
             LOGGER.atInfo().log("Serving metrics at http://${config.address}:${config.port}/metrics")

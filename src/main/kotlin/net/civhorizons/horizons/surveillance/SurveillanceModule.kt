@@ -76,12 +76,13 @@ class SurveillanceModule(val horizons: Horizons, private val configHandle: Confi
         service.loadMutes(repository.loadMutes())
         reinforcements.addListener(service)
 
+        val systemMetrics = horizons.metricsModule.systemMetrics
         val entry = SurveillanceEntrySystem(service)
         horizons.entityStoreRegistry.registerSystem(entry)
-        horizons.entityStoreRegistry.registerSystem(SurveillanceBreakSystem(service))
-        horizons.entityStoreRegistry.registerSystem(SurveillancePlaceSystem(service))
-        horizons.entityStoreRegistry.registerSystem(SurveillanceUseSystem(service))
-        horizons.entityStoreRegistry.registerSystem(SurveillanceContainerSystem(service))
+        horizons.entityStoreRegistry.registerSystem(SurveillanceBreakSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(SurveillancePlaceSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(SurveillanceUseSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(SurveillanceContainerSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(SurveillanceDeathSystem(service))
 
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {

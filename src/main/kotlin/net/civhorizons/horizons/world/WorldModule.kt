@@ -31,8 +31,9 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
 
         configHandle.save()
 
-        horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes))
-        horizons.entityStoreRegistry.registerSystem(ShapeBreakSystem(shapes))
+        val systemMetrics = horizons.metricsModule.systemMetrics
+        horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ShapeBreakSystem(shapes, systemMetrics))
 
         val borderSystem = WorldBorderSystem { config }
         horizons.entityStoreRegistry.registerSystem(borderSystem)

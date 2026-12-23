@@ -58,15 +58,10 @@ class ServerMetrics(private val metricsApi: MetricsAPI) {
         metricsApi.gauge(name, help, "world") { gauge ->
             Universe.get().worlds.values
                 .filter { it.isAlive }
-                .map { labelOf(it) to value(it) }
+                .map { worldLabel(it) to value(it) }
                 .combineByLabel(combine)
                 .forEach { (world, combined) -> gauge.call(combined, world) }
         }
-    }
-
-    private fun labelOf(world: World): String {
-        val config = world.worldConfig
-        return worldLabel(world.name, config.isDeleteOnRemove || config.isDeleteOnUniverseStart)
     }
 
     private fun registerPlayers() {
@@ -119,6 +114,11 @@ class ServerMetrics(private val metricsApi: MetricsAPI) {
         // World ticks are averaged over 10 seconds, 1 minute and 5 minutes
         private const val TICK_ONE_MINUTE = 1
         private const val NANOS_PER_SECOND = 1e9
+
+        fun worldLabel(world: World): String {
+            val config = world.worldConfig
+            return worldLabel(world.name, config.isDeleteOnRemove || config.isDeleteOnUniverseStart)
+        }
 
         /**
          * The label for a world. Worlds made for a while, such as portal instances, have a random id in their name, so

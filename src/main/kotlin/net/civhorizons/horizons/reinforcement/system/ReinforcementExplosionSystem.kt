@@ -2,9 +2,10 @@ package net.civhorizons.horizons.reinforcement.system
 
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
-import com.hypixel.hytale.component.system.WorldEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedWorldEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 
@@ -14,7 +15,8 @@ import net.civhorizons.horizons.reinforcement.ReinforcementService
  */
 class ReinforcementExplosionSystem(
     private val service: ReinforcementService,
-) : WorldEventSystem<EntityStore, DamageBlockEvent>(DamageBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedWorldEventSystem<DamageBlockEvent>(DamageBlockEvent::class.java, metrics) {
 
     @Suppress("ReturnCount")
     override fun handle(store: Store<EntityStore>, commandBuffer: CommandBuffer<EntityStore>, event: DamageBlockEvent) {
