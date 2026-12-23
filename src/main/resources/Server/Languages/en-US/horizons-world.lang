@@ -1,2 +1,26 @@
 border.title=Nothing Lies Beyond the Edge of the World
 border.subtitle=The Winds Refuse You
+
+command.radius.description=How far from 0,0 to generate, in blocks
+
+pregeneration.started=Pregenerating the world within {radius} blocks of 0,0. See how far it is with /pregenerate status.
+pregeneration.already=Pregeneration has already been started. Resume or cancel it first.
+pregeneration.notsaving=This world doesn't save new chunks, so there is no use in pregenerating it.
+pregeneration.noworld=There is no default world to pregenerate.
+pregeneration.badradius=The radius must be between 0 and {max} blocks.
+pregeneration.pause.done=Pregeneration paused. It stays paused after a restart.
+pregeneration.pause.nothing=No pregeneration is running.
+pregeneration.resume.done=Pregeneration resumed.
+pregeneration.resume.nothing=No pregeneration is paused.
+pregeneration.cancel.done=Pregeneration cancelled. The chunks it generated are kept.
+pregeneration.cancel.nothing=There is no pregeneration to cancel.
+pregeneration.state.none=No pregeneration is running.
+pregeneration.state.finished=Pregeneration has finished.
+pregeneration.state.paused=Pregeneration is paused.
+pregeneration.state.preparing=Looking up which chunks are already saved.
+pregeneration.state.checking=Checking that every chunk was saved.
+pregeneration.state.running=Pregeneration is running.
+pregeneration.state.slowticks=Pregeneration is waiting, as the server is running slowly.
+pregeneration.state.memory=Pregeneration is waiting for free memory.
+pregeneration.progress={done} of {total} chunks ({percent}%), {failed} failed, {speed} a second
+pregeneration.timeleft=About {time} left
