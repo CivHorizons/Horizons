@@ -31,6 +31,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql:13.15.0")
     implementation("io.prometheus:prometheus-metrics-core:1.10.0")
     implementation("io.prometheus:prometheus-metrics-exporter-httpserver:1.10.0")
+    implementation("io.prometheus:prometheus-metrics-instrumentation-jvm:1.10.0")
 
     testImplementation(kotlin("test"))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))

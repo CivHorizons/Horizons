@@ -1,8 +1,10 @@
 package net.civhorizons.horizons.metrics
 
 import io.prometheus.metrics.core.metrics.Counter
+import io.prometheus.metrics.core.metrics.CounterWithCallback
 import io.prometheus.metrics.core.metrics.GaugeWithCallback
 import io.prometheus.metrics.core.metrics.Histogram
+import io.prometheus.metrics.core.metrics.Info
 import io.prometheus.metrics.model.registry.Collector
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 import java.util.concurrent.atomic.AtomicBoolean
@@ -40,30 +42,70 @@ class Metrics(private val logSevere: (message: String, cause: Throwable) -> Unit
 
     /**
      * A value that goes up and down.
+     *
+     * [read] reports it each time the metrics are read, for each combination of
+     * label values.
+     *
+     * It runs off the world threads, only touch what is safe to read.
      */
-    @Suppress("TooGenericExceptionCaught")
     fun gauge(name: String, help: String, vararg labels: String, read: (GaugeWithCallback.Callback) -> Unit) {
-        val failed = AtomicBoolean()
+        val guard = ReadGuard(name)
         val gauge = GaugeWithCallback.builder().name(name).help(help).labelNames(*labels)
-            .callback { callback ->
-                // One failing value must not take the others down with it
-                try {
-                    read(callback)
-                    failed.set(false)
-                } catch (e: Exception) {
-                    if (!failed.getAndSet(true)) logSevere("Reading the metric $name failed", e)
-                }
-            }
+            .callback { callback -> guard.run { read(callback) } }
             .build()
         register(name, gauge)
     }
 
+    /**
+     * A count something else already keeps, which only goes up while the server runs. [read] works like in [gauge].
+     */
+    fun runningTotal(name: String, help: String, vararg labels: String, read: (CounterWithCallback.Callback) -> Unit) {
+        val guard = ReadGuard(name)
+        val counter = CounterWithCallback.builder().name(name).help(help).labelNames(*labels)
+            .callback { callback -> guard.run { read(callback) } }
+            .build()
+        register(name, counter)
+    }
+
+    /**
+     * Fixed facts, such as versions, by label.
+     */
+    fun info(name: String, help: String, facts: Map<String, String>) {
+        val info = Info.builder().name(name).help(help).labelNames(*facts.keys.toTypedArray()).build()
+        info.setLabelValues(*facts.values.toTypedArray())
+        register(name, info)
+    }
+
+    /**
+     * Add ready-made metrics that register themselves.
+     */
+    fun include(name: String, register: (PrometheusRegistry) -> Unit) = registering(name) { register(registry) }
+
+    private fun register(name: String, collector: Collector) = registering(name) { registry.register(collector) }
+
     @Suppress("TooGenericExceptionCaught")
-    private fun register(name: String, collector: Collector) {
+    private fun registering(name: String, register: () -> Unit) {
         try {
-            registry.register(collector)
+            register()
         } catch (e: Exception) {
             logSevere("The metric $name can't be registered, leaving it out", e)
+        }
+    }
+
+    /**
+     * Keeps a value that can't be read from taking the others down with it.
+     */
+    private inner class ReadGuard(private val name: String) {
+        private val failed = AtomicBoolean()
+
+        @Suppress("TooGenericExceptionCaught")
+        fun run(read: () -> Unit) {
+            try {
+                read()
+                failed.set(false)
+            } catch (e: Exception) {
+                if (!failed.getAndSet(true)) logSevere("Reading the metric $name failed", e)
+            }
         }
     }
 

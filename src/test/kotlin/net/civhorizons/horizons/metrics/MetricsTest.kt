@@ -40,6 +40,18 @@ class MetricsTest {
     }
 
     @Test
+    fun `running totals and facts can be read over HTTP`() {
+        metrics.runningTotal("test_sent_bytes_total", "Sent") { it.call(12.0) }
+        metrics.info("test_build_info", "Versions", mapOf("version" to "1.2.3"))
+
+        val body = read()
+
+        assertContains(body, "test_sent_bytes_total 12.0")
+        assertContains(body, "test_build_info{version=\"1.2.3\"} 1")
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
     fun `the endpoint works before anything is registered`() {
         assertEquals("", read())
     }

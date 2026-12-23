@@ -6,7 +6,7 @@ import net.civhorizons.horizons.Horizons
 /**
  * Prometheus Metrics Module
  */
-class MetricsModule(private val configHandle: Config<MetricsConfig>) {
+class MetricsModule(private val horizons: Horizons, private val configHandle: Config<MetricsConfig>) {
 
     val config: MetricsConfig get() = configHandle.get()
 
@@ -22,6 +22,9 @@ class MetricsModule(private val configHandle: Config<MetricsConfig>) {
 
             val config = config
             if (!config.enabled) return
+
+            ServerMetrics(metrics).register(horizons.manifest.version.toString())
+
             endpoint = MetricsEndpoint(metrics, config.address, config.port)
             LOGGER.atInfo().log("Serving metrics at http://${config.address}:${config.port}/metrics")
         } catch (e: Exception) {

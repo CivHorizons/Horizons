@@ -30,7 +30,7 @@ import net.civhorizons.horizons.world.WorldModule
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
     // Early runs. These modules MUST be created first, for others to use them and to run critical setup
-    val metricsModule = MetricsModule(withConfig("Config/Metrics", MetricsConfig.CODEC))
+    val metricsModule = MetricsModule(this, withConfig("Config/Metrics", MetricsConfig.CODEC))
     val menuModule = MenuModule(this)
     val databaseModule = DatabaseModule(withConfig("Config/Database", DatabaseConfig.CODEC))
     val playerModule = PlayerModule(this)
