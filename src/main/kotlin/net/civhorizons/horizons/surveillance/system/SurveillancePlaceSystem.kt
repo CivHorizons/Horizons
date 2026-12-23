@@ -7,10 +7,11 @@ import com.hypixel.hytale.component.dependency.Dependency
 import com.hypixel.hytale.component.dependency.Order
 import com.hypixel.hytale.component.dependency.SystemDependency
 import com.hypixel.hytale.component.query.Query
-import com.hypixel.hytale.component.system.EntityEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.surveillance.LogAction
 import net.civhorizons.horizons.surveillance.LogDetail
@@ -27,7 +28,8 @@ import net.civhorizons.horizons.surveillance.surveillanceTranslation
  */
 class SurveillancePlaceSystem(
     private val service: SurveillanceService,
-) : EntityEventSystem<EntityStore, PlaceBlockEvent>(PlaceBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<PlaceBlockEvent>(PlaceBlockEvent::class.java, metrics) {
 
     override fun getQuery(): Query<EntityStore> = PlayerRef.getComponentType()
 

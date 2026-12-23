@@ -3,6 +3,7 @@ package net.civhorizons.horizons.database
 import com.hypixel.hytale.server.core.util.Config
 import com.zaxxer.hikari.HikariDataSource
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
@@ -15,7 +16,7 @@ import javax.sql.DataSource
  *
  * If the database can't be reached, setup throws.
  */
-class DatabaseModule(private val configHandle: Config<DatabaseConfig>) {
+class DatabaseModule(val horizons: Horizons, private val configHandle: Config<DatabaseConfig>) {
 
     val config: DatabaseConfig get() = configHandle.get()
 
@@ -32,16 +33,19 @@ class DatabaseModule(private val configHandle: Config<DatabaseConfig>) {
     lateinit var loaderExecutor: ExecutorService
         private set
 
+    val sectionLoadMetrics = SectionLoadMetrics(horizons.metricsModule.api)
+
     fun setup() {
         LOGGER.atInfo().log("Database module starting...")
         configHandle.save()
 
         val config = config
-        pool = Postgres.createPool(config)
+        val metricsApi = horizons.metricsModule.api
+        pool = Postgres.createPool(config, metricsApi)
         Postgres.migrate(pool)
 
         loaderExecutor = Executors.newFixedThreadPool(LOADER_THREADS, numberedThreads("Horizons-DatabaseLoader"))
-        writer = DatabaseWriter(pool, config.flushIntervalMs.toLong()) { message, cause ->
+        writer = DatabaseWriter(pool, config.flushIntervalMs.toLong(), metricsApi) { message, cause ->
             LOGGER.atSevere().withCause(cause).log(message)
         }.also { it.start() }
         LOGGER.atInfo().log("Connected to ${config.resolvedUrl()}")

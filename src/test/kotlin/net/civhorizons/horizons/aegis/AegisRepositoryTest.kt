@@ -4,6 +4,7 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupWriteDomain
+import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -24,7 +25,7 @@ class AegisRepositoryTest {
     @BeforeTest
     fun setUp() {
         TestDatabase.reset()
-        writer = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         writes = writer.register(AegisWriteDomain)
     }

@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.SectionLoader
 import net.civhorizons.horizons.database.SectionPos
+import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 import java.util.concurrent.ExecutorService
@@ -20,9 +21,10 @@ class SurveillanceLoader(
     executor: ExecutorService,
     private val sectionType: ComponentType<ChunkStore, SurveillanceSection>,
     logger: HytaleLogger,
+    metrics: SectionLoadMetrics,
 ) : AutoCloseable {
 
-    private val loader = SectionLoader("Surveillance", executor, logger, ::load, ::apply)
+    private val loader = SectionLoader("Surveillance", executor, logger, metrics, ::load, ::apply)
 
     /**
      * Load the blocks of the main grid section at [section] in [world]. Safe to call from any thread.

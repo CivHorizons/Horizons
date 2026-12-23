@@ -49,6 +49,7 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
             sectionType,
             crackedType,
             LOGGER,
+            database.sectionLoadMetrics,
         )
         horizons.chunkStoreRegistry.registerSystem(EnsureReinforcementSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(ReinforcementSectionLoadSystem(sectionType, loader))
@@ -60,11 +61,12 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
             ReinforcementPlayerState(),
         ) { config }
 
-        horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementExplosionSystem(service))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service))
+        val systemMetrics = horizons.metricsModule.systemMetrics
+        horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementExplosionSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service, systemMetrics))
         val infoSparkles = ReinforcementInfoSparkleSystem(service, sectionType)
         horizons.entityStoreRegistry.registerSystem(infoSparkles)
 

@@ -5,10 +5,11 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
-import com.hypixel.hytale.component.system.EntityEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.MaterialConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.State
@@ -29,7 +30,8 @@ import net.civhorizons.horizons.reinforcement.reinforcementTranslation
  */
 class ReinforcementDamageSystem(
     private val service: ReinforcementService,
-) : EntityEventSystem<EntityStore, DamageBlockEvent>(DamageBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<DamageBlockEvent>(DamageBlockEvent::class.java, metrics) {
 
     // Every entity, so NPCs break reinforcements too
     override fun getQuery(): Query<EntityStore> = Archetype.empty()

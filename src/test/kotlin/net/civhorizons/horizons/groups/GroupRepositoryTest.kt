@@ -4,6 +4,7 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group.GroupInviteData
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.sql.Timestamp
 import java.util.UUID
@@ -28,7 +29,7 @@ class GroupRepositoryTest {
     @BeforeTest
     fun setUp() {
         TestDatabase.reset()
-        writer = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         groups = writer.register(GroupWriteDomain)
         invites = writer.register(GroupInviteWriteDomain)
     }

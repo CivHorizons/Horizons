@@ -4,12 +4,13 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
-import com.hypixel.hytale.component.system.EntityEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent
 import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.surveillance.LogAction
 import net.civhorizons.horizons.surveillance.LogDetail
 import net.civhorizons.horizons.surveillance.SurveillanceService
@@ -19,7 +20,8 @@ import net.civhorizons.horizons.surveillance.SurveillanceService
  */
 class SurveillanceContainerSystem(
     private val service: SurveillanceService,
-) : EntityEventSystem<EntityStore, UseBlockEvent.Post>(UseBlockEvent.Post::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<UseBlockEvent.Post>(UseBlockEvent.Post::class.java, metrics) {
 
     override fun getQuery(): Query<EntityStore> = PlayerRef.getComponentType()
 

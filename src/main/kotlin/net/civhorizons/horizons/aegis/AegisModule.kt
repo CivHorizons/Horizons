@@ -39,8 +39,9 @@ class AegisModule(val horizons: Horizons, private val configHandle: Config<Aegis
         reinforcement.store.addListener(service)
         reinforcement.store.addGuard(service)
 
-        horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service))
-        horizons.entityStoreRegistry.registerSystem(AegisUseSystem(service))
+        val systemMetrics = horizons.metricsModule.systemMetrics
+        horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(AegisUseSystem(service, systemMetrics))
 
         val menu = horizons.menuModule
         menu.register(MenuTab(MENU_TAB, aegisTranslation("tab.title"), "Pages/Aegis/AegisTab.ui") { AegisTabPage(it) })

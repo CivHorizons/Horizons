@@ -15,6 +15,8 @@ import net.civhorizons.horizons.database.DatabaseModule
 import net.civhorizons.horizons.groups.GroupsConfig
 import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.menu.MenuModule
+import net.civhorizons.horizons.metrics.MetricsConfig
+import net.civhorizons.horizons.metrics.MetricsModule
 import net.civhorizons.horizons.player.PlayerModule
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
@@ -28,8 +30,9 @@ import net.civhorizons.horizons.world.WorldModule
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
 
     // Early runs. These modules MUST be created first, for others to use them and to run critical setup
+    val metricsModule = MetricsModule(this, withConfig("Config/Metrics", MetricsConfig.CODEC))
     val menuModule = MenuModule(this)
-    val databaseModule = DatabaseModule(withConfig("Config/Database", DatabaseConfig.CODEC))
+    val databaseModule = DatabaseModule(this, withConfig("Config/Database", DatabaseConfig.CODEC))
     val playerModule = PlayerModule(this)
 
     // Other modules, usually feature ones.
@@ -78,9 +81,13 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
         worldModule.setup()
         chatModule.setup()
         welcomeModule.setup()
+
+        // Last, so metrics can only be read once every module has registered its own
+        metricsModule.setup()
     }
 
     override fun shutdown() {
+        metricsModule.shutdown()
         surveillanceModule.shutdown()
         reinforcementModule.shutdown()
 

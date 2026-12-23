@@ -2,6 +2,8 @@ package net.civhorizons.horizons.database
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import net.civhorizons.horizons.database.metrics.PoolMetrics
+import net.civhorizons.horizons.metrics.MetricsAPI
 import org.flywaydb.core.Flyway
 import org.postgresql.ds.PGSimpleDataSource
 import javax.sql.DataSource
@@ -11,7 +13,7 @@ import javax.sql.DataSource
  */
 object Postgres {
 
-    fun createPool(config: DatabaseConfig): HikariDataSource {
+    fun createPool(config: DatabaseConfig, metricsApi: MetricsAPI): HikariDataSource {
         val source = PGSimpleDataSource().apply {
             setURL(config.resolvedUrl())
             user = config.resolvedUsername()
@@ -22,6 +24,7 @@ object Postgres {
                 poolName = "Horizons"
                 dataSource = source
                 maximumPoolSize = config.poolSize
+                metricsTrackerFactory = PoolMetrics(metricsApi)
                 // Throw from the constructor if the first connection fails
                 initializationFailTimeout = 1
             },

@@ -5,10 +5,11 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
-import com.hypixel.hytale.component.system.EntityEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 
 /**
  * Once a block is placed, any shaped block it touches, or that it is, takes the shape for its neighbours. The shaper
@@ -16,7 +17,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
  */
 class ShapePlaceSystem(
     private val shaper: BlockShaper,
-) : EntityEventSystem<EntityStore, PlaceBlockEvent>(PlaceBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<PlaceBlockEvent>(PlaceBlockEvent::class.java, metrics) {
 
     override fun getQuery(): Query<EntityStore> = Archetype.empty()
 
@@ -37,7 +39,8 @@ class ShapePlaceSystem(
  */
 class ShapeBreakSystem(
     private val shaper: BlockShaper,
-) : EntityEventSystem<EntityStore, BreakBlockEvent>(BreakBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<BreakBlockEvent>(BreakBlockEvent::class.java, metrics) {
 
     override fun getQuery(): Query<EntityStore> = Archetype.empty()
 

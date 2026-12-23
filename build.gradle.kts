@@ -29,6 +29,9 @@ dependencies {
     implementation("com.zaxxer:HikariCP:7.1.0")
     implementation("org.flywaydb:flyway-core:13.15.0")
     implementation("org.flywaydb:flyway-database-postgresql:13.15.0")
+    implementation("io.prometheus:prometheus-metrics-core:1.10.0")
+    implementation("io.prometheus:prometheus-metrics-exporter-httpserver:1.10.0")
+    implementation("io.prometheus:prometheus-metrics-instrumentation-jvm:1.10.0")
 
     testImplementation(kotlin("test"))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
@@ -96,6 +99,7 @@ tasks {
         relocate("org.postgresql", "$libs.postgresql")
         relocate("com.zaxxer.hikari", "$libs.hikari")
         relocate("org.flywaydb", "$libs.flywaydb")
+        relocate("io.prometheus", "$libs.prometheus")
     }
 
     build {

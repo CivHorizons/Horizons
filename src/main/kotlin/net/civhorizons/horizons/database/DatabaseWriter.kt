@@ -1,5 +1,7 @@
 package net.civhorizons.horizons.database
 
+import net.civhorizons.horizons.database.metrics.WriterMetrics
+import net.civhorizons.horizons.metrics.MetricsAPI
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentHashMap
@@ -8,7 +10,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
 import kotlin.math.min
 
@@ -41,6 +42,7 @@ interface WriteDomain<K : Any, V : Any> {
 class DatabaseWriter(
     private val dataSource: DataSource,
     private val intervalMs: Long,
+    metricsApi: MetricsAPI,
     private val logSevere: (message: String, cause: Throwable?) -> Unit,
 ) : AutoCloseable {
 
@@ -116,14 +118,15 @@ class DatabaseWriter(
     private var consecutiveFailures = 0
     private var nextAttemptAt = 0L
 
-    val flushCount = AtomicLong()
-    val failureCount = AtomicLong()
-    val lastFlushNanos = AtomicLong()
+    private val metrics = WriterMetrics(metricsApi) { channels.associate { it.domain.name to it.pendingCount } }
 
     val pendingCount: Int get() = channels.sumOf { it.pendingCount }
 
     fun <K : Any, V : Any> register(domain: WriteDomain<K, V>): Channel<K, V> =
-        Channel(domain).also { channels.add(it) }
+        Channel(domain).also {
+            channels.add(it)
+            metrics.registered(domain.name)
+        }
 
     fun start() {
         task = executor.scheduleWithFixedDelay(::tick, intervalMs, intervalMs, TimeUnit.MILLISECONDS)
@@ -153,14 +156,13 @@ class DatabaseWriter(
                 writeIsolated(batches)
             }
             batches.forEach { (channel, batch) -> channel.committed(batch) }
-            lastFlushNanos.set(System.nanoTime() - start)
-            flushCount.incrementAndGet()
+            metrics.flushed(System.nanoTime() - start)
             consecutiveFailures = 0
             nextAttemptAt = 0L
             true
         } catch (e: Exception) {
             batches.forEach { (channel, batch) -> channel.failed(batch) }
-            failureCount.incrementAndGet()
+            metrics.failed()
             consecutiveFailures++
             val backoff = min(MAX_BACKOFF_MS, intervalMs shl min(consecutiveFailures, MAX_BACKOFF_SHIFT))
             nextAttemptAt = System.currentTimeMillis() + backoff
@@ -192,15 +194,21 @@ class DatabaseWriter(
     private fun writeIsolated(batches: List<Pair<Channel<*, *>, Map<*, *>>>) = dataSource.connection.use { connection ->
         connection.autoCommit = false
         try {
-            for ((channel, batch) in batches) writeChannelIsolated(connection, channel, batch)
+            val rejections = batches.map { (channel, batch) ->
+                channel to writeChannelIsolated(connection, channel, batch)
+            }
             connection.commit()
+            rejections.forEach { (channel, count) -> metrics.rejected(channel.domain.name, count) }
         } catch (e: Exception) {
             connection.rollback()
             throw e
         }
     }
 
-    private fun writeChannelIsolated(connection: Connection, channel: Channel<*, *>, batch: Map<*, *>) {
+    /**
+     * @return how many changes the database rejected
+     */
+    private fun writeChannelIsolated(connection: Connection, channel: Channel<*, *>, batch: Map<*, *>): Int {
         var remaining: Map<*, *> = batch
         var rejections: Map<Any?, SQLException> = emptyMap()
         while (remaining.isNotEmpty()) {
@@ -213,6 +221,7 @@ class DatabaseWriter(
         rejections.forEach { (key, cause) ->
             logSevere("The database rejected a ${channel.domain.name} change to $key, dropping it", cause)
         }
+        return rejections.size
     }
 
     /**

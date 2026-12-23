@@ -11,6 +11,8 @@ import net.civhorizons.horizons.reinforcement.ReinforcementKey
 import net.civhorizons.horizons.reinforcement.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.metrics.readOverHttp
+import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.sql.Connection
 import java.sql.SQLException
@@ -19,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -31,7 +34,7 @@ class DatabaseWriterTest {
     @BeforeTest
     fun reset() = TestDatabase.reset()
 
-    private fun writer() = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+    private fun writer() = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
 
     private fun reinforcement(group: UUID, health: Float) =
         BlockReinforcement(group, "Stone", health, 10f, "Rock_Stone", 1_000L)
@@ -70,7 +73,7 @@ class DatabaseWriterTest {
 
     @Test
     fun `a failed flush is put back without overwriting newer changes`() {
-        val writer = DatabaseWriter(TestDatabase.dataSource, 1000, TestDatabase::logSevere)
+        val writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         var fail = true
         var written: Map<String, Int> = emptyMap()
         lateinit var channel: DatabaseWriter.Channel<String, Int>
@@ -130,9 +133,11 @@ class DatabaseWriterTest {
     /**
      * A test domain that records what it wrote, and refuses [rejected] keys the way a constraint would.
      */
-    private class RecordingDomain(private val rejected: Set<String>, private val sqlState: String = "23505") :
-        WriteDomain<String, Int> {
-        override val name = "test"
+    private class RecordingDomain(
+        private val rejected: Set<String>,
+        private val sqlState: String = "23505",
+        override val name: String = "test",
+    ) : WriteDomain<String, Int> {
         val written = HashMap<String, Int>()
 
         override fun flush(connection: Connection, batch: Map<String, Int>) {
@@ -144,7 +149,7 @@ class DatabaseWriterTest {
     @Test
     fun `a rejected change is dropped and the rest are saved`() {
         val logged = mutableListOf<String>()
-        val writer = DatabaseWriter(TestDatabase.dataSource, 1000) { message, _ -> logged += message }
+        val writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics()) { message, _ -> logged += message }
         val domain = RecordingDomain(rejected = setOf("bad"))
         val channel = writer.register(domain)
         channel.enqueue("a", 1)
@@ -155,6 +160,31 @@ class DatabaseWriterTest {
         assertEquals(mapOf("a" to 1, "c" to 3), domain.written)
         assertEquals(0, writer.pendingCount)
         assertTrue(logged.single().contains("bad"))
+    }
+
+    @Test
+    fun `flushes, failures, rejections and pending changes are measured`() {
+        val metrics = testMetrics()
+        val writer = DatabaseWriter(TestDatabase.dataSource, 1000, metrics) { _, _ -> }
+        val rejecting = writer.register(RecordingDomain(rejected = setOf("bad")))
+        rejecting.enqueue("bad", 1)
+        rejecting.enqueue("good", 2)
+        writer.flushOnce()
+
+        val afterRejection = metrics.readOverHttp()
+        assertContains(afterRejection, "horizons_database_flush_seconds_count 1")
+        assertContains(afterRejection, "horizons_database_flush_failures_total 0.0")
+        assertContains(afterRejection, "horizons_database_rejected_changes_total{domain=\"test\"} 1.0")
+        assertContains(afterRejection, "horizons_database_pending_changes{domain=\"test\"} 0.0")
+
+        val failing = writer.register(RecordingDomain(rejected = setOf("a"), sqlState = "08006", name = "failing"))
+        failing.enqueue("a", 1)
+        writer.flushOnce()
+
+        val afterFailure = metrics.readOverHttp()
+        assertContains(afterFailure, "horizons_database_flush_failures_total 1.0")
+        assertContains(afterFailure, "horizons_database_pending_changes{domain=\"failing\"} 1.0")
+        assertContains(afterFailure, "horizons_database_rejected_changes_total{domain=\"failing\"} 0.0")
     }
 
     @Test
@@ -216,7 +246,7 @@ class DatabaseWriterTest {
     @Test
     fun `changes after the shutdown flush are reported as lost`() {
         val logged = mutableListOf<String>()
-        val writer = DatabaseWriter(TestDatabase.dataSource, 1000) { message, _ -> logged += message }
+        val writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics()) { message, _ -> logged += message }
         val channel = writer.register(RecordingDomain(rejected = emptySet()))
         writer.start()
         channel.enqueue("before", 1)

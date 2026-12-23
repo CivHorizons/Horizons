@@ -5,10 +5,11 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
-import com.hypixel.hytale.component.system.EntityEventSystem
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.metrics.SystemMetrics
+import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
@@ -25,7 +26,8 @@ import net.civhorizons.horizons.reinforcement.reinforcementTranslation
  */
 class ReinforcementBreakSystem(
     private val service: ReinforcementService,
-) : EntityEventSystem<EntityStore, BreakBlockEvent>(BreakBlockEvent::class.java) {
+    metrics: SystemMetrics,
+) : TimedEntityEventSystem<BreakBlockEvent>(BreakBlockEvent::class.java, metrics) {
 
     override fun getQuery(): Query<EntityStore> = Archetype.empty()
 
