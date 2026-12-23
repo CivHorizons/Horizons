@@ -18,7 +18,7 @@ version = findProperty("pluginVersion") as String
 repositories {
     mavenLocal()
     mavenCentral()
-    maven("https://maven.pkg.github.com/ci()horizons/puppet") {
+    maven("https://maven.pkg.github.com/civhorizons/puppet") {
         name = "GitHubPackages"
         credentials(PasswordCredentials::class)
     }
@@ -35,7 +35,6 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
-    testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
 }
 
 // The Hytale server jar is provided by hytale-tools on the main compile classpath only.
@@ -102,10 +101,27 @@ tasks {
     build {
         dependsOn(shadowJar)
     }
+}
 
-    test {
-        useJUnitPlatform()
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("integration")
     }
+}
+
+val integrationTest = tasks.register<Test>("integrationTest") {
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+
+    useJUnitPlatform {
+        includeTags("integration")
+    }
+    shouldRunAfter(tasks.test)
+}
+
+tasks.check {
+    dependsOn(integrationTest)
 }
 
 detekt {

@@ -4,6 +4,7 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group.GroupInviteData
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import org.junit.jupiter.api.Tag
 import java.sql.Timestamp
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -13,6 +14,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class GroupRepositoryTest {
 
     private val owner = UUID.randomUUID()

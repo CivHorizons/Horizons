@@ -32,10 +32,14 @@ For a hotfix, branch `hotfix/X.Y.Z` from `main` and follow the same steps.  Keep
 ## Code Quality and Testing
 
 To maintain high code quality, there are a few helpful tools put in place.
-Both run on every pull request, and must pass before it is merged.
+These run on every pull request, and must pass before it is merged. Run them all with `./gradlew check`.
 
 - Detekt for Static Code Analysis: A tool that checks for code smells and potential issues in your code. Run it with `./gradlew detekt`.
-- Unit tests: Run them with `./gradlew test`. They need Docker running.
+- Unit tests: Tests of the rules and logic on their own. Run them with `./gradlew test`.
+- Integration tests: Tests against a real Postgres database. Run them with `./gradlew integrationTest`. They need Docker running.
+
+Scenarios play the game with fake players on a local server, and don't run on pull requests. Run them with `./gradlew runScenarios`.
+They need the development database, and the [Books and Papers](https://www.curseforge.com/hytale/mods/books-and-papers) mod in `run/mods`.
 
 [Github Issues]: https://github.com/CivHorizons/Horizons/issues
 [Help Wanted]: https://github.com/CivHorizons/Horizons/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Status%3A%20Help%20Wanted%22

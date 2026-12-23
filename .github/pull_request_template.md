@@ -9,6 +9,6 @@
 
 ## TODO
 <!--  If anything still needs to be done on this PR, please enumerate it here -->
-- [ ]
+- [ ] Scenarios pass (`./gradlew runScenarios`), if this changes how something behaves in game
 
 Resolves # <!-- If this PR fixes an issue, please link it here -->

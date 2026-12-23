@@ -8,12 +8,14 @@ import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class ReinforcementRepositoryTest {
 
     private val world = UUID.randomUUID()

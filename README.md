@@ -23,7 +23,8 @@ The server refuses to start if it can't reach the database. Set `HORIZONS_DB_URL
 
 Run `./gradlew runServer` to launch, with `run/` as the server directory.
 
-Tests start their own throwaway Postgres with Testcontainers, so Docker must be running for `./gradlew test`.
+Run `./gradlew test` for the unit tests, and `./gradlew integrationTest` for the ones that use a database. Those start
+their own throwaway Postgres with Testcontainers, so Docker must be running. `./gradlew check` runs both, and detekt.
 
 Running with `-Ddebug=true` opens the debugger on port 5005; add `-Dhotswap=true` for hot swap.
 
