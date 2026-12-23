@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.component.ResourceType
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
@@ -11,6 +12,7 @@ import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import java.util.concurrent.ExecutorService
 
 /**
@@ -23,6 +25,7 @@ class ReinforcementLoader(
     private val writes: DatabaseWriter.Channel<ReinforcementKey, ReinforcementChange>,
     executor: ExecutorService,
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
+    private val crackedType: ResourceType<ChunkStore, CrackedSections>,
     logger: HytaleLogger,
     metrics: SectionLoadMetrics,
 ) : AutoCloseable {
@@ -54,7 +57,10 @@ class ReinforcementLoader(
             val ref = grid.getChunkSectionReference(pos.x, pos.y, pos.z)?.takeIf { it.isValid } ?: return@forEach
             val section = grid.store.getComponent(ref, sectionType) ?: return@forEach
             // Already filled by an earlier request, and possibly changed since
-            if (section.isLoading) section.fill(entries)
+            if (section.isLoading) {
+                section.fill(entries)
+                grid.store.getResource(crackedType).track(ref, section)
+            }
         }
     }
 
