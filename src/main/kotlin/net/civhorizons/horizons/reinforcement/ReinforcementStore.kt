@@ -2,6 +2,7 @@ package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.ResourceType
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -12,6 +13,7 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import org.joml.Vector3i
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -45,6 +47,7 @@ interface ReinforcementListener {
  */
 class ReinforcementStore(
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
+    private val crackedType: ResourceType<ChunkStore, CrackedSections>,
     private val writes: DatabaseWriter.Channel<ReinforcementKey, ReinforcementChange>,
 ) {
 
@@ -151,6 +154,7 @@ class ReinforcementStore(
         val origin = location.origin
         val previous = section[origin.x, origin.y, origin.z]
         section.put(origin.x, origin.y, origin.z, reinforcement)
+        trackCracks(location, section)
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))
         listeners.forEach { it.onReinforced(location, reinforcement, previous) }
     }
@@ -166,14 +170,19 @@ class ReinforcementStore(
     }
 
     /**
-     * Save a reinforcement whose health was changed in place.
+     * Save a reinforcement whose health was changed in place, and update the block's cracks to match.
      */
     fun markNeedsSaving(location: Location) {
         val section = location.section?.takeUnless { location.isLoading } ?: return
         val origin = location.origin
         val reinforcement = section[origin.x, origin.y, origin.z] ?: return
+        section.markCracked(origin.x, origin.y, origin.z)
+        trackCracks(location, section)
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))
     }
+
+    private fun trackCracks(location: Location, section: BlockReinforcementSection) =
+        location.grid.store.getResource(crackedType).track(location.sectionRef, section)
 
     private fun sectionRef(grid: ChunkGrid, x: Int, y: Int, z: Int): Ref<ChunkStore>? =
         grid.getChunkSectionReferenceAtBlock(x, y, z)?.takeIf { it.isValid }

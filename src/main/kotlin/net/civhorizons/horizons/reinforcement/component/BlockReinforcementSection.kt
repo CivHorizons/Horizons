@@ -5,6 +5,7 @@ import com.hypixel.hytale.math.util.ChunkUtil
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet
 import java.util.UUID
 
 /**
@@ -28,6 +29,12 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
 
     private var reinforcements: Short2ObjectMap<BlockReinforcement>? = null
 
+    // Blocks whose cracks need looking after: those with a damaged reinforcement, and those that lost or restored one
+    // and haven't had their cracks cleaned up yet
+    private var cracks: ShortOpenHashSet? = null
+
+    val hasCracks: Boolean get() = cracks != null
+
     val size: Int get() = reinforcements?.size ?: 0
 
     val isLoading: Boolean get() = state == State.LOADING
@@ -42,6 +49,7 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
     fun put(x: Int, y: Int, z: Int, reinforcement: BlockReinforcement) {
         val map = reinforcements ?: Short2ObjectOpenHashMap<BlockReinforcement>().also { reinforcements = it }
         map.put(key(x, y, z), reinforcement)
+        if (reinforcement.isDamaged) markCracked(x, y, z)
     }
 
     fun remove(x: Int, y: Int, z: Int): BlockReinforcement? {
@@ -49,6 +57,28 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
         val removed = map.remove(key(x, y, z))
         if (map.isEmpty()) reinforcements = null
         return removed
+    }
+
+    /**
+     * Look after the cracks of the block at world coordinates [x], [y], [z], whose reinforcement was damaged in place.
+     */
+    fun markCracked(x: Int, y: Int, z: Int) {
+        val set = cracks ?: ShortOpenHashSet().also { cracks = it }
+        set.add(key(x, y, z))
+    }
+
+    /**
+     * Stop looking after the cracks of every block [action] returns false for. It's given the block's reinforcement,
+     * or null if that is gone.
+     */
+    fun retainCracks(action: (index: Int, reinforcement: BlockReinforcement?) -> Boolean) {
+        val set = cracks ?: return
+        val iterator = set.iterator()
+        while (iterator.hasNext()) {
+            val key = iterator.nextShort()
+            if (!action(key.toInt(), reinforcements?.get(key))) iterator.remove()
+        }
+        if (set.isEmpty()) cracks = null
     }
 
     fun forEach(action: (index: Int, reinforcement: BlockReinforcement) -> Unit) {
@@ -60,11 +90,13 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
      */
     fun fill(entries: Map<BlockPos, BlockReinforcement>) {
         reinforcements = null
+        cracks = null
         entries.forEach { (pos, reinforcement) -> put(pos.x, pos.y, pos.z, reinforcement) }
         state = State.READY
     }
 
     override fun clone(): BlockReinforcementSection = BlockReinforcementSection(state).also { copy ->
+        copy.cracks = cracks?.clone()
         reinforcements?.let { map ->
             copy.reinforcements = Short2ObjectOpenHashMap<BlockReinforcement>(map.size).apply {
                 map.short2ObjectEntrySet().forEach { put(it.shortKey, it.value.copy()) }
@@ -99,4 +131,6 @@ data class BlockReinforcement(
     var maxHealth: Float = 0f,
     var blockId: String = "",
     var createdAt: Long = 0L,
-)
+) {
+    val isDamaged: Boolean get() = health < maxHealth
+}
