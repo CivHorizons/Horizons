@@ -1,11 +1,13 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.ScenarioContext
+import kotlin.math.abs
 
 /**
  * Scenario steps for reinforcements.
@@ -99,4 +101,31 @@ interface ReinforcementSteps : ScenarioContext {
             val isDamaged = reinforcement.health < reinforcement.maxHealth
             if (isDamaged != damaged) fail("It is at ${reinforcement.health} of ${reinforcement.maxHealth}")
         }
+
+    /**
+     * The health of the block itself at [at], from 0 to 1, which its cracks show.
+     */
+    fun blockHealthAt(at: Pos): Float = onWorld {
+        val location = checkNotNull(blockLocation(at)) { "There is no block at $at" }
+        val section = location.grid.store.getComponent(location.sectionRef, BlockHealthSection.getComponentType())
+        checkNotNull(section).getHealth(location.origin.x, location.origin.y, location.origin.z)
+    }
+
+    /**
+     * Expect the block at [at] to be cracked by as much as its reinforcement is damaged, or to have no cracks.
+     */
+    fun expectCracks(at: Pos, cracked: Boolean = true) {
+        var found = ""
+        val expected = if (cracked) "has cracks matching its reinforcement" else "has no cracks"
+        eventually("$at $expected", explain = { found }) {
+            val fraction = reinforcementAt(at)?.let { it.health / it.maxHealth }
+            val health = blockHealthAt(at)
+            found = "The block is at $health and the reinforcement at $fraction"
+            fraction != null && (health < 1f) == cracked && abs(health - fraction) < CRACK_TOLERANCE
+        }
+    }
+
+    private companion object {
+        const val CRACK_TOLERANCE = 0.01f
+    }
 }

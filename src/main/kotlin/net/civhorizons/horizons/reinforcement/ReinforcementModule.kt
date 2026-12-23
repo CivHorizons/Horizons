@@ -6,8 +6,10 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementCrackSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementDamageSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSystem
@@ -35,6 +37,7 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
             BlockReinforcementSection::class.java,
             ::BlockReinforcementSection,
         )
+        val crackedType = horizons.chunkStoreRegistry.registerResource(CrackedSections::class.java, ::CrackedSections)
 
         // Registered after groups on the writer, since reinforcements reference them
         val database = horizons.databaseModule
@@ -44,13 +47,15 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
             writes,
             database.loaderExecutor,
             sectionType,
+            crackedType,
             LOGGER,
         )
         horizons.chunkStoreRegistry.registerSystem(EnsureReinforcementSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(ReinforcementSectionLoadSystem(sectionType, loader))
+        horizons.chunkStoreRegistry.registerSystem(ReinforcementCrackSystem(sectionType, crackedType))
 
         service = ReinforcementService(
-            ReinforcementStore(sectionType, writes),
+            ReinforcementStore(sectionType, crackedType, writes),
             horizons.groupsModule.api,
             ReinforcementPlayerState(),
         ) { config }
