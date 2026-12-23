@@ -24,7 +24,8 @@ import net.civhorizons.horizons.reinforcement.reinforcementTranslation
  *
  * Damage to a reinforced block goes into the reinforcement instead of the block, so it can't regenerate the way
  * vanilla block damage does.
- * The block's own health is only set to mirror the reinforcement's remaining fraction, so its cracks show progress. TODO: Vanilla "regen" fades this between hits.
+ * The block's own health is only set to mirror the reinforcement's remaining fraction, so its cracks show progress.
+ * Known limitation: vanilla "regen" fades the cracks between hits.
  */
 class ReinforcementDamageSystem(
     private val service: ReinforcementService,

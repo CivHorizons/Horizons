@@ -1,47 +1,75 @@
 $C = "../../Common.ui";
 
-// Full-screen menu: the screen is darkened and a row of tabs sits on top of one panel, like the game's own menu
+// Full-screen menu, like the game's own: a bar of tabs across the top of the screen, with the open tab's panels under it
 $C.@PageOverlay {
-  Background: #000000(0.7);
-  LayoutMode: Middle;
+  Background: #000000(0.55);
+  LayoutMode: Top;
 
-  // Tabs plus panel. Change the size here; every tab's pages share it.
-  Group #MenuWindow {
-    Anchor: (Width: 980, Height: 760);
-    LayoutMode: Top;
+  Group #TopBar {
+    Anchor: (Height: 80);
+    Background: #14283b(0.97);
 
-    // Each module's tab button is appended here; see Pages/Groups/GroupsTab.ui
-    Group #MenuTabs {
+    Group {
+      Anchor: (Width: 1200, Height: 80);
       LayoutMode: Left;
-      Anchor: (Height: 62, Left: 40, Bottom: -14);
-    }
 
-    $C.@DecoratedContainer {
-      FlexWeight: 1;
+      // Each module's tab button is appended here; see MenuTab.ui
+      Group #MenuTabs {
+        FlexWeight: 1;
+        LayoutMode: Left;
+      }
 
-      #Title {
+      Label #MenuTitle {
+        Style: (FontName: "Secondary", FontSize: 18, RenderBold: true, RenderUppercase: true, TextColor: #ffffff(0.8), VerticalAlignment: Center);
+      }
+
+      Group {
+        Anchor: (Width: 12);
+      }
+
+      // The key that opens the menu, as the player has it bound
+      Group {
+        LayoutMode: Middle;
+
+        HotkeyLabel {
+          InputBindingKey: "Horizons_OpenMenu";
+        }
+      }
+
+      Group {
+        Anchor: (Width: 12);
+      }
+
+      Group {
+        LayoutMode: Middle;
+        Anchor: (Width: 44);
+
         Group {
-          LayoutMode: Center;
-          Anchor: (Full: 0);
-
-          $C.@Title #PageTitle {}
-        }
-      }
-
-      #Content {
-        LayoutMode: Top;
-
-        Label #Status {
-          Anchor: (Bottom: 8);
-          Style: (TextColor: #ffcc66, Wrap: true);
-        }
-
-        Group #MenuBody {
-          FlexWeight: 1;
-          LayoutMode: Top;
+          Anchor: (Width: 44, Height: 44);
+          Background: "MenuLogo.png";
         }
       }
     }
+  }
+
+  Group {
+    Anchor: (Height: 2);
+    Background: #3a5872;
+  }
+
+  // Always takes its space, so a message doesn't move the panels
+  Group {
+    Anchor: (Width: 1200, Height: 62);
+
+    Label #Status {
+      Style: (TextColor: #ffcc66, FontSize: 17, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+    }
+  }
+
+  // Change the panels' size here; every tab's pages share it
+  Group #MenuBody {
+    Anchor: (Width: 1200, Height: 770);
+    LayoutMode: Top;
   }
 }
 

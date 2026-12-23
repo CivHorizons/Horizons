@@ -2,6 +2,7 @@ package net.civhorizons.horizons.player
 
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -9,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class PlayerServiceTest {
 
     private val id = UUID.randomUUID()

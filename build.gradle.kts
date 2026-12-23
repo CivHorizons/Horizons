@@ -5,26 +5,23 @@ plugins {
     id("java-library")
     id("idea")
     id("com.gradleup.shadow") version "9.3.1"
-    id("dev.detekt") version "main-SNAPSHOT"
+    id("dev.detekt") version "2.0.0-alpha.8"
 
     id("com.azuredoom.hytale-tools") version "1.0.54"
 
-    id("net.civhorizons.puppet")
+    id("net.civhorizons.puppet") version "0.1.0-SNAPSHOT"
 }
 
 group = findProperty("pluginGroup") as String
 version = findProperty("pluginVersion") as String
 
-// TODO: Remove this once Detekt 2.0.0-alpha.2 is available
-allprojects {
-    repositories {
-        maven("https://central.sonatype.com/repository/maven-snapshots/")
-    }
-}
-
 repositories {
     mavenLocal()
     mavenCentral()
+    maven("https://maven.pkg.github.com/civhorizons/puppet") {
+        name = "GitHubPackages"
+        credentials(PasswordCredentials::class)
+    }
 }
 
 dependencies {
@@ -38,7 +35,6 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
-    testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
 }
 
 // The Hytale server jar is provided by hytale-tools on the main compile classpath only.
@@ -87,6 +83,10 @@ puppet {
 }
 
 tasks {
+    jar {
+        archiveClassifier.set("plain")
+    }
+
     shadowJar {
         archiveBaseName.set(rootProject.name)
         archiveClassifier.set("")
@@ -101,10 +101,27 @@ tasks {
     build {
         dependsOn(shadowJar)
     }
+}
 
-    test {
-        useJUnitPlatform()
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("integration")
     }
+}
+
+val integrationTest = tasks.register<Test>("integrationTest") {
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+
+    useJUnitPlatform {
+        includeTags("integration")
+    }
+    shouldRunAfter(tasks.test)
+}
+
+tasks.check {
+    dependsOn(integrationTest)
 }
 
 detekt {

@@ -1,0 +1,51 @@
+$C = "../../Common.ui";
+
+@LabelStyle = LabelStyle(FontName: "Secondary", FontSize: 17, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
+
+// A tab in the menu's top bar. Each module has its own document using this with its icon, such as Groups/GroupsTab.ui.
+// The menu sets both labels to the tab's title, and shows #LabelSelected and #Selected in place of #Label on the open tab.
+@MenuTab = Button {
+  @Icon = "";
+
+  LayoutMode: Top;
+  Padding: (Horizontal: 22);
+  Style: (
+    Hovered: (Background: #ffffff(0.05)),
+    Pressed: (Background: #ffffff(0.08)),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Group {
+    Anchor: (Height: 77);
+    LayoutMode: Left;
+
+    Group {
+      LayoutMode: Middle;
+      Anchor: (Width: 26);
+
+      Group {
+        Anchor: (Width: 26, Height: 26);
+        Background: @Icon;
+      }
+    }
+
+    Group {
+      Anchor: (Width: 10);
+    }
+
+    Label #Label {
+      Style: (...@LabelStyle, TextColor: #8c9bab);
+    }
+
+    Label #LabelSelected {
+      Style: (...@LabelStyle, TextColor: #ffffff);
+      Visible: false;
+    }
+  }
+
+  Group #Selected {
+    Anchor: (Height: 3);
+    Background: #e8b95a;
+    Visible: false;
+  }
+};

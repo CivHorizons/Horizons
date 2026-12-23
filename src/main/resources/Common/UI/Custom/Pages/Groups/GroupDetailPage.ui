@@ -4,11 +4,6 @@ Group {
   FlexWeight: 1;
   LayoutMode: Top;
 
-  Label #MainTitle {
-    Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
-    Anchor: (Bottom: 12);
-  }
-
   Group #Body {
     LayoutMode: Top;
     FlexWeight: 1;
@@ -39,52 +34,48 @@ Group {
     }
   }
 
-  Group {
-    LayoutMode: Left;
-    Anchor: (Top: 8);
+  // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
+  Group #ManageButtons {
+    LayoutMode: Top;
+    Anchor: (Top: 12);
 
     Group {
-      FlexWeight: 1;
+      LayoutMode: Left;
+
+      Group {
+        FlexWeight: 1;
+      }
+
+      $C.@SecondaryTextButton #NewSubgroupButton {
+        @Text = "";
+      }
+
+      Group {
+        Anchor: (Width: 8);
+      }
+
+      $C.@SecondaryTextButton #RolesButton {
+        @Text = "";
+      }
     }
 
-    // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
-    Group #ManageButtons {
-      LayoutMode: Top;
+    Group {
+      Anchor: (Height: 8);
+    }
 
-      Group {
-        LayoutMode: Right;
+    Group {
+      LayoutMode: Left;
 
-        $C.@SecondaryTextButton #NewSubgroupButton {
-          @Text = "";
-        }
-
-        Group {
-          Anchor: (Width: 8);
-        }
-
-        $C.@SecondaryTextButton #RolesButton {
-          @Text = "";
-        }
+      $C.@CancelTextButton #DeleteButton {
+        @Text = "";
       }
 
       Group {
-        Anchor: (Height: 8);
+        FlexWeight: 1;
       }
 
-      Group {
-        LayoutMode: Right;
-
-        $C.@CancelTextButton #DeleteButton {
-          @Text = "";
-        }
-
-        Group {
-          Anchor: (Width: 8);
-        }
-
-        $C.@TextButton #InviteButton {
-          @Text = "";
-        }
+      $C.@TextButton #InviteButton {
+        @Text = "";
       }
     }
   }

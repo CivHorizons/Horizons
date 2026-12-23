@@ -538,7 +538,7 @@ class Group(
             CUSTOM,
         }
 
-        // TODO: Create some sort of permission registry
+        // Hardcoded for now, these could move to some sort of permission registry
         enum class Permission {
             INVITE_MEMBERS,
             REMOVE_MEMBERS,

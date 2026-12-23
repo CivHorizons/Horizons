@@ -1,57 +1,68 @@
 $C = "../../Common.ui";
 
-// Every Groups page: the player's groups and invites on the left, the current page in #GroupsMain on the right
+// Shared by every Groups page: the player's groups on the left, and the page itself on the right, titled by #MainTitle
 Group {
   FlexWeight: 1;
   LayoutMode: Left;
 
-  Group #GroupsSidebar {
-    Anchor: (Width: 320);
-    LayoutMode: Top;
+  $C.@DecoratedContainer {
+    Anchor: (Width: 410);
 
-    Label #SidebarHeader {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Bottom: 6);
+    #Title {
+      $C.@Title #SidebarHeader {}
     }
 
-    Label #SidebarEmptyLabel {
-      Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
-      Anchor: (Bottom: 6);
-    }
-
-    Group #SidebarGroupList {
-      FlexWeight: 1;
-      LayoutMode: TopScrolling;
-      ScrollbarStyle: $C.@DefaultScrollbarStyle;
-    }
-
-    Group #SidebarInvitesSection {
-      LayoutMode: Top;
-      Anchor: (Top: 12);
-
-      Label #SidebarInvitesHeader {
-        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+    #Content {
+      Label #SidebarEmptyLabel {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
         Anchor: (Bottom: 6);
       }
 
-      Group #SidebarInviteList {
-        LayoutMode: Top;
+      Group #SidebarGroupList {
+        FlexWeight: 1;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
       }
-    }
 
-    $C.@TextButton #SidebarCreateButton {
-      @Text = "";
-      @Anchor = (Top: 12);
+      Group #SidebarInvitesSection {
+        LayoutMode: Top;
+        Anchor: (Top: 12);
+
+        Label #SidebarInvitesHeader {
+          Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+          Anchor: (Bottom: 6);
+        }
+
+        Group #SidebarInviteList {
+          LayoutMode: Top;
+        }
+      }
+
+      $C.@TextButton #SidebarCreateButton {
+        @Text = "";
+        @Anchor = (Top: 12);
+      }
     }
   }
 
   Group {
-    Anchor: (Width: 1, Left: 16, Right: 16);
-    Background: #ffffff(0.12);
+    Anchor: (Width: 30);
   }
 
-  Group #GroupsMain {
+  $C.@Container {
     FlexWeight: 1;
-    LayoutMode: Top;
+
+    #Title {
+      $C.@Title #MainTitle {
+        @Alignment = Start;
+      }
+    }
+
+    #Content {
+      Group #GroupsMain {
+        FlexWeight: 1;
+        LayoutMode: Top;
+      }
+    }
   }
 }

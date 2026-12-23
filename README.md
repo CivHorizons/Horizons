@@ -2,6 +2,18 @@
 
 To setup the development environment, you need either Windows or Linux, and Java 25+ installed.
 
+The build uses [Puppet](https://github.com/CivHorizons/Puppet), which runs our in-game tests, from GitHub Packages. That
+needs a login even for public packages.Create a
+
+
+[personal access token](https://github.com/settings/tokens/new?scopes=read:packages&description=Puppet) with the
+`read:packages` scope, and put it in your Gradle home (`~/.gradle/gradle.properties`):
+
+```properties
+GitHubPackagesUsername=your-github-name
+GitHubPackagesPassword=your-token
+```
+
 Run `./gradlew setupHytaleDev` to get the decompiled classes and Assets cached.
 
 Horizons stores its data in Postgres. Run `docker compose up -d` to start the development database before
@@ -11,7 +23,8 @@ The server refuses to start if it can't reach the database. Set `HORIZONS_DB_URL
 
 Run `./gradlew runServer` to launch, with `run/` as the server directory.
 
-Tests start their own throwaway Postgres with Testcontainers, so Docker must be running for `./gradlew test`.
+Run `./gradlew test` for the unit tests, and `./gradlew integrationTest` for the ones that use a database. Those start
+their own throwaway Postgres with Testcontainers, so Docker must be running. `./gradlew check` runs both, and detekt.
 
 Running with `-Ddebug=true` opens the debugger on port 5005; add `-Dhotswap=true` for hot swap.
 

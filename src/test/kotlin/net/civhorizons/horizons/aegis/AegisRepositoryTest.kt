@@ -4,12 +4,14 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupWriteDomain
+import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class AegisRepositoryTest {
 
     private val world = UUID.randomUUID()

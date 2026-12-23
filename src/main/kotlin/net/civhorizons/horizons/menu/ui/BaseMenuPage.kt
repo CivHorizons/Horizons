@@ -16,8 +16,8 @@ import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.menu.menuTranslation
 
 /**
- * A page shown inside the full-screen Horizons menu: a row of tabs, a panel titled after the open tab,
- * a #Status line, and the page's body.
+ * A page shown inside the full-screen Horizons menu: a bar of tabs across the top, a #Status line under it,
+ * and the page's body, which brings its own panels.
  *
  * Subclasses append their layout into the body with [appendBody] and handle their own actions in [handleEvent].
  * Closing is the game's own BackButton, which needs no binding.
@@ -40,6 +40,7 @@ abstract class BaseMenuPage(
         store: Store<EntityStore>,
     ) {
         commands.append(FRAME)
+        commands.set("#MenuTitle.Text", menuTranslation("title"))
         buildTabs(commands, events)
         buildPage(ref, commands, events, store)
         renderStatus(commands)
@@ -104,11 +105,14 @@ abstract class BaseMenuPage(
         menu.tabs.forEachIndexed { i, tab ->
             val button = "#MenuTabs[$i]"
             commands.append("#MenuTabs", tab.button)
-            commands.set("$button.TooltipText", tab.title)
-            commands.set("$button #Selected.Visible", tab.id == tabId)
+            val selected = tab.id == tabId
+            commands.set("$button #Label.Text", tab.title)
+            commands.set("$button #Label.Visible", !selected)
+            commands.set("$button #LabelSelected.Text", tab.title)
+            commands.set("$button #LabelSelected.Visible", selected)
+            commands.set("$button #Selected.Visible", selected)
             events.bindAction(button, TAB_ACTION, tab.id)
         }
-        menu.getTab(tabId)?.let { commands.set("#PageTitle.Text", it.title) }
     }
 
     private fun renderStatus(commands: UICommandBuilder) {

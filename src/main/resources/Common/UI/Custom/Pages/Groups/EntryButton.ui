@@ -1,9 +1,11 @@
 Button #Button {
-  Padding: (Full: 6);
+  Anchor: (Bottom: 5);
+  Padding: (Horizontal: 12, Vertical: 8);
   LayoutMode: Left;
   Style: (
+    Default: (Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4)),
     Hovered: (
-      Background: #000000(0.2),
+      Background: (TexturePath: "../../Common/ContainerPanelLightPatch.png", Border: 4)
     )
   );
 

@@ -22,7 +22,13 @@ class GroupsCommand(private val menu: MenuModule) : AbstractPlayerCommand("group
         setPermissionGroups(HytalePermissionsProvider.GROUP_ADVENTURER)
     }
 
-    override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, playerRef: PlayerRef, world: World) {
+    override fun execute(
+        context: CommandContext,
+        store: Store<EntityStore>,
+        ref: Ref<EntityStore>,
+        playerRef: PlayerRef,
+        world: World,
+    ) {
         menu.open(ref, store, playerRef, GroupsModule.MENU_TAB)
     }
 }

@@ -3,6 +3,7 @@ package net.civhorizons.horizons.groups
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -13,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class GroupsAPITest {
 
     private val alice = UUID.randomUUID()

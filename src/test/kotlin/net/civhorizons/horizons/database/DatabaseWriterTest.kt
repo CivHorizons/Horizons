@@ -11,6 +11,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementKey
 import net.civhorizons.horizons.reinforcement.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import org.junit.jupiter.api.Tag
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -22,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@Tag("integration")
 class DatabaseWriterTest {
 
     private val world = UUID.randomUUID()

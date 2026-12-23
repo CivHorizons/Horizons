@@ -4,11 +4,6 @@ Group {
   FlexWeight: 1;
   LayoutMode: Top;
 
-  Label #MainTitle {
-    Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
-    Anchor: (Bottom: 12);
-  }
-
   $C.@TextField #SearchInput {
     @Anchor = (Bottom: 8);
   }
