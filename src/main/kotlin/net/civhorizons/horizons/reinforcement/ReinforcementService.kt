@@ -2,6 +2,8 @@ package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
+import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
@@ -90,6 +92,13 @@ class ReinforcementService(
         )
         return inventory.removeItemStack(ItemStack(itemId, 1)).succeeded()
     }
+
+    /**
+     * How many of [itemId] the player carries, counting everywhere [consume] takes from.
+     */
+    fun carried(store: Store<EntityStore>, ref: Ref<EntityStore>, itemId: String): Int =
+        InventoryComponent.getCombined(store, ref, *InventoryComponent.HOTBAR_UTILITY_CONSUMABLE_STORAGE)
+            .countItemStacks { it.itemId == itemId }
 
     /**
      * Give one [itemId] back, if the material refunds. Anything that doesn't fit is lost, and the player is told.

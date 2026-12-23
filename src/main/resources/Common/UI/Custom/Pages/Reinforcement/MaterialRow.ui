@@ -1,13 +1,28 @@
-// One reinforcement material and its strength
+// A reinforcement material: its item, strength, and how many the player carries
 Group {
-  LayoutMode: Left;
-  Padding: (Full: 2);
+  Anchor: (Width: 234, Height: 196, Right: 6, Bottom: 6);
+  LayoutMode: Top;
+  Padding: (Full: 12);
+  Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+  Group {
+    Anchor: (Height: 96);
+
+    ItemIcon #Icon {
+      Anchor: (Width: 96, Height: 96);
+    }
+  }
 
   Label #Name {
-    FlexWeight: 1;
+    Anchor: (Top: 6);
+    Style: (RenderBold: true, HorizontalAlignment: Center);
   }
 
   Label #Strength {
-    Style: (TextColor: #ffffff(0.6));
+    Style: (TextColor: #ffffff(0.6), HorizontalAlignment: Center);
+  }
+
+  Label #Carried {
+    Style: (TextColor: #96a9be, HorizontalAlignment: Center);
   }
 }

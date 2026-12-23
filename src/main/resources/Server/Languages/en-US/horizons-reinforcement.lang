@@ -34,6 +34,7 @@ ui.nogroups=You aren't in any group you can reinforce to. Create one with /group
 ui.material=Fortify Material
 ui.materials=Materials
 ui.strength={strength} strength
+ui.carried={count} carried
 ui.none=none
 ui.bypass.name=Bypass
 ui.bypass.description=Break your groups' reinforced blocks instantly and get the material back. Needs the Bypass permission.

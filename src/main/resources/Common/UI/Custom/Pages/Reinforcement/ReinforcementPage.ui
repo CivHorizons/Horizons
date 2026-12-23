@@ -1,99 +1,96 @@
 $C = "../../Common.ui";
 
-// The Reinforcement tab: settings on the left, modes on the right
 Group {
   FlexWeight: 1;
   LayoutMode: Left;
 
-  Group {
-    Anchor: (Width: 360);
-    LayoutMode: Top;
+  $C.@DecoratedContainer {
+    Anchor: (Width: 410);
 
-    Label #Heading {
-      Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
-      Anchor: (Bottom: 8);
+    #Title {
+      $C.@Title #Heading {}
     }
 
-    Label #Intro {
-      Style: (TextColor: #ffffff(0.6), Wrap: true);
-      Anchor: (Bottom: 16);
-    }
+    #Content {
+      Label #Intro {
+        Style: (TextColor: #ffffff(0.6), Wrap: true);
+        Anchor: (Bottom: 16);
+      }
 
-    Label #GroupLabel {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Bottom: 4);
-    }
+      Label #GroupLabel {
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        Anchor: (Bottom: 4);
+      }
 
-    $C.@DropdownBox #GroupDropdown {
-      @Anchor = (Bottom: 4);
-    }
+      DropdownBox #GroupDropdown {
+        Anchor: (Height: $C.@DropdownBoxHeight, Bottom: 12);
+        Style: $C.@DefaultDropdownBoxStyle;
+      }
 
-    Label #NoGroupsLabel {
-      Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
-      Anchor: (Bottom: 12);
-    }
+      Label #NoGroupsLabel {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+        Anchor: (Bottom: 12);
+      }
 
-    Label #MaterialLabel {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Top: 8, Bottom: 4);
-    }
+      Label #MaterialLabel {
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        Anchor: (Bottom: 4);
+      }
 
-    $C.@DropdownBox #MaterialDropdown {
-      @Anchor = (Bottom: 16);
-    }
-
-    Group {
-      LayoutMode: Left;
-
-      $C.@CheckBox #BypassCheckBox {}
+      DropdownBox #MaterialDropdown {
+        Anchor: (Height: $C.@DropdownBoxHeight, Bottom: 20);
+        Style: $C.@DefaultDropdownBoxStyle;
+      }
 
       Group {
-        LayoutMode: Top;
-        FlexWeight: 1;
-        Anchor: (Left: 11);
+        LayoutMode: Left;
 
-        Label #BypassName {
-          Style: (RenderBold: true);
-        }
+        $C.@CheckBox #BypassCheckBox {}
 
-        Label #BypassDescription {
-          Style: (TextColor: #ffffff(0.6), Wrap: true);
+        Group {
+          LayoutMode: Top;
+          FlexWeight: 1;
+          Anchor: (Left: 11);
+
+          Label #BypassName {
+            Style: (RenderBold: true);
+          }
+
+          Label #BypassDescription {
+            Style: (TextColor: #ffffff(0.6), Wrap: true);
+          }
         }
       }
     }
-
-    Group {
-      FlexWeight: 1;
-    }
-
-    Label #MaterialsHeader {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Bottom: 4);
-    }
-
-    Group #MaterialList {
-      LayoutMode: Top;
-    }
   }
 
   Group {
-    Anchor: (Width: 1, Left: 16, Right: 16);
-    Background: #ffffff(0.12);
+    Anchor: (Width: 30);
   }
 
-  Group {
+  $C.@Container {
     FlexWeight: 1;
-    LayoutMode: Top;
 
-    Label #ModesHeader {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Bottom: 6);
+    #Title {
+      $C.@Title #ModesHeader {
+        @Alignment = Start;
+      }
     }
 
-    Group #ModeList {
-      FlexWeight: 1;
-      LayoutMode: TopScrolling;
-      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+    #Content {
+      Group #ModeList {
+        LayoutMode: Top;
+      }
+
+      Label #MaterialsHeader {
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        Anchor: (Top: 14, Bottom: 6);
+      }
+
+      Group #MaterialList {
+        FlexWeight: 1;
+        LayoutMode: LeftWrap;
+      }
     }
   }
 }

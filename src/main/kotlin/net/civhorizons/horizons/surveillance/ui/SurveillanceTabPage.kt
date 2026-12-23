@@ -95,6 +95,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
             val block = entry.block
             val group = groups.getValue(block.group)
             commands.append("#BlockList", BLOCK_ROW)
+            commands.set("$row #Icon.ItemId", block.kind.blockId)
             commands.set("$row #Name.Text", block.name)
             commands.set(
                 "$row #Detail.Text",
@@ -103,7 +104,9 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
                     .param("group", group.path),
             )
             commands.set("$row #Where.Text", "${entry.pos.x}, ${entry.pos.y}, ${entry.pos.z}")
-            commands.set("$row #State.Text", SurveillanceRules.state(block, group, now, service.config).shortName())
+            val state = SurveillanceRules.state(block, group, now, service.config)
+            commands.set("$row #State.Text", state.shortName())
+            commands.set("$row #State.Style.TextColor", state.color())
         }
     }
 
@@ -141,6 +144,12 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
                 refresh(surveillanceTranslation(key).param("group", group.path))
             }
         }
+    }
+
+    private fun SurveillanceRules.State.color(): String = when (this) {
+        SurveillanceRules.State.ACTIVE -> "#6ccf5f"
+        SurveillanceRules.State.DORMANT -> "#e0a63a"
+        SurveillanceRules.State.DEACTIVATED, SurveillanceRules.State.ORPHANED -> "#8c9bab"
     }
 
     private fun alertGroups(): List<Group> = playerGroups()

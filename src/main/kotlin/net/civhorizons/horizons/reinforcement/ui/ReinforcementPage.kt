@@ -46,7 +46,7 @@ class ReinforcementPage(playerRef: PlayerRef, status: Message? = null) :
         commands.set("#Heading.Text", reinforcementTranslation("ui.heading"))
         commands.set("#Intro.Text", reinforcementTranslation("ui.intro"))
         buildGroups(state.group, commands, events)
-        buildMaterials(state.fortifyMaterial, commands, events)
+        buildMaterials(ref, store, state.fortifyMaterial, commands, events)
 
         commands.set("#BypassName.Text", reinforcementTranslation("ui.bypass.name"))
         commands.set("#BypassDescription.Text", reinforcementTranslation("ui.bypass.description"))
@@ -84,7 +84,13 @@ class ReinforcementPage(playerRef: PlayerRef, status: Message? = null) :
         events.bindValueChanged("#GroupDropdown", SET_GROUP, capture = "#GroupDropdown.Value")
     }
 
-    private fun buildMaterials(selected: String?, commands: UICommandBuilder, events: UIEventBuilder) {
+    private fun buildMaterials(
+        ref: Ref<EntityStore>,
+        store: Store<EntityStore>,
+        selected: String?,
+        commands: UICommandBuilder,
+        events: UIEventBuilder,
+    ) {
         val materials = service.config.materials.entries.sortedBy { it.value.strength }
         commands.set("#MaterialLabel.Text", reinforcementTranslation("ui.material"))
         commands.set(
@@ -102,10 +108,15 @@ class ReinforcementPage(playerRef: PlayerRef, status: Message? = null) :
         materials.forEachIndexed { i, (itemId, material) ->
             val row = "#MaterialList[$i]"
             commands.append("#MaterialList", "Pages/Reinforcement/MaterialRow.ui")
+            commands.set("$row #Icon.ItemId", itemId)
             commands.set("$row #Name.Text", itemName(itemId))
             commands.set(
                 "$row #Strength.Text",
                 reinforcementTranslation("ui.strength").param("strength", ceil(material.strength).toInt()),
+            )
+            commands.set(
+                "$row #Carried.Text",
+                reinforcementTranslation("ui.carried").param("count", service.carried(store, ref, itemId)),
             )
         }
     }

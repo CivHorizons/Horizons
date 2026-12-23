@@ -12,7 +12,7 @@ import net.civhorizons.puppet.scenario.Scenarios
 class MenuScenarios : ScenarioSuite {
 
     @Scenario
-    fun `the tab buttons switch between Groups, Reinforcement and Surveillance`() = scenario {
+    fun `the tab buttons switch between Groups, Reinforcement, Surveillance and Aegis`() = scenario {
         val player = puppet("Player")
 
         player.command("groups")
@@ -24,7 +24,21 @@ class MenuScenarios : ScenarioSuite {
         player.clickTab("surveillance")
         player.expectPage("SurveillanceTabPage")
 
+        player.clickTab("aegis")
+        player.expectPage("AegisTabPage")
+
         player.clickTab("groups")
         player.expectPage("GroupsHomePage")
+    }
+
+    @Scenario
+    fun `the menu key opens the menu on Groups, and closes it again`() = scenario {
+        val player = puppet("Player")
+
+        player.pressMenuKey()
+        player.expectPage("GroupsHomePage")
+
+        player.pressMenuKey()
+        eventually("the menu closes", explain = { "Still open: ${player.page.key}" }) { !player.page.isOpen }
     }
 }

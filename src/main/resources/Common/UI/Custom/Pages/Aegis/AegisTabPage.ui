@@ -1,50 +1,57 @@
 $C = "../../Common.ui";
 
-// The Aegis tab: what Aegis are on the left, your groups' Aegis blocks on the right
 Group {
   FlexWeight: 1;
   LayoutMode: Left;
 
-  Group {
-    Anchor: (Width: 360);
-    LayoutMode: Top;
+  $C.@DecoratedContainer {
+    Anchor: (Width: 410);
 
-    Label #Heading {
-      Style: (FontSize: 20, RenderBold: true, RenderUppercase: true);
-      Anchor: (Bottom: 8);
+    #Title {
+      $C.@Title #Heading {}
     }
 
-    Label #Intro {
-      Style: (TextColor: #ffffff(0.6), Wrap: true);
+    #Content {
+      Label #Intro {
+        Style: (TextColor: #ffffff(0.6), Wrap: true);
+        Anchor: (Bottom: 16);
+      }
+
+      Group #KindList {
+        FlexWeight: 1;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      }
     }
   }
 
   Group {
-    Anchor: (Width: 1, Left: 16, Right: 16);
-    Background: #ffffff(0.12);
+    Anchor: (Width: 30);
   }
 
-  Group {
+  $C.@Container {
     FlexWeight: 1;
-    LayoutMode: Top;
 
-    Label #BlocksHeader {
-      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
-      Anchor: (Bottom: 6);
+    #Title {
+      $C.@Title #BlocksHeader {
+        @Alignment = Start;
+      }
     }
 
-    $C.@TextField #SearchInput {
-      @Anchor = (Bottom: 8);
-    }
+    #Content {
+      $C.@TextField #SearchInput {
+        @Anchor = (Bottom: 8);
+      }
 
-    Label #BlockMessage {
-      Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
-    }
+      Label #BlockMessage {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
 
-    Group #BlockList {
-      FlexWeight: 1;
-      LayoutMode: TopScrolling;
-      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      Group #BlockList {
+        FlexWeight: 1;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      }
     }
   }
 }

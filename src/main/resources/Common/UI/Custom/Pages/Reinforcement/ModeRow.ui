@@ -3,7 +3,9 @@ $C = "../../Common.ui";
 // One reinforcement mode: what it does, its command, and a button to switch to it
 Group {
   LayoutMode: Left;
-  Padding: (Full: 8);
+  Anchor: (Bottom: 5);
+  Padding: (Horizontal: 14, Vertical: 12);
+  Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
 
   // Shown on the active mode
   Group #Marker {

@@ -5,16 +5,18 @@ import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage
+import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.menu.ui.BaseMenuPage
 
 /**
  * One tab in the Horizons menu.
  *
  * @param id stable identifier, used in UI events
- * @param title the window title while the tab is open, and the tab button's tooltip
- * @param button the tab button's .ui document: a Button with a `#Selected` child the menu shows on the open tab.
+ * @param title the tab's name in the top bar
+ * @param button the tab button's .ui document: a MenuTab from Pages/Menu/MenuTab.ui with the tab's icon.
  *   See Pages/Groups/GroupsTab.ui.
  * @param open builds the page the tab opens on
  */
@@ -26,15 +28,22 @@ class MenuTab(
 )
 
 /**
- * The Horizons menu: a full-screen window with a tab per module.
+ * The Horizons menu: a full-screen page with a tab per module, opened with its own key or a module's command.
  *
  * Modules register their tab during setup. Tabs appear in registration order.
  */
-class MenuModule {
+class MenuModule(private val horizons: Horizons) {
 
     private val registered = LinkedHashMap<String, MenuTab>()
 
     val tabs: Collection<MenuTab> get() = registered.values
+
+    fun setup() {
+        horizons.registerInputAction(PlayerInputActionEvent.Started::class.java, OPEN_KEY) {
+            val ref = it.playerRef
+            toggle(ref, ref.store, it.playerRefComponent)
+        }
+    }
 
     fun register(tab: MenuTab) {
         require(tab.id !in registered) { "Menu tab ${tab.id} is already registered" }
@@ -51,7 +60,22 @@ class MenuModule {
         store.getComponent(ref, Player.getComponentType())?.pageManager?.openCustomPage(ref, store, tab.open(playerRef))
     }
 
+    /**
+     * Open the menu on its first tab, or close it if it's open.
+     */
+    fun toggle(ref: Ref<EntityStore>, store: Store<EntityStore>, playerRef: PlayerRef) {
+        val pages = store.getComponent(ref, Player.getComponentType())?.pageManager ?: return
+        if (pages.customPage is BaseMenuPage) {
+            pages.closePage(ref, store)
+        } else {
+            tabs.firstOrNull()?.let { open(ref, store, playerRef, it.id) }
+        }
+    }
+
     companion object {
+        // The file name of the key's definition in Server/InputActions, also named in MenuFrame.ui
+        const val OPEN_KEY = "Horizons_OpenMenu"
+
         val LOGGER = Horizons.LOGGER.getSubLogger("MenuModule")
     }
 }

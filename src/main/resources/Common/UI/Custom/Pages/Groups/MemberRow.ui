@@ -4,8 +4,9 @@ $C = "../../Common.ui";
 // keep the columns lined up from row to row, and spacer groups separate them, since anchor margins don't.
 Group {
   LayoutMode: Left;
-  Anchor: (Height: 40);
-  Padding: (Horizontal: 6, Vertical: 4);
+  Anchor: (Height: 48, Bottom: 4);
+  Padding: (Horizontal: 12, Vertical: 8);
+  Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
 
   Group {
     Anchor: (Width: 90);

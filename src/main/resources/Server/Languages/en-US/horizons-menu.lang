@@ -1,1 +1,6 @@
 error.unexpected=Something went wrong. Please try again.
+
+key.open.name=Open Horizons Menu
+key.open.description=Opens your groups, reinforcement, surveillance and Aegis settings.
+
+title=Horizons
