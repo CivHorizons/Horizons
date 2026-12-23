@@ -18,6 +18,17 @@ Development is done following the Gitflow workflow, which involves creating feat
 - Submit a pull request with a clear description of your changes.
 - Be responsive to feedback and make necessary adjustments.
 
+### Releasing
+
+`pluginVersion` in `gradle.properties` is the only place to set the version. On `develop` it should be the next planned release with `-SNAPSHOT` appended.
+Building automatically updates `manifest.json`, run `./gradlew shadowJar` after changing it and make sure to commit both files.
+
+1. Branch `release/X.Y.Z` from `develop` and set the version to `X.Y.Z` (SEMVER).
+2. Merge the release branch into `main`, tag the merge commit `vX.Y.Z`, and push `main` and the tag.
+3. Merge the release branch back into `develop`, then set the next `-SNAPSHOT` version there.
+
+For a hotfix, branch `hotfix/X.Y.Z` from `main` and follow the same steps.  Keep develop's version when merging back.
+
 ## Code Quality and Testing
 
 To maintain high code quality, there are a few helpful tools put in place.

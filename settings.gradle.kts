@@ -20,7 +20,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = "Civtale"
+rootProject.name = "Horizons"
 
 // Puppet temporarily next to this repo until a stable publish
 includeBuild("../Puppet")

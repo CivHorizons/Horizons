@@ -87,6 +87,10 @@ puppet {
 }
 
 tasks {
+    jar {
+        archiveClassifier.set("plain")
+    }
+
     shadowJar {
         archiveBaseName.set(rootProject.name)
         archiveClassifier.set("")
