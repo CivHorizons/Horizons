@@ -15,9 +15,6 @@ import net.civhorizons.horizons.surveillance.system.SurveillancePlaceSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceSectionLoadSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceUseSystem
 import net.civhorizons.horizons.surveillance.ui.SurveillanceTabPage
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 
 /**
  * Sentries and Sentinels: reinforced blocks that alert their group when someone comes near, and for Sentinels, log
@@ -31,7 +28,7 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         private set
 
     private lateinit var loader: SurveillanceLoader
-    private lateinit var cleanup: ScheduledExecutorService
+    private lateinit var cleanup: SurveillanceCleanup
 
     override fun setup() {
         // No codec: the live copy of a loaded section, never saved with the chunk. Postgres holds the blocks.
@@ -95,39 +92,11 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         )
         horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Manage your Sentries and Sentinels"))
 
-        cleanup = Executors.newSingleThreadScheduledExecutor {
-            Thread(it, "Horizons-SurveillanceCleanup").apply { isDaemon = true }
-        }
-        val interval = config.cleanupIntervalMinutes.toLong().coerceAtLeast(1)
-        cleanup.scheduleWithFixedDelay({ cleanUp(repository) }, interval, interval, TimeUnit.MINUTES)
-    }
-
-    /**
-     * Trim old and excess log entries, and wipe the logs of blocks left alone too long.
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private fun cleanUp(repository: SurveillanceRepository) {
-        try {
-            val config = config
-            val now = System.currentTimeMillis()
-            val result = repository.cleanup(
-                expireBefore = now - config.retentionDays * DAY_MS,
-                maxEntries = config.maxLogEntries,
-                abandonedBefore = now - (config.dormantAfterDays + config.deactivateAfterDays) * DAY_MS,
-            )
-            if (result.total > 0) {
-                LOGGER.atInfo().log(
-                    "Removed %d surveillance log entries: %d expired, %d over the limit, %d of abandoned blocks",
-                    result.total, result.expired, result.overflow, result.abandoned,
-                )
-            }
-        } catch (e: Exception) {
-            LOGGER.atSevere().withCause(e).log("Cleaning up surveillance logs failed")
-        }
+        cleanup = SurveillanceCleanup(repository, config).also { it.start() }
     }
 
     override fun shutdown() {
-        if (::cleanup.isInitialized) cleanup.shutdownNow()
+        if (::cleanup.isInitialized) cleanup.close()
         if (::loader.isInitialized) loader.close()
     }
 
@@ -135,7 +104,5 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         val LOGGER = Horizons.LOGGER.getSubLogger("SurveillanceModule")
 
         const val MENU_TAB = "surveillance"
-
-        private const val DAY_MS = 24L * 60 * 60 * 1000
     }
 }
