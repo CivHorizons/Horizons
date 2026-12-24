@@ -19,7 +19,7 @@ import kotlin.time.Duration
 /**
  * `/pregenerate` generates the default world ahead of time. For admins, in game or from the console.
  */
-class PregenerateCommand(service: PregenerationService, config: () -> WorldConfig) :
+class PregenerateCommand(service: PregenerationService, config: WorldConfig) :
     AbstractCommandCollection("pregenerate", "Generate the world ahead of time") {
 
     init {
@@ -36,7 +36,7 @@ class PregenerateCommand(service: PregenerationService, config: () -> WorldConfi
  * - No arguments: everything players can see from inside the border.
  * - `<radius>`: everything within that many blocks of 0,0.
  */
-private class StartCommand(private val service: PregenerationService, private val config: () -> WorldConfig) :
+private class StartCommand(private val service: PregenerationService, private val config: WorldConfig) :
     CommandBase("start", "Start pregenerating the world") {
 
     init {
@@ -45,7 +45,7 @@ private class StartCommand(private val service: PregenerationService, private va
     }
 
     override fun executeSync(context: CommandContext) =
-        start(context, service, config().borderRadius + config().pregenerationMargin)
+        start(context, service, config.borderRadius + config.pregenerationMargin)
 }
 
 private class RadiusVariant(private val service: PregenerationService) :

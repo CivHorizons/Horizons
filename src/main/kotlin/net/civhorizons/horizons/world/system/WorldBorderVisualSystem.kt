@@ -39,7 +39,7 @@ import kotlin.math.sqrt
  * The wall is split into segments, each is one particle system.
  * A segment is rendered for a player when they come in range and fades out when they leave.
  */
-class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
+class WorldBorderVisualSystem(private val config: WorldConfig) :
     DelayedEntitySystem<EntityStore>(REFRESH_SECONDS) {
 
     /**
@@ -73,7 +73,6 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
         val transform = chunk.getComponent(index, TransformComponent.getComponentType())
         if (playerRef == null || transform == null) return
 
-        val config = config()
         val radius = config.borderRadius.toDouble()
         val viewDistance = config.borderVisualDistance.toDouble()
         val position = transform.position

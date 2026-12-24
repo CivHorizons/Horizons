@@ -68,7 +68,8 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             database.loaderExecutor,
             horizons.groupsModule.api,
             reinforcements,
-        ) { config }
+            config,
+        )
         service.loadMutes(repository.loadMutes())
         reinforcements.addListener(service)
 

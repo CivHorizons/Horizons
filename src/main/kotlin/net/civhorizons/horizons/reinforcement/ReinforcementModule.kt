@@ -55,7 +55,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             ReinforcementStore(sectionType, crackedType, writes),
             horizons.groupsModule.api,
             ReinforcementPlayerState(),
-        ) { config }
+            config,
+        )
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))

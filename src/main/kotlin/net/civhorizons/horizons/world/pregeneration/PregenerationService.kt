@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * The columns already saved in the world are left as they are.
  */
 @Suppress("TooManyFunctions")
-class PregenerationService(private val config: () -> WorldConfig) {
+class PregenerationService(private val config: WorldConfig) {
 
     enum class StartResult { STARTED, ALREADY_STARTED, NOT_SAVING }
 
@@ -117,7 +117,7 @@ class PregenerationService(private val config: () -> WorldConfig) {
             WorldModule.LOGGER.atInfo().log("Pregeneration: ${describe(queue.progress())}")
         }
         if (!run.paused && run.waiting == null) {
-            run.request(queue, config().pregenerationMaxInFlight.coerceAtLeast(1))
+            run.request(queue, config.pregenerationMaxInFlight.coerceAtLeast(1))
         }
     }
 

@@ -26,10 +26,8 @@ class AegisService(
     private val writes: DatabaseWriter.Channel<AegisKey, AegisChange>,
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
-    private val configSupplier: () -> AegisConfig,
+    val config: AegisConfig,
 ) : ReinforcementListener, ReinforcementGuard {
-
-    val config: AegisConfig get() = configSupplier()
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.

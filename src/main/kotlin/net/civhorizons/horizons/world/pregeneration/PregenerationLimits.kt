@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 /**
  * When pregeneration has to hold back for the server's sake.
  */
-class PregenerationLimits(private val config: () -> WorldConfig) {
+class PregenerationLimits(private val config: WorldConfig) {
 
     private val memoryWait = MemoryWait()
 
@@ -33,7 +33,7 @@ class PregenerationLimits(private val config: () -> WorldConfig) {
     fun reasonToStop(run: PregenerationRun): String? {
         val freeGb = Files.getFileStore(run.world.savePath).usableSpace / BYTES_PER_GB
         return when {
-            freeGb < config().pregenerationMinFreeDiskGb -> "only $freeGb GB of disk space is left"
+            freeGb < config.pregenerationMinFreeDiskGb -> "only $freeGb GB of disk space is left"
             run.failuresInARow >= MAX_FAILURES_IN_A_ROW -> "${run.failuresInARow} chunks in a row failed"
             else -> null
         }

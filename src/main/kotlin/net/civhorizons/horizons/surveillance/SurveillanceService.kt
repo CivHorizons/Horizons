@@ -36,10 +36,8 @@ class SurveillanceService(
     private val executor: Executor,
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
-    private val configSupplier: () -> SurveillanceConfig,
+    val config: SurveillanceConfig,
 ) : ReinforcementListener {
-
-    val config: SurveillanceConfig get() = configSupplier()
 
     private val mutes: MutableSet<Mute> = ConcurrentHashMap.newKeySet()
 

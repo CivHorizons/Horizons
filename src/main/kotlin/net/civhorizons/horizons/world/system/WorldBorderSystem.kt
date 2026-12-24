@@ -25,7 +25,7 @@ import kotlin.math.sqrt
 /**
  * Keeps players inside a circular border centred on 0,0
  */
-class WorldBorderSystem(private val config: () -> WorldConfig) : EntityTickingSystem<EntityStore>() {
+class WorldBorderSystem(private val config: WorldConfig) : EntityTickingSystem<EntityStore>() {
 
     // Skip players with a pending teleport
     private val query: Query<EntityStore> = Query.and(
@@ -50,7 +50,6 @@ class WorldBorderSystem(private val config: () -> WorldConfig) : EntityTickingSy
         store: Store<EntityStore>,
         commandBuffer: CommandBuffer<EntityStore>,
     ) {
-        val config = config()
         val transform = chunk.getComponent(index, TransformComponent.getComponentType())
         val headRotation = chunk.getComponent(index, HeadRotation.getComponentType())
         if (!config.borderEnabled || transform == null || headRotation == null) return

@@ -24,7 +24,7 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         val writes = database.writer.register(AegisWriteDomain)
 
         val reinforcement = horizons.reinforcementModule.service
-        service = AegisService(AegisIndex(), writes, horizons.groupsModule.api, reinforcement.store) { config }
+        service = AegisService(AegisIndex(), writes, horizons.groupsModule.api, reinforcement.store, config)
 
         // Fields reach well past their own chunk, so every Aegis is loaded now. A failure stops the server rather
         // than leave fields down.

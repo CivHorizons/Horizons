@@ -36,10 +36,10 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(ShapeBreakSystem(shapes, systemMetrics))
 
-        val borderSystem = WorldBorderSystem { config }
+        val borderSystem = WorldBorderSystem(config)
         horizons.entityStoreRegistry.registerSystem(borderSystem)
 
-        val borderVisualSystem = WorldBorderVisualSystem { config }
+        val borderVisualSystem = WorldBorderVisualSystem(config)
         horizons.entityStoreRegistry.registerSystem(borderVisualSystem)
 
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
@@ -49,7 +49,7 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         // Before any world loads, so the default world is created with our generator
         horizons.eventRegistry.registerGlobal(PrepareUniverseEvent::class.java) {
-            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider) { config.worldGen }
+            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider, config.worldGen)
         }
 
         // Set before the world starts, so events saved in it are stopped as it loads
@@ -58,7 +58,7 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
         }
 
         // Last, so Hytale's crafting plugin has added the recipes to its benches before they are removed
-        val uncraftable = UncraftableItemsListener { config.uncraftableItems }
+        val uncraftable = UncraftableItemsListener(config.uncraftableItems)
         horizons.eventRegistry.register(
             EventPriority.LAST,
             LoadedAssetsEvent::class.java,
@@ -77,10 +77,10 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
     }
 
     private fun setupPregeneration() {
-        val pregeneration = PregenerationService { config }
+        val pregeneration = PregenerationService(config)
         PregenerationMetrics(horizons.metricsModule.api, pregeneration)
         horizons.chunkStoreRegistry.registerSystem(PregenerationSystem(pregeneration))
-        horizons.commandRegistry.registerCommand(PregenerateCommand(pregeneration) { config })
+        horizons.commandRegistry.registerCommand(PregenerateCommand(pregeneration, config))
         horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) {
             if (it.world === Universe.get().defaultWorld) pregeneration.resumeSaved(it.world)
         }

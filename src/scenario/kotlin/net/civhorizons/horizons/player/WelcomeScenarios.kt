@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.welcome
+package net.civhorizons.horizons.player
 
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario

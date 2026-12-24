@@ -29,9 +29,8 @@ class ReinforcementService(
     val store: ReinforcementStore,
     val groupsApi: GroupsAPI,
     val players: ReinforcementPlayerState,
-    private val configSupplier: () -> ReinforcementConfig,
+    val config: ReinforcementConfig,
 ) {
-    val config: ReinforcementConfig get() = configSupplier()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
