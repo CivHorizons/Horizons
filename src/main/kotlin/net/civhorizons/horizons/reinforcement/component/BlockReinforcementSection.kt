@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet
+import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 
 /**
@@ -108,11 +109,6 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
         fun key(x: Int, y: Int, z: Int): Short = ChunkUtil.indexBlock(x, y, z).toShort()
     }
 }
-
-/**
- * A block position in world coordinates.
- */
-data class BlockPos(val x: Int, val y: Int, val z: Int)
 
 /**
  * One reinforced block.

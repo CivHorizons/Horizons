@@ -12,4 +12,4 @@ import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 class SurveillanceSectionLoadSystem(
     sectionType: ComponentType<ChunkStore, SurveillanceSection>,
     loader: SurveillanceLoader,
-) : SectionLoadSystem<SurveillanceSection>(sectionType, loader::request, { it.fill(emptyMap()) })
+) : SectionLoadSystem<SurveillanceSection>(sectionType, loader, { it.fill(emptyMap()) })

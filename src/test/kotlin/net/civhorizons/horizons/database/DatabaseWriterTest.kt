@@ -1,18 +1,19 @@
 package net.civhorizons.horizons.database
 
-import net.civhorizons.horizons.groups.GroupRepository
-import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.Group.GroupInviteData
 import net.civhorizons.horizons.groups.GroupInviteWriteDomain
+import net.civhorizons.horizons.groups.GroupRepository
+import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.groups.InviteRecord
+import net.civhorizons.horizons.metrics.readOverHttp
+import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.reinforcement.ReinforcementChange
-import net.civhorizons.horizons.reinforcement.ReinforcementKey
 import net.civhorizons.horizons.reinforcement.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.metrics.readOverHttp
-import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.SectionPos
 import org.junit.jupiter.api.Tag
 import java.sql.Connection
 import java.sql.SQLException
@@ -62,7 +63,7 @@ class DatabaseWriterTest {
         val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
 
         // Queued in the opposite order to registration, in the same batch
-        val key = ReinforcementKey(world, 1, 2, 3)
+        val key = BlockKey(world, 1, 2, 3)
         reinforcements.enqueue(key, ReinforcementChange.Upsert(reinforcement(group.uuid, 5f)))
         groups.enqueue(group.uuid, group.deepCopy())
 
@@ -208,8 +209,8 @@ class DatabaseWriterTest {
         val good = ReinforcementChange.Upsert(reinforcement(group.uuid, 5f))
         // References a group that was never saved: a foreign key violation
         val orphan = ReinforcementChange.Upsert(reinforcement(UUID.randomUUID(), 5f))
-        reinforcements.enqueue(ReinforcementKey(world, 1, 2, 3), good)
-        reinforcements.enqueue(ReinforcementKey(world, 4, 5, 6), orphan)
+        reinforcements.enqueue(BlockKey(world, 1, 2, 3), good)
+        reinforcements.enqueue(BlockKey(world, 4, 5, 6), orphan)
 
         assertTrue(writer.flushOnce())
         assertEquals(0, writer.pendingCount)

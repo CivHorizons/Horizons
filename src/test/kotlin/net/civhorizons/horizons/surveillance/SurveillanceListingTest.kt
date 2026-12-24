@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.surveillance
 
+import net.civhorizons.horizons.util.BlockKey
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +15,7 @@ class SurveillanceListingTest {
         UUID.randomUUID(), SurveillanceKind.SENTRY, owner, name, 0L, 0L,
     )
 
-    private fun key(x: Int) = SurveillanceKey(world, x, 64, 0)
+    private fun key(x: Int) = BlockKey(world, x, 64, 0)
 
     private fun listed(x: Int, block: SurveillanceBlock) = ListedBlock(world, key(x).pos, block)
 

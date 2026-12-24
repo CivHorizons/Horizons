@@ -17,7 +17,6 @@ import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.surveillance.LogAction
 import net.civhorizons.horizons.surveillance.LogEntry
-import net.civhorizons.horizons.surveillance.SurveillanceKey
 import net.civhorizons.horizons.surveillance.SurveillanceKind
 import net.civhorizons.horizons.surveillance.SurveillanceModule
 import net.civhorizons.horizons.surveillance.SurveillanceRules
@@ -25,6 +24,7 @@ import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.describe
 import net.civhorizons.horizons.surveillance.displayText
 import net.civhorizons.horizons.surveillance.surveillanceTranslation
+import net.civhorizons.horizons.util.BlockKey
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -42,7 +42,7 @@ class SurveillancePage(
     playerRef: PlayerRef,
     private val service: SurveillanceService,
     private val world: World,
-    private val key: SurveillanceKey,
+    private val key: BlockKey,
     private val blockId: UUID,
 ) : InteractiveCustomUIPage<MenuPageEvent>(playerRef, CustomPageLifetime.CanDismiss, MenuPageEvent.CODEC) {
 

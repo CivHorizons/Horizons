@@ -5,6 +5,7 @@ import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.util.BlockKey
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -20,7 +21,7 @@ class AegisRepositoryTest {
     private val repository = AegisRepository(TestDatabase.dataSource)
 
     private lateinit var writer: DatabaseWriter
-    private lateinit var writes: DatabaseWriter.Channel<AegisKey, AegisChange>
+    private lateinit var writes: DatabaseWriter.Channel<BlockKey, AegisChange>
 
     @BeforeTest
     fun setUp() {
@@ -37,7 +38,7 @@ class AegisRepositoryTest {
 
     @Test
     fun `an Aegis and its damage round-trip`() {
-        val key = AegisKey(world, 10, 64, -10)
+        val key = BlockKey(world, 10, 64, -10)
         val aegis = aegis()
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))
         flush()
@@ -49,7 +50,7 @@ class AegisRepositoryTest {
 
     @Test
     fun `a new Aegis replaces the one at its position, and a delete removes it`() {
-        val key = AegisKey(world, 0, 0, 0)
+        val key = BlockKey(world, 0, 0, 0)
         writes.enqueue(key, AegisChange.Upsert(aegis()))
         flush()
         val replacement = aegis(50f)

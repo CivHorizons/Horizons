@@ -4,6 +4,7 @@ import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.uuid
+import net.civhorizons.horizons.util.BlockKey
 import java.sql.Connection
 import java.sql.Timestamp
 import javax.sql.DataSource
@@ -16,12 +17,12 @@ class AegisRepository(private val dataSource: DataSource) {
     /**
      * Every Aegis, in every world.
      */
-    fun loadAll(): Map<AegisKey, Aegis> {
-        val result = HashMap<AegisKey, Aegis>()
+    fun loadAll(): Map<BlockKey, Aegis> {
+        val result = HashMap<BlockKey, Aegis>()
         dataSource.connection.use { connection ->
             connection.query("SELECT id, world_id, x, y, z, kind, group_id, damage, created_at FROM aegis") { row ->
                 val kind = AegisKind.entries.firstOrNull { it.name == row.getString("kind") } ?: return@query
-                val key = AegisKey(row.uuid("world_id"), row.getInt("x"), row.getInt("y"), row.getInt("z"))
+                val key = BlockKey(row.uuid("world_id"), row.getInt("x"), row.getInt("y"), row.getInt("z"))
                 result[key] = Aegis(
                     id = row.uuid("id"),
                     kind = kind,
@@ -39,10 +40,10 @@ class AegisRepository(private val dataSource: DataSource) {
  * Saves Aegis changes, keyed by position. Register it after [net.civhorizons.horizons.groups.GroupWriteDomain], since
  * an Aegis references its group.
  */
-object AegisWriteDomain : WriteDomain<AegisKey, AegisChange> {
+object AegisWriteDomain : WriteDomain<BlockKey, AegisChange> {
     override val name = "aegis"
 
-    override fun flush(connection: Connection, batch: Map<AegisKey, AegisChange>) {
+    override fun flush(connection: Connection, batch: Map<BlockKey, AegisChange>) {
         val upserts = batch.mapNotNull { (key, change) -> (change as? AegisChange.Upsert)?.let { key to it } }
 
         // An Aegis replaces whatever was at its position before

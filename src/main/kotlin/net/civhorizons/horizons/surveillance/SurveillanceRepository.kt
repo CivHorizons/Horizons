@@ -1,12 +1,13 @@
 package net.civhorizons.horizons.surveillance
 
-import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.bind
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.uuid
-import net.civhorizons.horizons.reinforcement.component.BlockPos
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
 import java.sql.Connection
 import java.sql.ResultSet
 import java.sql.Timestamp
@@ -171,10 +172,10 @@ class SurveillanceRepository(private val dataSource: DataSource) {
  * Saves surveillance block changes, keyed by position. Register it after
  * [net.civhorizons.horizons.groups.GroupWriteDomain], since blocks reference groups.
  */
-object SurveillanceBlockWriteDomain : WriteDomain<SurveillanceKey, SurveillanceChange> {
+object SurveillanceBlockWriteDomain : WriteDomain<BlockKey, SurveillanceChange> {
     override val name = "surveillance blocks"
 
-    override fun flush(connection: Connection, batch: Map<SurveillanceKey, SurveillanceChange>) {
+    override fun flush(connection: Connection, batch: Map<BlockKey, SurveillanceChange>) {
         val upserts = batch.mapNotNull { (key, change) -> (change as? SurveillanceChange.Upsert)?.let { key to it } }
 
         // A block replaces whatever was at its position before, which takes that one's log with it

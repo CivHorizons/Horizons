@@ -1,6 +1,5 @@
 package net.civhorizons.horizons.aegis
 
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import java.util.UUID
 
 /**
@@ -56,13 +55,6 @@ data class Aegis(
 ) {
     // When the field last took wear, in epoch milliseconds. Kept only in memory, so a restart ends any cooldown.
     var lastWornAt: Long = 0L
-}
-
-/**
- * Where an Aegis is, across every world.
- */
-data class AegisKey(val world: UUID, val x: Int, val y: Int, val z: Int) {
-    val pos: BlockPos get() = BlockPos(x, y, z)
 }
 
 /**

@@ -9,10 +9,10 @@ import com.hypixel.hytale.component.RemoveReason
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.RefSystem
-import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.util.SectionPos
 
 /**
  * Asks for the saved contents of each main grid section as it loads.
@@ -22,12 +22,12 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
  *
  * Hytale registers each system class only once, so every kind of section needs its own subclass.
  *
- * @param request loads the section at a position, and fills it later
+ * @param loader fills the sections with what is saved
  * @param fillEmpty marks a section ready, with nothing in it
  */
 abstract class SectionLoadSystem<T : Component<ChunkStore>>(
     private val sectionType: ComponentType<ChunkStore, T>,
-    private val request: (World, SectionPos) -> Unit,
+    private val loader: SectionLoader<*, *>,
     private val fillEmpty: (T) -> Unit,
 ) : RefSystem<ChunkStore>() {
 
@@ -49,7 +49,7 @@ abstract class SectionLoadSystem<T : Component<ChunkStore>>(
             fillEmpty(section)
             return
         }
-        request(grid.world, SectionPos(chunkSection.x, chunkSection.y, chunkSection.z))
+        loader.request(grid.world, SectionPos(chunkSection.x, chunkSection.y, chunkSection.z))
     }
 
     override fun onEntityRemove(

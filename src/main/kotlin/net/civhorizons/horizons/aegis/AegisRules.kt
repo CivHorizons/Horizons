@@ -3,7 +3,7 @@ package net.civhorizons.horizons.aegis
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
-import net.civhorizons.horizons.reinforcement.component.BlockPos
+import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.ceil

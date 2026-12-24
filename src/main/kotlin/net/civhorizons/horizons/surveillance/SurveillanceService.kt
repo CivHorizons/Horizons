@@ -6,15 +6,16 @@ import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.surveillance.SurveillanceRules.State
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -29,7 +30,7 @@ import java.util.concurrent.Executor
 @Suppress("TooManyFunctions", "ReturnCount")
 class SurveillanceService(
     private val sectionType: ComponentType<ChunkStore, SurveillanceSection>,
-    private val blockWrites: DatabaseWriter.Channel<SurveillanceKey, SurveillanceChange>,
+    private val blockWrites: DatabaseWriter.Channel<BlockKey, SurveillanceChange>,
     private val logWrites: DatabaseWriter.Channel<UUID, LogEntry>,
     private val muteWrites: DatabaseWriter.Channel<Mute, Boolean>,
     private val repository: SurveillanceRepository,
@@ -49,7 +50,7 @@ class SurveillanceService(
     /**
      * A loaded block, with where it is.
      */
-    class Found(val key: SurveillanceKey, val block: SurveillanceBlock) {
+    class Found(val key: BlockKey, val block: SurveillanceBlock) {
         val pos: BlockPos get() = key.pos
     }
 
@@ -66,7 +67,7 @@ class SurveillanceService(
         return sectionsAround(world, x, y, z, config.maxRadius).flatMap { section ->
             section.entries
                 .filter { (pos, block) -> SurveillanceRules.contains(pos, config.radius(block.kind), x, y, z) }
-                .map { (pos, block) -> Found(SurveillanceKey(worldId, pos.x, pos.y, pos.z), block) }
+                .map { (pos, block) -> Found(BlockKey(worldId, pos.x, pos.y, pos.z), block) }
         }
     }
 
@@ -93,16 +94,15 @@ class SurveillanceService(
      */
     fun at(location: ReinforcementStore.Location): Found? {
         val section = location.grid.store.getComponent(location.sectionRef, sectionType) ?: return null
-        val origin = location.origin
-        val pos = BlockPos(origin.x, origin.y, origin.z)
-        val block = section[pos] ?: return null
-        return Found(SurveillanceKey(location.key.world, pos.x, pos.y, pos.z), block)
+        val key = location.key
+        val block = section[key.pos] ?: return null
+        return Found(key, block)
     }
 
     /**
      * The block at [key] in [world], if it's loaded and still the activation [id].
      */
-    fun find(world: World, key: SurveillanceKey, id: UUID): Found? {
+    fun find(world: World, key: BlockKey, id: UUID): Found? {
         val section = key.section
         val ref = world.chunkStore.getChunkSectionReference(section.x, section.y, section.z)?.takeIf { it.isValid }
             ?: return null
@@ -131,7 +131,7 @@ class SurveillanceService(
         // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
         val kind = SurveillanceKind.ofBlock(reinforcement.blockId) ?: return
         val section = location.grid.store.getComponent(location.sectionRef, sectionType) ?: return
-        val key = keyOf(location)
+        val key = location.key
         val existing = section[key.pos]
         if (existing != null && existing.group == reinforcement.group && existing.kind == kind) return
 
@@ -151,7 +151,7 @@ class SurveillanceService(
     override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) {
         SurveillanceKind.ofBlock(removed.blockId) ?: return
         val section = location.grid.store.getComponent(location.sectionRef, sectionType) ?: return
-        val key = keyOf(location)
+        val key = location.key
         // Removed while loading too, so what the loader brings can't bring it back
         section.remove(key.pos)
         // Its log goes with it
@@ -161,7 +161,7 @@ class SurveillanceService(
     /**
      * Save [block]'s current settings.
      */
-    fun save(key: SurveillanceKey, block: SurveillanceBlock) {
+    fun save(key: BlockKey, block: SurveillanceBlock) {
         blockWrites.enqueue(key, SurveillanceChange.Upsert(block.copy()))
     }
 
@@ -299,10 +299,10 @@ class SurveillanceService(
          */
         fun withPending(
             rows: List<ListedBlock>,
-            pending: Map<SurveillanceKey, SurveillanceChange>,
+            pending: Map<BlockKey, SurveillanceChange>,
             groups: Set<UUID>,
         ): List<ListedBlock> {
-            val byKey = rows.associateByTo(LinkedHashMap()) { SurveillanceKey(it.world, it.pos.x, it.pos.y, it.pos.z) }
+            val byKey = rows.associateByTo(LinkedHashMap()) { BlockKey(it.world, it.pos.x, it.pos.y, it.pos.z) }
             pending.forEach { (key, change) ->
                 val block = (change as? SurveillanceChange.Upsert)?.block
                 if (block != null && block.group in groups) {
@@ -313,10 +313,5 @@ class SurveillanceService(
             }
             return byKey.values.sortedWith(compareBy({ it.block.name }, { it.block.id }))
         }
-    }
-
-    private fun keyOf(location: ReinforcementStore.Location): SurveillanceKey {
-        val key = location.key
-        return SurveillanceKey(key.world, key.x, key.y, key.z)
     }
 }

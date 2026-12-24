@@ -12,4 +12,4 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSectio
 class ReinforcementSectionLoadSystem(
     sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
     loader: ReinforcementLoader,
-) : SectionLoadSystem<BlockReinforcementSection>(sectionType, loader::request, { it.fill(emptyMap()) })
+) : SectionLoadSystem<BlockReinforcementSection>(sectionType, loader, { it.fill(emptyMap()) })

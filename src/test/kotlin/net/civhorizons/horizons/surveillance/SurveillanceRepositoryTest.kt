@@ -1,14 +1,19 @@
 package net.civhorizons.horizons.surveillance
 
+import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.logger.HytaleLogger
 import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.metrics.testMetrics
-import net.civhorizons.horizons.reinforcement.component.BlockPos
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
 import org.junit.jupiter.api.Tag
 import java.util.UUID
+import java.util.concurrent.Executors
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +29,7 @@ class SurveillanceRepositoryTest {
     private val now = 1_800_000_000_000L
 
     private lateinit var writer: DatabaseWriter
-    private lateinit var blocks: DatabaseWriter.Channel<SurveillanceKey, SurveillanceChange>
+    private lateinit var blocks: DatabaseWriter.Channel<BlockKey, SurveillanceChange>
     private lateinit var logs: DatabaseWriter.Channel<UUID, LogEntry>
     private lateinit var mutes: DatabaseWriter.Channel<Mute, Boolean>
 
@@ -48,7 +53,7 @@ class SurveillanceRepositoryTest {
     )
 
     private fun place(x: Int, y: Int, z: Int, block: SurveillanceBlock = block()): SurveillanceBlock {
-        blocks.enqueue(SurveillanceKey(world, x, y, z), SurveillanceChange.Upsert(block))
+        blocks.enqueue(BlockKey(world, x, y, z), SurveillanceChange.Upsert(block))
         return block
     }
 
@@ -61,6 +66,29 @@ class SurveillanceRepositoryTest {
     private fun loadAt(x: Int, y: Int, z: Int): SurveillanceBlock? {
         val section = SectionPos.of(x, y, z)
         return repository.loadSections(world, listOf(section))[section]?.get(BlockPos(x, y, z))
+    }
+
+    @Test
+    fun `changes not yet saved win over the database when a section loads`() {
+        place(0, 0, 0, block("Row"))
+        place(1, 0, 0, block("Deleted"))
+        flush()
+        place(0, 0, 0, block("Pending"))
+        blocks.enqueue(BlockKey(world, 1, 0, 0), SurveillanceChange.Delete)
+
+        val executor = Executors.newSingleThreadExecutor()
+        val loaded = SurveillanceLoader(
+            repository,
+            blocks,
+            executor,
+            ComponentType(),
+            HytaleLogger.get("SurveillanceRepositoryTest"),
+            SectionLoadMetrics(testMetrics()),
+        ).use { it.read(world, listOf(SectionPos(0, 0, 0))) }
+        executor.shutdownNow()
+
+        val names = loaded.getValue(SectionPos(0, 0, 0)).mapValues { it.value.name }
+        assertEquals(mapOf(BlockPos(0, 0, 0) to "Pending"), names)
     }
 
     @Test
@@ -101,7 +129,7 @@ class SurveillanceRepositoryTest {
         val block = place(5, 5, 5)
         flush()
         log(block, now)
-        blocks.enqueue(SurveillanceKey(world, 5, 5, 5), SurveillanceChange.Delete)
+        blocks.enqueue(BlockKey(world, 5, 5, 5), SurveillanceChange.Delete)
         flush()
 
         assertEquals(null, loadAt(5, 5, 5))
@@ -113,7 +141,7 @@ class SurveillanceRepositoryTest {
         val block = place(5, 5, 5)
         flush()
         log(block, now)
-        blocks.enqueue(SurveillanceKey(world, 5, 5, 5), SurveillanceChange.Delete)
+        blocks.enqueue(BlockKey(world, 5, 5, 5), SurveillanceChange.Delete)
         val unrelated = place(9, 9, 9)
         log(unrelated, now)
         flush()
