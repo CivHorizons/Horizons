@@ -1,8 +1,8 @@
 package net.civhorizons.horizons
 
-import net.civhorizons.horizons.aegis.AegisPageScenarios
 import net.civhorizons.horizons.aegis.AegisCooldownScenarios
 import net.civhorizons.horizons.aegis.AegisMaturityScenarios
+import net.civhorizons.horizons.aegis.AegisPageScenarios
 import net.civhorizons.horizons.aegis.CitadelScenarios
 import net.civhorizons.horizons.aegis.FrontierScenarios
 import net.civhorizons.horizons.aegis.VaultScenarios
@@ -14,6 +14,7 @@ import net.civhorizons.horizons.groups.GroupRoleScenarios
 import net.civhorizons.horizons.groups.SubgroupPageScenarios
 import net.civhorizons.horizons.groups.SubgroupScenarios
 import net.civhorizons.horizons.menu.MenuScenarios
+import net.civhorizons.horizons.player.WelcomeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
@@ -24,7 +25,6 @@ import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
 import net.civhorizons.horizons.world.ForgottenTempleScenarios
 import net.civhorizons.horizons.world.HorizonsWorldGenScenarios
 import net.civhorizons.horizons.world.TeleporterScenarios
-import net.civhorizons.horizons.welcome.WelcomeScenarios
 import net.civhorizons.puppet.scenario.ScenarioCatalog
 import net.civhorizons.puppet.scenario.ScenarioRegistry
 

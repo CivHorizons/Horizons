@@ -114,6 +114,8 @@ tasks.test {
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {
+    // HytaleLogger refuses to load without it
+    systemProperty("java.util.logging.manager", "com.hypixel.hytale.logger.backend.HytaleLogManager")
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath

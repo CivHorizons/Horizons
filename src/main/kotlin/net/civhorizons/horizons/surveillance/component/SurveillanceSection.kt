@@ -2,8 +2,8 @@ package net.civhorizons.horizons.surveillance.component
 
 import com.hypixel.hytale.component.Component
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.surveillance.SurveillanceBlock
+import net.civhorizons.horizons.util.BlockPos
 
 /**
  * The active Sentries and Sentinels of one loaded chunk section, by world position.

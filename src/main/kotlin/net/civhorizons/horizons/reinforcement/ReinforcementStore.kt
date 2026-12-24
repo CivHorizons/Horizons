@@ -14,6 +14,7 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.util.BlockKey
 import org.joml.Vector3i
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -48,7 +49,7 @@ interface ReinforcementListener {
 class ReinforcementStore(
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
     private val crackedType: ResourceType<ChunkStore, CrackedSections>,
-    private val writes: DatabaseWriter.Channel<ReinforcementKey, ReinforcementChange>,
+    private val writes: DatabaseWriter.Channel<BlockKey, ReinforcementChange>,
 ) {
 
     // Set from the shutdown thread while worlds still tick
@@ -100,7 +101,7 @@ class ReinforcementStore(
          */
         val isLoading: Boolean get() = storeClosed || section == null || section.isLoading
 
-        val key: ReinforcementKey get() = ReinforcementKey(grid.world.worldConfig.uuid, origin.x, origin.y, origin.z)
+        val key: BlockKey get() = BlockKey(grid.world.worldConfig.uuid, origin.x, origin.y, origin.z)
     }
 
     /**

@@ -17,9 +17,9 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.world.WorldConfig
 import net.civhorizons.horizons.world.WorldModule
-import net.civhorizons.horizons.world.WorldSound
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
@@ -28,10 +28,10 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.random.Random
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /**
  * Shows players near the world border a swirling wall of wind, and plays a howling wind sound.
@@ -39,7 +39,7 @@ import kotlin.math.sqrt
  * The wall is split into segments, each is one particle system.
  * A segment is rendered for a player when they come in range and fades out when they leave.
  */
-class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
+class WorldBorderVisualSystem(private val config: WorldConfig) :
     DelayedEntitySystem<EntityStore>(REFRESH_SECONDS) {
 
     /**
@@ -73,7 +73,6 @@ class WorldBorderVisualSystem(private val config: () -> WorldConfig) :
         val transform = chunk.getComponent(index, TransformComponent.getComponentType())
         if (playerRef == null || transform == null) return
 
-        val config = config()
         val radius = config.borderRadius.toDouble()
         val viewDistance = config.borderVisualDistance.toDouble()
         val position = transform.position

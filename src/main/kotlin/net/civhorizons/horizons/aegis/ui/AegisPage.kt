@@ -14,17 +14,17 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.aegis.Aegis
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
-import net.civhorizons.horizons.aegis.AegisKey
 import net.civhorizons.horizons.aegis.AegisModule
 import net.civhorizons.horizons.aegis.AegisRules
 import net.civhorizons.horizons.aegis.AegisRules.State
 import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.aegis.aegisTranslation
 import net.civhorizons.horizons.aegis.displayText
-import net.civhorizons.horizons.aegis.itemText
 import net.civhorizons.horizons.menu.menuTranslation
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.itemText
 import java.util.UUID
 import kotlin.math.ceil
 
@@ -39,7 +39,7 @@ class AegisPage(
     playerRef: PlayerRef,
     private val service: AegisService,
     private val world: World,
-    private val key: AegisKey,
+    private val key: BlockKey,
     private val aegisId: UUID,
 ) : InteractiveCustomUIPage<MenuPageEvent>(playerRef, CustomPageLifetime.CanDismiss, MenuPageEvent.CODEC) {
 

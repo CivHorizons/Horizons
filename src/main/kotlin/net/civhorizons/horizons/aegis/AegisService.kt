@@ -11,8 +11,9 @@ import net.civhorizons.horizons.reinforcement.ReinforcementGuard
 import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import org.joml.Vector3i
+import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
+import org.joml.Vector3i
 import java.util.UUID
 
 /**
@@ -23,25 +24,23 @@ import java.util.UUID
 @Suppress("TooManyFunctions")
 class AegisService(
     private val index: AegisIndex,
-    private val writes: DatabaseWriter.Channel<AegisKey, AegisChange>,
+    private val writes: DatabaseWriter.Channel<BlockKey, AegisChange>,
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
-    private val configSupplier: () -> AegisConfig,
+    val config: AegisConfig,
 ) : ReinforcementListener, ReinforcementGuard {
-
-    val config: AegisConfig get() = configSupplier()
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
      *
      * @param wentDown true if stopping it brought the field down
      */
-    class Stopped(val key: AegisKey, val aegis: Aegis, val group: Group, val wentDown: Boolean)
+    class Stopped(val key: BlockKey, val aegis: Aegis, val group: Group, val wentDown: Boolean)
 
     /**
      * Add the Aegis read from the database at startup.
      */
-    fun load(loaded: Map<AegisKey, Aegis>) {
+    fun load(loaded: Map<BlockKey, Aegis>) {
         val config = config
         loaded.forEach { (key, aegis) -> index.put(key, aegis, config.type(aegis.kind).radius) }
     }
@@ -49,12 +48,12 @@ class AegisService(
     /**
      * The Aegis at [key], if there is one. Only touch it on its world's thread.
      */
-    fun at(key: AegisKey): Aegis? = index[key]?.aegis
+    fun at(key: BlockKey): Aegis? = index[key]?.aegis
 
     /**
      * The Aegis at [key], if it is still the activation [id]. Only touch it on its world's thread.
      */
-    fun find(key: AegisKey, id: UUID): Aegis? = at(key)?.takeIf { it.id == id }
+    fun find(key: BlockKey, id: UUID): Aegis? = at(key)?.takeIf { it.id == id }
 
     fun group(aegis: Aegis): Group? = groupsApi.getGroup(aegis.group)?.takeUnless { it.deleted }
 
@@ -66,7 +65,7 @@ class AegisService(
     /**
      * Restore [items] repair items' worth of strength to the Aegis at [key], and save it.
      */
-    fun repair(key: AegisKey, aegis: Aegis, items: Int) {
+    fun repair(key: BlockKey, aegis: Aegis, items: Int) {
         AegisRules.repair(aegis, config.type(aegis.kind), items, System.currentTimeMillis())
         save(key, aegis)
     }
@@ -137,7 +136,7 @@ class AegisService(
         // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
         val kind = AegisKind.ofBlock(baseBlockId(reinforcement.blockId)) ?: return
         if (baseBlockId(location.blockType?.id) == kind.blockId) {
-            activate(keyOf(location), kind, reinforcement.group)
+            activate(location.key, kind, reinforcement.group)
         } else {
             activateOncePlaced(location.grid, Vector3i(location.origin), kind, reinforcement.group)
         }
@@ -152,11 +151,11 @@ class AegisService(
             val location = reinforcements.locate(grid, origin)?.takeUnless { it.isLoading }
             val reinforcement = location?.let(reinforcements::get)
             val placed = location != null && baseBlockId(location.blockType?.id) == kind.blockId
-            if (placed && reinforcement?.group == group) activate(keyOf(location!!), kind, group)
+            if (placed && reinforcement?.group == group) activate(location!!.key, kind, group)
         }
     }
 
-    private fun activate(key: AegisKey, kind: AegisKind, group: UUID) {
+    private fun activate(key: BlockKey, kind: AegisKind, group: UUID) {
         val type = config.type(kind)
         val existing = index[key]?.aegis
         // Reinforced again with another material: the field carries on as it was
@@ -174,7 +173,7 @@ class AegisService(
     }
 
     override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) {
-        val key = keyOf(location)
+        val key = location.key
         if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
     }
 
@@ -185,16 +184,11 @@ class AegisService(
         stop(location.grid, location.origin, player.uuid, AegisAction.REINFORCE)
             ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
 
-    private fun save(key: AegisKey, aegis: Aegis) {
+    private fun save(key: BlockKey, aegis: Aegis) {
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))
     }
 
-    private fun keyOf(location: ReinforcementStore.Location): AegisKey {
-        val key = location.key
-        return AegisKey(key.world, key.x, key.y, key.z)
-    }
-
-    private fun AegisKey.distanceSquared(x: Int, y: Int, z: Int): Long {
+    private fun BlockKey.distanceSquared(x: Int, y: Int, z: Int): Long {
         val dx = (this.x - x).toLong()
         val dy = (this.y - y).toLong()
         val dz = (this.z - z).toLong()

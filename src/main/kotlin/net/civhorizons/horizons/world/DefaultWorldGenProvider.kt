@@ -15,18 +15,17 @@ import java.util.concurrent.CompletableFuture
  */
 class DefaultWorldGenProvider(
     private val inner: WorldConfigProvider,
-    private val worldGen: () -> String,
+    private val worldGen: String,
 ) : WorldConfigProvider {
 
     override fun load(savePath: Path, name: String): CompletableFuture<HytaleWorldConfig> {
         // Decided before loading, which writes no file but a later save does
         val isNew = CONFIG_FILES.none { Files.exists(savePath.resolve(it)) }
         return inner.load(savePath, name).thenApply { config ->
-            val generator = worldGen()
-            if (isNew && generator.isNotBlank() && name.equals(defaultWorldName(), ignoreCase = true)) {
-                config.worldGenProvider = HytaleAssetsWorldGenProvider(generator)
+            if (isNew && worldGen.isNotBlank() && name.equals(defaultWorldName(), ignoreCase = true)) {
+                config.worldGenProvider = HytaleAssetsWorldGenProvider(worldGen)
                 config.markChanged()
-                WorldModule.LOGGER.atInfo().log("New world $name generates with $generator")
+                WorldModule.LOGGER.atInfo().log("New world $name generates with $worldGen")
             }
             config
         }

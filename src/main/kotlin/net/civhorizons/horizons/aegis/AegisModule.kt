@@ -1,34 +1,30 @@
 package net.civhorizons.horizons.aegis
 
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
-import net.civhorizons.horizons.aegis.command.AegisCommand
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
 import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.menu.command.OpenMenuCommand
 
 /**
  * Aegis: reinforced blocks whose fields stop non-members building or claiming around them.
  */
-class AegisModule(val horizons: Horizons, private val configHandle: Config<AegisConfig>) {
+class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: AegisConfig get() = configHandle.get()
+    val config: AegisConfig by configFile("Config/Aegis", AegisConfig.CODEC)
 
     lateinit var service: AegisService
         private set
 
-    fun setup() {
-        LOGGER.atInfo().log("Aegis module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         // An Aegis references its group, so this registers after groups
         val database = horizons.databaseModule
         val writes = database.writer.register(AegisWriteDomain)
 
         val reinforcement = horizons.reinforcementModule.service
-        service = AegisService(AegisIndex(), writes, horizons.groupsModule.api, reinforcement.store) { config }
+        service = AegisService(AegisIndex(), writes, horizons.groupsModule.api, reinforcement.store, config)
 
         // Fields reach well past their own chunk, so every Aegis is loaded now. A failure stops the server rather
         // than leave fields down.
@@ -45,7 +41,7 @@ class AegisModule(val horizons: Horizons, private val configHandle: Config<Aegis
 
         val menu = horizons.menuModule
         menu.register(MenuTab(MENU_TAB, aegisTranslation("tab.title"), "Pages/Aegis/AegisTab.ui") { AegisTabPage(it) })
-        horizons.commandRegistry.registerCommand(AegisCommand(menu))
+        horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Manage your Aegis blocks"))
 
         // Aegis blocks sit flush against solid neighbours and show their crystals on open faces
         horizons.worldModule.shapes.register(*AegisKind.entries.map { it.blockId }.toTypedArray())

@@ -1,9 +1,14 @@
 package net.civhorizons.horizons.database
 
+import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.logger.HytaleLogger
-import com.hypixel.hytale.math.util.ChunkUtil
 import com.hypixel.hytale.server.core.universe.world.World
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -12,32 +17,21 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 
 /**
- * A chunk section's coordinates: world block coordinates shifted right by [ChunkUtil.BITS].
- */
-data class SectionPos(val x: Int, val y: Int, val z: Int) {
-    companion object {
-        fun of(x: Int, y: Int, z: Int) = SectionPos(x shr ChunkUtil.BITS, y shr ChunkUtil.BITS, z shr ChunkUtil.BITS)
-    }
-}
-
-/**
- * Loads data for newly loaded chunk sections from the database.
+ * Loads the saved contents of newly loaded chunk sections from the database.
  *
- * Requests made within a few milliseconds of each other, as when a whole column loads, are batched into one [load]
- * per world, run on [executor]. The result is handed to [apply] on the world thread. Failed loads are retried with
- * backoff until they succeed. Loads for a world that has stopped are dropped.
+ * Requests made within a few milliseconds of each other, as when a whole column loads, are batched into one [query]
+ * per world, run on [executor]. Changes not yet saved are laid over the result, which is handed to [fill] on the world
+ * thread. Failed loads are retried with backoff until they succeed. Loads for a world that has stopped are dropped.
  *
- * @param load reads the given sections of a world, with any changes not yet saved laid over them. Runs off the world
- * thread.
- * @param apply puts loaded data into the sections still loaded. Runs on the world thread.
+ * @param C a change waiting to be saved
+ * @param E what a section holds at one position
  */
-class SectionLoader<E>(
+abstract class SectionLoader<C : Any, E : Any>(
     private val name: String,
+    private val writes: DatabaseWriter.Channel<BlockKey, C>,
     private val executor: ExecutorService,
     private val logger: HytaleLogger,
     metrics: SectionLoadMetrics,
-    private val load: (world: World, sections: List<SectionPos>) -> Map<SectionPos, E>,
-    private val apply: (world: World, loaded: Map<SectionPos, E>) -> Unit,
 ) : AutoCloseable {
 
     private val metrics = metrics.of(name)
@@ -53,7 +47,22 @@ class SectionLoader<E>(
     }
 
     /**
-     * Load [section] of [world]. Safe to call from any thread.
+     * The database rows of [sections], by section. Sections with none may be left out. Runs off the world thread.
+     */
+    protected abstract fun query(world: UUID, sections: List<SectionPos>): Map<SectionPos, Map<BlockPos, E>>
+
+    /**
+     * What is at a position once [change] is saved: a copy the section may change, or null if nothing.
+     */
+    protected abstract fun valueAfter(change: C): E?
+
+    /**
+     * Put [entries] into the loaded section at [ref], unless it was already filled. Runs on the world thread.
+     */
+    protected abstract fun fill(ref: Ref<ChunkStore>, entries: Map<BlockPos, E>)
+
+    /**
+     * Load the main grid section at [section] in [world]. Safe to call from any thread.
      */
     fun request(world: World, section: SectionPos) {
         if (queued.putIfAbsent(Request(world, section), System.nanoTime()) == null) metrics.requested()
@@ -77,13 +86,31 @@ class SectionLoader<E>(
     @Suppress("TooGenericExceptionCaught")
     private fun run(world: World, requests: Map<SectionPos, Long>, attempt: Int) {
         val loaded = try {
-            load(world, requests.keys.toList())
+            read(world.worldConfig.uuid, requests.keys.toList())
         } catch (e: Exception) {
             retry(world, requests, attempt, e)
             return
         }
         handOver(world, requests, loaded)
         metrics.received(requests.size)
+    }
+
+    /**
+     * What each of [sections] holds: the database rows, overridden by changes not yet saved.
+     */
+    internal fun read(world: UUID, sections: List<SectionPos>): Map<SectionPos, Map<BlockPos, E>> {
+        // Taken before the query: a change missing from it was committed before the query ran, so the query sees it.
+        // A section refuses or keeps changes made while it loads, so nothing newer is missed either.
+        val pending = writes.snapshot().entries.filter { it.key.world == world }.groupBy { it.key.section }
+        val rows = query(world, sections)
+        return sections.associateWith { section ->
+            HashMap(rows[section].orEmpty()).apply {
+                pending[section].orEmpty().forEach { (key, change) ->
+                    val value = valueAfter(change)
+                    if (value == null) remove(key.pos) else put(key.pos, value)
+                }
+            }
+        }
     }
 
     private fun retry(world: World, requests: Map<SectionPos, Long>, attempt: Int, cause: Exception) {
@@ -97,10 +124,14 @@ class SectionLoader<E>(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun handOver(world: World, requests: Map<SectionPos, Long>, loaded: Map<SectionPos, E>) {
+    private fun handOver(world: World, requests: Map<SectionPos, Long>, loaded: Map<SectionPos, Map<BlockPos, E>>) {
         try {
             world.execute {
-                apply(world, loaded)
+                val grid = world.chunkStore
+                loaded.forEach { (pos, entries) ->
+                    // The section may have unloaded meanwhile. Its next load asks again.
+                    grid.getChunkSectionReference(pos.x, pos.y, pos.z)?.takeIf { it.isValid }?.let { fill(it, entries) }
+                }
                 val now = System.nanoTime()
                 requests.values.forEach { metrics.applied(it, now) }
             }

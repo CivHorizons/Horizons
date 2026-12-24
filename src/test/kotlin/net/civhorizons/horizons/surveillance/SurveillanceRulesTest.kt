@@ -2,8 +2,8 @@ package net.civhorizons.horizons.surveillance
 
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.surveillance.SurveillanceRules.State
+import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.aegis
 
+import net.civhorizons.horizons.util.BlockKey
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +16,7 @@ class AegisIndexTest {
 
     @Test
     fun `a field is found from every column it reaches, and no others`() {
-        val key = AegisKey(world, 0, 64, 0)
+        val key = BlockKey(world, 0, 64, 0)
         index.put(key, aegis(), 40)
 
         assertEquals(listOf(key), index.near(world, 40, -40).map { it.key })
@@ -26,7 +27,7 @@ class AegisIndexTest {
 
     @Test
     fun `replacing or removing an Aegis takes its old field away`() {
-        val key = AegisKey(world, 0, 64, 0)
+        val key = BlockKey(world, 0, 64, 0)
         index.put(key, aegis(), 64)
         val smaller = aegis()
         index.put(key, smaller, 4)

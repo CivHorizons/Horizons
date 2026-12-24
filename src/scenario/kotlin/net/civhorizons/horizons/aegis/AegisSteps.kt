@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
+import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.FaceShape
 import net.civhorizons.horizons.world.shape.baseBlockId
 import net.civhorizons.puppet.scenario.Actor
@@ -18,9 +19,9 @@ interface AegisSteps : ReinforcementSteps {
 
     val aegis: AegisService get() = Horizons.instance.aegisModule.service
 
-    private fun keyOf(at: Pos): AegisKey {
+    private fun keyOf(at: Pos): BlockKey {
         val p = at(at)
-        return AegisKey(world.worldConfig.uuid, p.x, p.y, p.z)
+        return BlockKey(world.worldConfig.uuid, p.x, p.y, p.z)
     }
 
     /**

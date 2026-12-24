@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.welcome
+package net.civhorizons.horizons.player
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,7 +58,7 @@ class WelcomeTest {
 
     @Test
     fun `the default book survives the config codec`() {
-        val decoded = WelcomeConfig.CODEC.decode(WelcomeConfig.CODEC.encode(WelcomeConfig()))!!
+        val decoded = PlayerConfig.CODEC.decode(PlayerConfig.CODEC.encode(PlayerConfig()))!!.welcome
 
         assertEquals(WelcomeBook.DEFAULT_PAGES.map { it.title }, decoded.book.pages.map { it.title })
         assertEquals(WelcomeConfig.DEFAULT_BOOK_ITEM, decoded.bookItem)

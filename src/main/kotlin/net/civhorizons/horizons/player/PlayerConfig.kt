@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.welcome
+package net.civhorizons.horizons.player
 
 import com.hypixel.hytale.codec.Codec
 import com.hypixel.hytale.codec.KeyedCodec
@@ -9,6 +9,19 @@ import org.bson.BsonArray
 import org.bson.BsonBoolean
 import org.bson.BsonDocument
 import org.bson.BsonString
+
+class PlayerConfig(
+    var welcome: WelcomeConfig = WelcomeConfig(),
+) {
+    companion object {
+        val CODEC: BuilderCodec<PlayerConfig> = BuilderCodec.builder(PlayerConfig::class.java, ::PlayerConfig)
+            .append(KeyedCodec("Welcome", WelcomeConfig.CODEC),
+                { config, welcome -> config.welcome = welcome },
+                { it.welcome },
+            ).add()
+            .build()
+    }
+}
 
 class WelcomeConfig(
     // Whether new players are given the welcome book

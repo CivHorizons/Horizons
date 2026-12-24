@@ -10,8 +10,8 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.events.AddWorldEvent
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.world.command.PregenerateCommand
 import net.civhorizons.horizons.world.event.OriginSpawnListener
 import net.civhorizons.horizons.world.event.UncraftableItemsListener
@@ -24,26 +24,22 @@ import net.civhorizons.horizons.world.shape.ShapePlaceSystem
 import net.civhorizons.horizons.world.system.WorldBorderSystem
 import net.civhorizons.horizons.world.system.WorldBorderVisualSystem
 
-class WorldModule(val horizons: Horizons, private val configHandle: Config<WorldConfig>) {
+class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: WorldConfig get() = configHandle.get()
+    val config: WorldConfig by configFile("Config/World", WorldConfig.CODEC)
 
     // Blocks that change shape with their neighbours. Other modules register theirs, before or after setup.
     val shapes = BlockShaper()
 
-    fun setup() {
-        LOGGER.atInfo().log("World module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(ShapeBreakSystem(shapes, systemMetrics))
 
-        val borderSystem = WorldBorderSystem { config }
+        val borderSystem = WorldBorderSystem(config)
         horizons.entityStoreRegistry.registerSystem(borderSystem)
 
-        val borderVisualSystem = WorldBorderVisualSystem { config }
+        val borderVisualSystem = WorldBorderVisualSystem(config)
         horizons.entityStoreRegistry.registerSystem(borderVisualSystem)
 
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
@@ -53,7 +49,7 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
 
         // Before any world loads, so the default world is created with our generator
         horizons.eventRegistry.registerGlobal(PrepareUniverseEvent::class.java) {
-            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider) { config.worldGen }
+            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider, config.worldGen)
         }
 
         // Set before the world starts, so events saved in it are stopped as it loads
@@ -62,7 +58,7 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
         }
 
         // Last, so Hytale's crafting plugin has added the recipes to its benches before they are removed
-        val uncraftable = UncraftableItemsListener { config.uncraftableItems }
+        val uncraftable = UncraftableItemsListener(config.uncraftableItems)
         horizons.eventRegistry.register(
             EventPriority.LAST,
             LoadedAssetsEvent::class.java,
@@ -81,10 +77,10 @@ class WorldModule(val horizons: Horizons, private val configHandle: Config<World
     }
 
     private fun setupPregeneration() {
-        val pregeneration = PregenerationService { config }
+        val pregeneration = PregenerationService(config)
         PregenerationMetrics(horizons.metricsModule.api, pregeneration)
         horizons.chunkStoreRegistry.registerSystem(PregenerationSystem(pregeneration))
-        horizons.commandRegistry.registerCommand(PregenerateCommand(pregeneration) { config })
+        horizons.commandRegistry.registerCommand(PregenerateCommand(pregeneration, config))
         horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) {
             if (it.world === Universe.get().defaultWorld) pregeneration.resumeSaved(it.world)
         }

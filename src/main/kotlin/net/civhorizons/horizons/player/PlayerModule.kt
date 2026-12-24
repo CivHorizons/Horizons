@@ -1,37 +1,21 @@
 package net.civhorizons.horizons.player
 
-import com.hypixel.hytale.component.Ref
-import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
-import com.hypixel.hytale.server.core.universe.PlayerRef
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
-import java.util.concurrent.CopyOnWriteArrayList
+import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.player.event.FirstJoinListener
 
 /**
- * Called on the world thread when a player joins for the first time.
+ * The players who have joined the server, and the welcome book they are given on their first join.
  */
-fun interface NewPlayerListener {
-    fun onNewPlayer(ref: Ref<EntityStore>, store: Store<EntityStore>, playerRef: PlayerRef)
-}
+class PlayerModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-/**
- * The players who have joined the server, and their first join.
- */
-class PlayerModule(val horizons: Horizons) {
+    val config: PlayerConfig by configFile("Config/Player", PlayerConfig.CODEC)
 
     lateinit var service: PlayerService
         private set
 
-    private val newPlayerListeners = CopyOnWriteArrayList<NewPlayerListener>()
-
-    fun addNewPlayerListener(listener: NewPlayerListener) {
-        newPlayerListeners += listener
-    }
-
-    fun setup() {
-        LOGGER.atInfo().log("Player module starting...")
-
+    override fun setup() {
         val database = horizons.databaseModule
         service = PlayerService(database.writer.register(PlayerWriteDomain))
 
@@ -39,21 +23,8 @@ class PlayerModule(val horizons: Horizons) {
         service.load(loaded)
         LOGGER.atInfo().log("Loaded %d players", loaded.size)
 
-        horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java, ::onPlayerReady)
-    }
-
-    private fun onPlayerReady(event: PlayerReadyEvent) {
-        val ref = event.playerRef
-        val store = ref.store
-
-        // Store access must happen on the world thread
-        store.externalData.world.execute {
-            if (!ref.isValid) return@execute
-            val playerRef = store.getComponent(ref, PlayerRef.getComponentType()) ?: return@execute
-            if (service.join(playerRef.uuid)) {
-                newPlayerListeners.forEach { it.onNewPlayer(ref, store, playerRef) }
-            }
-        }
+        val firstJoinListener = FirstJoinListener(service, config.welcome)
+        horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { firstJoinListener.onPlayerReady(it) }
     }
 
     companion object {

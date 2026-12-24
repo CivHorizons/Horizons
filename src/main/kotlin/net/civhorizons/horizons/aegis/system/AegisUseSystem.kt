@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisKey
 import net.civhorizons.horizons.aegis.AegisKind
 import net.civhorizons.horizons.aegis.AegisRules
 import net.civhorizons.horizons.aegis.AegisService
@@ -53,8 +52,7 @@ class AegisUseSystem(
 
         fun reply(key: String) = playerRef.sendMessage(aegisTranslation(key).param("kind", kind.displayName()))
 
-        val origin = location.origin
-        val key = AegisKey(event.chunkGrid.world.worldConfig.uuid, origin.x, origin.y, origin.z)
+        val key = location.key
         val aegis = service.at(key) ?: return reply("use.inactive")
         if (!AegisRules.canManage(service.group(aegis), playerRef.uuid)) return reply("use.notyours")
 

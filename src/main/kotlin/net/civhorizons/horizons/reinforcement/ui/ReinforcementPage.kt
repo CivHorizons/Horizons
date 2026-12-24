@@ -18,8 +18,8 @@ import net.civhorizons.horizons.menu.ui.bindValueChanged
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.itemName
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.itemName
 import java.util.UUID
 import kotlin.math.ceil
 

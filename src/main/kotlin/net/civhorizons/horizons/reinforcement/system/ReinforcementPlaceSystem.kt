@@ -13,8 +13,8 @@ import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.reinforcement.itemName
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.itemName
 
 /**
  * Fortify mode: every block a player places is reinforced to their group, using one material from their inventory.

@@ -5,17 +5,17 @@ import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem
+import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent
-import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.core.util.EventTitleUtil
+import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.world.WorldConfig
-import net.civhorizons.horizons.world.WorldSound
 import net.civhorizons.horizons.world.worldTranslation
 import org.joml.Vector3d
 import java.util.UUID
@@ -25,7 +25,7 @@ import kotlin.math.sqrt
 /**
  * Keeps players inside a circular border centred on 0,0
  */
-class WorldBorderSystem(private val config: () -> WorldConfig) : EntityTickingSystem<EntityStore>() {
+class WorldBorderSystem(private val config: WorldConfig) : EntityTickingSystem<EntityStore>() {
 
     // Skip players with a pending teleport
     private val query: Query<EntityStore> = Query.and(
@@ -50,7 +50,6 @@ class WorldBorderSystem(private val config: () -> WorldConfig) : EntityTickingSy
         store: Store<EntityStore>,
         commandBuffer: CommandBuffer<EntityStore>,
     ) {
-        val config = config()
         val transform = chunk.getComponent(index, TransformComponent.getComponentType())
         val headRotation = chunk.getComponent(index, HeadRotation.getComponentType())
         if (!config.borderEnabled || transform == null || headRotation == null) return

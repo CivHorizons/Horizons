@@ -1,25 +1,18 @@
 package net.civhorizons.horizons.reinforcement
 
-import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.batch
 import net.civhorizons.horizons.database.bind
 import net.civhorizons.horizons.database.query
 import net.civhorizons.horizons.database.uuid
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
 import java.sql.Connection
 import java.sql.Timestamp
 import java.util.UUID
 import javax.sql.DataSource
-
-/**
- * Where a reinforcement is, across every world.
- */
-data class ReinforcementKey(val world: UUID, val x: Int, val y: Int, val z: Int) {
-    val section: SectionPos get() = SectionPos.of(x, y, z)
-    val pos: BlockPos get() = BlockPos(x, y, z)
-}
 
 /**
  * A reinforcement change waiting to be saved.
@@ -77,10 +70,10 @@ class ReinforcementRepository(private val dataSource: DataSource) {
  * Saves reinforcement changes. Register it after [net.civhorizons.horizons.groups.GroupWriteDomain], since
  * reinforcements reference groups.
  */
-object ReinforcementWriteDomain : WriteDomain<ReinforcementKey, ReinforcementChange> {
+object ReinforcementWriteDomain : WriteDomain<BlockKey, ReinforcementChange> {
     override val name = "reinforcements"
 
-    override fun flush(connection: Connection, batch: Map<ReinforcementKey, ReinforcementChange>) {
+    override fun flush(connection: Connection, batch: Map<BlockKey, ReinforcementChange>) {
         val upserts = batch.mapNotNull { (key, change) -> (change as? ReinforcementChange.Upsert)?.let { key to it } }
         val deletes = batch.filterValues { it == ReinforcementChange.Delete }.keys
 

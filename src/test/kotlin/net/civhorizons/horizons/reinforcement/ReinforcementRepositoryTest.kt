@@ -2,13 +2,14 @@ package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.math.util.ChunkUtil
 import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.database.SectionPos
 import net.civhorizons.horizons.database.TestDatabase
-import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.GroupWriteDomain
 import net.civhorizons.horizons.metrics.testMetrics
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.BlockPos
+import net.civhorizons.horizons.util.SectionPos
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -25,7 +26,7 @@ class ReinforcementRepositoryTest {
     private val repository = ReinforcementRepository(TestDatabase.dataSource)
 
     private lateinit var writer: DatabaseWriter
-    private lateinit var writes: DatabaseWriter.Channel<ReinforcementKey, ReinforcementChange>
+    private lateinit var writes: DatabaseWriter.Channel<BlockKey, ReinforcementChange>
 
     @BeforeTest
     fun setUp() {
@@ -39,7 +40,7 @@ class ReinforcementRepositoryTest {
         BlockReinforcement(group.uuid, "Iron", health, 10f, "Rock_Stone", 1_700_000_000_000L)
 
     private fun upsert(world: UUID, x: Int, y: Int, z: Int, health: Float = 10f) =
-        writes.enqueue(ReinforcementKey(world, x, y, z), ReinforcementChange.Upsert(reinforcement(health)))
+        writes.enqueue(BlockKey(world, x, y, z), ReinforcementChange.Upsert(reinforcement(health)))
 
     private fun flush() = assertTrue(writer.flushOnce())
 
@@ -54,7 +55,7 @@ class ReinforcementRepositoryTest {
         val loaded = repository.loadSections(world, listOf(section)).getValue(section)
         assertEquals(reinforcement(4f), loaded[BlockPos(1, 2, 3)])
 
-        writes.enqueue(ReinforcementKey(world, 1, 2, 3), ReinforcementChange.Delete)
+        writes.enqueue(BlockKey(world, 1, 2, 3), ReinforcementChange.Delete)
         flush()
         assertTrue(repository.loadSections(world, listOf(section)).isEmpty())
     }

@@ -1,7 +1,5 @@
 package net.civhorizons.horizons.surveillance
 
-import net.civhorizons.horizons.database.SectionPos
-import net.civhorizons.horizons.reinforcement.component.BlockPos
 import java.util.UUID
 
 /**
@@ -36,14 +34,6 @@ data class SurveillanceBlock(
     val createdAt: Long,
     var lastSavedVisit: Long = lastMemberVisit,
 )
-
-/**
- * Where a surveillance block is, across every world.
- */
-data class SurveillanceKey(val world: UUID, val x: Int, val y: Int, val z: Int) {
-    val section: SectionPos get() = SectionPos.of(x, y, z)
-    val pos: BlockPos get() = BlockPos(x, y, z)
-}
 
 /**
  * A surveillance block change waiting to be saved, keyed by position: whatever block is at a position replaces any

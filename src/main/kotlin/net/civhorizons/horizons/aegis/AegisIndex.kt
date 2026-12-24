@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.aegis
 
 import com.hypixel.hytale.math.util.ChunkUtil
+import net.civhorizons.horizons.util.BlockKey
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -16,12 +17,12 @@ class AegisIndex {
     /**
      * An Aegis, with where it is and how far its field reached when indexed.
      */
-    class Entry(val key: AegisKey, val aegis: Aegis, val radius: Int)
+    class Entry(val key: BlockKey, val aegis: Aegis, val radius: Int)
 
     private data class Column(val x: Int, val z: Int)
 
     private class WorldFields {
-        val byKey = ConcurrentHashMap<AegisKey, Entry>()
+        val byKey = ConcurrentHashMap<BlockKey, Entry>()
         val byColumn = HashMap<Column, MutableList<Entry>>()
     }
 
@@ -29,12 +30,12 @@ class AegisIndex {
 
     val size: Int get() = worlds.values.sumOf { it.byKey.size }
 
-    operator fun get(key: AegisKey): Entry? = worlds[key.world]?.byKey?.get(key)
+    operator fun get(key: BlockKey): Entry? = worlds[key.world]?.byKey?.get(key)
 
     /**
      * Add [aegis] at [key], replacing whatever was there.
      */
-    fun put(key: AegisKey, aegis: Aegis, radius: Int) {
+    fun put(key: BlockKey, aegis: Aegis, radius: Int) {
         remove(key)
         val fields = worlds.computeIfAbsent(key.world) { WorldFields() }
         val entry = Entry(key, aegis, radius.coerceAtLeast(0))
@@ -43,7 +44,7 @@ class AegisIndex {
     }
 
     @Suppress("ReturnCount")
-    fun remove(key: AegisKey): Entry? {
+    fun remove(key: BlockKey): Entry? {
         val fields = worlds[key.world] ?: return null
         val entry = fields.byKey.remove(key) ?: return null
         columns(entry).forEach { column ->
