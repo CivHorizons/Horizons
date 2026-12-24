@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.aegis
 
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.command.AegisCommand
@@ -11,18 +11,14 @@ import net.civhorizons.horizons.menu.MenuTab
 /**
  * Aegis: reinforced blocks whose fields stop non-members building or claiming around them.
  */
-class AegisModule(val horizons: Horizons, private val configHandle: Config<AegisConfig>) {
+class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: AegisConfig get() = configHandle.get()
+    val config: AegisConfig by configFile("Config/Aegis", AegisConfig.CODEC)
 
     lateinit var service: AegisService
         private set
 
-    fun setup() {
-        LOGGER.atInfo().log("Aegis module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         // An Aegis references its group, so this registers after groups
         val database = horizons.databaseModule
         val writes = database.writer.register(AegisWriteDomain)

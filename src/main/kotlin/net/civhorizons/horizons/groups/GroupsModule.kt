@@ -1,26 +1,22 @@
 package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.groups.command.GroupsCommand
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
 import net.civhorizons.horizons.groups.ui.GroupsHomePage
 import net.civhorizons.horizons.menu.MenuTab
 
-class GroupsModule(val horizons: Horizons, private val configHandle: Config<GroupsConfig>) {
+class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: GroupsConfig get() = configHandle.get()
+    val config: GroupsConfig by configFile("Config/Groups", GroupsConfig.CODEC)
 
     lateinit var api: GroupsAPI
         private set
 
-    fun setup() {
-        LOGGER.atInfo().log("Groups module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         // Groups belong to the universe, not a world. Registered first on the writer, since invites and
         // reinforcements reference them.
         val database = horizons.databaseModule

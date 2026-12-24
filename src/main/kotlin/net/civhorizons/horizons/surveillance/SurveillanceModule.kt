@@ -1,8 +1,8 @@
 package net.civhorizons.horizons.surveillance
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.surveillance.command.SurveillanceCommand
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
@@ -23,9 +23,9 @@ import java.util.concurrent.TimeUnit
  * Sentries and Sentinels: reinforced blocks that alert their group when someone comes near, and for Sentinels, log
  * what they do.
  */
-class SurveillanceModule(val horizons: Horizons, private val configHandle: Config<SurveillanceConfig>) {
+class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: SurveillanceConfig get() = configHandle.get()
+    val config: SurveillanceConfig by configFile("Config/Surveillance", SurveillanceConfig.CODEC)
 
     lateinit var service: SurveillanceService
         private set
@@ -33,11 +33,7 @@ class SurveillanceModule(val horizons: Horizons, private val configHandle: Confi
     private lateinit var loader: SurveillanceLoader
     private lateinit var cleanup: ScheduledExecutorService
 
-    fun setup() {
-        LOGGER.atInfo().log("Surveillance module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         // No codec: the live copy of a loaded section, never saved with the chunk. Postgres holds the blocks.
         val sectionType = horizons.chunkStoreRegistry.registerComponent(
             SurveillanceSection::class.java,
@@ -129,7 +125,7 @@ class SurveillanceModule(val horizons: Horizons, private val configHandle: Confi
         }
     }
 
-    fun shutdown() {
+    override fun shutdown() {
         if (::cleanup.isInitialized) cleanup.shutdownNow()
         if (::loader.isInitialized) loader.close()
     }

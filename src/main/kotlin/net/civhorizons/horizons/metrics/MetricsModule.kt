@@ -2,15 +2,15 @@ package net.civhorizons.horizons.metrics
 
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 
 /**
  * Prometheus Metrics Module
  */
-class MetricsModule(private val horizons: Horizons, private val configHandle: Config<MetricsConfig>) {
+class MetricsModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: MetricsConfig get() = configHandle.get()
+    val config: MetricsConfig by configFile("Config/Metrics", MetricsConfig.CODEC)
 
     val api = MetricsAPI { message, cause -> LOGGER.atSevere().withCause(cause).log(message) }
 
@@ -19,11 +19,8 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
     private var endpoint: MetricsEndpoint? = null
 
     @Suppress("TooGenericExceptionCaught")
-    fun setup() {
-        LOGGER.atInfo().log("Metrics module starting...")
+    override fun setup() {
         try {
-            configHandle.save()
-
             val config = config
             if (!config.enabled) return
 
@@ -38,7 +35,7 @@ class MetricsModule(private val horizons: Horizons, private val configHandle: Co
         }
     }
 
-    fun shutdown() {
+    override fun shutdown() {
         endpoint?.close()
     }
 

@@ -1,8 +1,8 @@
 package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
@@ -18,20 +18,16 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSys
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 
-class ReinforcementModule(val horizons: Horizons, private val configHandle: Config<ReinforcementConfig>) {
+class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: ReinforcementConfig get() = configHandle.get()
+    val config: ReinforcementConfig by configFile("Config/Reinforcement", ReinforcementConfig.CODEC)
 
     lateinit var service: ReinforcementService
         private set
 
     private lateinit var loader: ReinforcementLoader
 
-    fun setup() {
-        LOGGER.atInfo().log("Reinforcement module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         // No codec: the live copy of a loaded section, never saved with the chunk. Postgres holds reinforcements.
         val sectionType = horizons.chunkStoreRegistry.registerComponent(
             BlockReinforcementSection::class.java,
@@ -89,7 +85,7 @@ class ReinforcementModule(val horizons: Horizons, private val configHandle: Conf
         ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
     }
 
-    fun shutdown() {
+    override fun shutdown() {
         if (::service.isInitialized) service.store.close()
         if (::loader.isInitialized) loader.close()
     }

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 
 /**
@@ -32,13 +33,13 @@ class MenuTab(
  *
  * Modules register their tab during setup. Tabs appear in registration order.
  */
-class MenuModule(private val horizons: Horizons) {
+class MenuModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     private val registered = LinkedHashMap<String, MenuTab>()
 
     val tabs: Collection<MenuTab> get() = registered.values
 
-    fun setup() {
+    override fun setup() {
         horizons.registerInputAction(PlayerInputActionEvent.Started::class.java, OPEN_KEY) {
             val ref = it.playerRef
             toggle(ref, ref.store, it.playerRefComponent)

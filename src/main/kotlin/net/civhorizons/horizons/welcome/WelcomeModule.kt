@@ -6,21 +6,17 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 
 /**
  * Gives each new player the welcome book: what to expect from the alpha and how to get started.
  */
-class WelcomeModule(val horizons: Horizons, private val configHandle: Config<WelcomeConfig>) {
+class WelcomeModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: WelcomeConfig get() = configHandle.get()
+    val config: WelcomeConfig by configFile("Config/Welcome", WelcomeConfig.CODEC)
 
-    fun setup() {
-        LOGGER.atInfo().log("Welcome module starting...")
-
-        configHandle.save()
-
+    override fun setup() {
         horizons.playerModule.addNewPlayerListener(::giveBook)
     }
 

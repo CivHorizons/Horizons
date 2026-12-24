@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -18,7 +19,7 @@ fun interface NewPlayerListener {
 /**
  * The players who have joined the server, and their first join.
  */
-class PlayerModule(val horizons: Horizons) {
+class PlayerModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     lateinit var service: PlayerService
         private set
@@ -29,9 +30,7 @@ class PlayerModule(val horizons: Horizons) {
         newPlayerListeners += listener
     }
 
-    fun setup() {
-        LOGGER.atInfo().log("Player module starting...")
-
+    override fun setup() {
         val database = horizons.databaseModule
         service = PlayerService(database.writer.register(PlayerWriteDomain))
 

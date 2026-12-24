@@ -1,8 +1,8 @@
 package net.civhorizons.horizons.database
 
-import com.hypixel.hytale.server.core.util.Config
 import com.zaxxer.hikari.HikariDataSource
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -16,9 +16,9 @@ import javax.sql.DataSource
  *
  * If the database can't be reached, setup throws.
  */
-class DatabaseModule(val horizons: Horizons, private val configHandle: Config<DatabaseConfig>) {
+class DatabaseModule(horizons: Horizons) : HorizonsModule(horizons) {
 
-    val config: DatabaseConfig get() = configHandle.get()
+    val config: DatabaseConfig by configFile("Config/Database", DatabaseConfig.CODEC)
 
     private lateinit var pool: HikariDataSource
 
@@ -33,14 +33,13 @@ class DatabaseModule(val horizons: Horizons, private val configHandle: Config<Da
     lateinit var loaderExecutor: ExecutorService
         private set
 
-    val sectionLoadMetrics = SectionLoadMetrics(horizons.metricsModule.api)
+    lateinit var sectionLoadMetrics: SectionLoadMetrics
+        private set
 
-    fun setup() {
-        LOGGER.atInfo().log("Database module starting...")
-        configHandle.save()
-
+    override fun setup() {
         val config = config
         val metricsApi = horizons.metricsModule.api
+        sectionLoadMetrics = SectionLoadMetrics(metricsApi)
         pool = Postgres.createPool(config, metricsApi)
         Postgres.migrate(pool)
 
@@ -55,7 +54,7 @@ class DatabaseModule(val horizons: Horizons, private val configHandle: Config<Da
      * Save what's pending and close the pool. Call after the worlds have stopped changing things,
      * anything enqueued afterwards is logged as lost.
      */
-    fun shutdown() {
+    override fun shutdown() {
         if (!::pool.isInitialized) return
         if (::writer.isInitialized) {
             writer.flushNow(config.shutdownFlushTimeoutMs.toLong())
