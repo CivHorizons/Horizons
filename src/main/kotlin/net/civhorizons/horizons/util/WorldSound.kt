@@ -1,6 +1,7 @@
-package net.civhorizons.horizons.world
+package net.civhorizons.horizons.util
 
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
+import net.civhorizons.horizons.Horizons
 
 /**
  * A sound event from our asset pack looked up by id the first time it's played.
@@ -25,7 +26,7 @@ class WorldSound(private val id: String) {
             index = found
         } else if (!warned) {
             warned = true
-            WorldModule.LOGGER.atWarning().log("Sound event $id not found; it won't be played")
+            Horizons.LOGGER.atWarning().log("Sound event $id not found; it won't be played")
         }
         return found
     }

@@ -3,8 +3,8 @@ package net.civhorizons.horizons.surveillance
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.asset.type.item.config.Item
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule
 import net.civhorizons.horizons.surveillance.SurveillanceRules.State
+import net.civhorizons.horizons.util.translatedText
 
 /**
  * A message from horizons-surveillance.lang. Pass the key without the file prefix.
@@ -12,12 +12,6 @@ import net.civhorizons.horizons.surveillance.SurveillanceRules.State
 fun surveillanceTranslation(key: String): Message = Message.translation("horizons-surveillance.$key")
 
 fun SurveillanceKind.displayName(): Message = surveillanceTranslation("kind.${name.lowercase()}")
-
-/**
- * The text of translation [key] in [language]. UI text doesn't fill in a translation passed as a parameter, so it gets
- * this text instead.
- */
-fun translatedText(language: String, key: String): String = I18nModule.get().getMessage(language, key) ?: key
 
 fun SurveillanceKind.displayText(language: String): String =
     translatedText(language, "horizons-surveillance.kind.${name.lowercase()}")

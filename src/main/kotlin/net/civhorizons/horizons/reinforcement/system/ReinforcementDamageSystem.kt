@@ -17,8 +17,8 @@ import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.reinforcement.itemName
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.itemName
 
 /**
  * Hits on blocks by entities: info mode, reinforce mode, and breaking reinforcements.

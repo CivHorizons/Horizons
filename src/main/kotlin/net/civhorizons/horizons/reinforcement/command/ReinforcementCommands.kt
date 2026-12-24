@@ -19,8 +19,8 @@ import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.itemName
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.itemName
 
 /**
  * `/reinforce` opens the Horizons menu on the Reinforcement tab. Its subcommands toggle the modes and bypass.

@@ -21,10 +21,10 @@ import net.civhorizons.horizons.aegis.AegisRules.State
 import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.aegis.aegisTranslation
 import net.civhorizons.horizons.aegis.displayText
-import net.civhorizons.horizons.aegis.itemText
 import net.civhorizons.horizons.menu.menuTranslation
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
+import net.civhorizons.horizons.util.itemText
 import java.util.UUID
 import kotlin.math.ceil
 
