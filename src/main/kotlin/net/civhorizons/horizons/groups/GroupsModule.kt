@@ -3,11 +3,11 @@ package net.civhorizons.horizons.groups
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
-import net.civhorizons.horizons.groups.command.GroupsCommand
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
 import net.civhorizons.horizons.groups.ui.GroupsHomePage
 import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.menu.command.OpenMenuCommand
 
 class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
 
@@ -39,10 +39,11 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             pendingInviteListener.onPlayerReady(it)
         }
 
-        horizons.menuModule.register(
+        val menu = horizons.menuModule
+        menu.register(
             MenuTab(MENU_TAB, groupsTranslation("ui.list.title"), "Pages/Groups/GroupsTab.ui", ::GroupsHomePage)
         )
-        horizons.commandRegistry.registerCommand(GroupsCommand(horizons.menuModule))
+        horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Interact with groups", "group"))
     }
 
     companion object {

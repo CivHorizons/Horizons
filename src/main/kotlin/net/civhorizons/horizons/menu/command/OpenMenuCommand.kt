@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.groups.command
+package net.civhorizons.horizons.menu.command
 
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
@@ -8,16 +8,20 @@ import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProv
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.menu.MenuModule
 
 /**
- * Opens the Horizons menu on the Groups tab. Groups are managed entirely through the GUI, so there are no subcommands.
+ * Opens the Horizons menu on the tab the command is named after.
  */
-class GroupsCommand(private val menu: MenuModule) : AbstractPlayerCommand("groups", "Interact with groups") {
+class OpenMenuCommand(
+    private val menu: MenuModule,
+    private val tabId: String,
+    description: String,
+    vararg aliases: String,
+) : AbstractPlayerCommand(tabId, description) {
 
     init {
-        addAliases("group")
+        addAliases(*aliases)
         // Commands default to an op-only permission node; let every player use this one
         setPermissionGroups(HytalePermissionsProvider.GROUP_ADVENTURER)
     }
@@ -29,6 +33,6 @@ class GroupsCommand(private val menu: MenuModule) : AbstractPlayerCommand("group
         playerRef: PlayerRef,
         world: World,
     ) {
-        menu.open(ref, store, playerRef, GroupsModule.MENU_TAB)
+        menu.open(ref, store, playerRef, tabId)
     }
 }

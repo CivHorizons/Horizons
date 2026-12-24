@@ -4,7 +4,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
-import net.civhorizons.horizons.surveillance.command.SurveillanceCommand
+import net.civhorizons.horizons.menu.command.OpenMenuCommand
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 import net.civhorizons.horizons.surveillance.system.EnsureSurveillanceSectionSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceBreakSystem
@@ -93,7 +93,7 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
                 SurveillanceTabPage(it)
             },
         )
-        horizons.commandRegistry.registerCommand(SurveillanceCommand(menu))
+        horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Manage your Sentries and Sentinels"))
 
         cleanup = Executors.newSingleThreadScheduledExecutor {
             Thread(it, "Horizons-SurveillanceCleanup").apply { isDaemon = true }

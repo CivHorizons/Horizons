@@ -4,9 +4,9 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
-import net.civhorizons.horizons.aegis.command.AegisCommand
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
 import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.menu.command.OpenMenuCommand
 
 /**
  * Aegis: reinforced blocks whose fields stop non-members building or claiming around them.
@@ -41,7 +41,7 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         val menu = horizons.menuModule
         menu.register(MenuTab(MENU_TAB, aegisTranslation("tab.title"), "Pages/Aegis/AegisTab.ui") { AegisTabPage(it) })
-        horizons.commandRegistry.registerCommand(AegisCommand(menu))
+        horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Manage your Aegis blocks"))
 
         // Aegis blocks sit flush against solid neighbours and show their crystals on open faces
         horizons.worldModule.shapes.register(*AegisKind.entries.map { it.blockId }.toTypedArray())
