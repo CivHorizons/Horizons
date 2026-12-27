@@ -4,4 +4,11 @@ about: Request a feature!
 type: "Feature"
 ---
 
-<!-- For the time being while we are in early development, please use the Discord Suggestions Forum for all feature requests -->
+## Description
+<!-- Please describe the feature, and how it would work in game -->
+
+## Reason
+<!-- Please describe what this would add or improve, or the problem it would solve -->
+
+## Alternatives
+<!-- If you have considered other ways to do this, please describe them here. Delete this section if there are none -->

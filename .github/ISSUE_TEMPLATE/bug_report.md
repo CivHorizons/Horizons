@@ -4,10 +4,10 @@ about: Report a bug!
 type: "Bug"
 ---
 
-<!-- ⚠️ If your report is about an exploitable bug, please let SoundTech know privately ⚠️ -->
+<!-- ⚠️ If your report is about an exploitable bug, please let an Admin know privately ⚠️ -->
 
 ## Description
-<!-- Please describe the bug, and give a summary of it's impact -->
+<!-- Please describe the bug, and give a summary of its impact -->
 
 ## Expected Behavior
 <!-- Please describe what you expected to happen -->

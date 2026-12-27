@@ -4,11 +4,21 @@
 -->
 
 ## Summary
-<!-- Please provide a summary of what this PR does -->
+<!-- Please provide a summary of what this PR does and why -->
 
+
+## Deployment
+<!-- What a server needs when it updates to this, such as config changes or migrations. Delete this section if there is nothing -->
+
+
+## Testing
+<!-- Please describe how you tested this, and anything you couldn't test -->
+
+- [ ] Checks pass (`./gradlew check`)
+- [ ] Scenarios pass (`./gradlew runScenarios`)
 
 ## TODO
-<!--  If anything still needs to be done on this PR, please enumerate it here -->
-- [ ] Scenarios pass (`./gradlew runScenarios`), if this changes how something behaves in game
+<!-- If anything still needs to be done on this PR, please enumerate it here. Delete this section if there is nothing -->
 
-Resolves # <!-- If this PR fixes an issue, please link it here -->
+
+Resolves # <!-- If this PR fixes an issue, please link it/them here. -->
