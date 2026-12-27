@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.inventory.ItemStack
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
@@ -26,6 +27,7 @@ import kotlin.math.ceil
  * Everything the reinforcement event systems share. Storage, groups, config, player modes, and the inventory and
  * feedback helpers. Call only on the world thread, from inside an EntityStore event handler.
  */
+@Suppress("TooManyFunctions")
 class ReinforcementService(
     val store: ReinforcementStore,
     val groupsApi: GroupsAPI,
@@ -114,6 +116,20 @@ class ReinforcementService(
         val inventory = InventoryComponent.getCombined(
             commandBuffer, chunk, index, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
         )
+        give(inventory, itemId, playerRef)
+    }
+
+    /**
+     * Give one [itemId] back that was taken for a reinforcement that never happened.
+     */
+    fun giveBack(ref: Ref<EntityStore>, itemId: String, playerRef: PlayerRef) {
+        val inventory = InventoryComponent.getCombined(
+            ref.store, ref, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
+        )
+        give(inventory, itemId, playerRef)
+    }
+
+    private fun give(inventory: ItemContainer, itemId: String, playerRef: PlayerRef?) {
         val remainder = inventory.addItemStack(ItemStack(itemId, 1)).remainder
         if (remainder != null && !remainder.isEmpty) {
             playerRef?.sendMessage(reinforcementTranslation("refund.full").param("material", itemName(itemId)))

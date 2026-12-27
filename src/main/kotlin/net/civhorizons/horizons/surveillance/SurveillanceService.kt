@@ -128,7 +128,6 @@ class SurveillanceService(
         reinforcement: BlockReinforcement,
         previous: BlockReinforcement?,
     ) {
-        // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
         val kind = SurveillanceKind.ofBlock(reinforcement.blockId) ?: return
         val section = location.grid.store.getComponent(location.sectionRef, sectionType) ?: return
         val key = location.key

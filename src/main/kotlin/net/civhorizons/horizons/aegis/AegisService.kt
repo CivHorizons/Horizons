@@ -133,26 +133,8 @@ class AegisService(
         reinforcement: BlockReinforcement,
         previous: BlockReinforcement?,
     ) {
-        // Fortify reinforces before the block is placed, so the block type comes from the reinforcement
         val kind = AegisKind.ofBlock(baseBlockId(reinforcement.blockId)) ?: return
-        if (baseBlockId(location.blockType?.id) == kind.blockId) {
-            activate(location.key, kind, reinforcement.group)
-        } else {
-            activateOncePlaced(location.grid, Vector3i(location.origin), kind, reinforcement.group)
-        }
-    }
-
-    /**
-     * Raise the field of [kind] at [origin] once the block's placement is done, if the block is there and still
-     * reinforced to [group]. A cancelled placement leaves the spot empty, and reading drops its reinforcement.
-     */
-    private fun activateOncePlaced(grid: ChunkGrid, origin: Vector3i, kind: AegisKind, group: UUID) {
-        grid.world.execute {
-            val location = reinforcements.locate(grid, origin)?.takeUnless { it.isLoading }
-            val reinforcement = location?.let(reinforcements::get)
-            val placed = location != null && baseBlockId(location.blockType?.id) == kind.blockId
-            if (placed && reinforcement?.group == group) activate(location!!.key, kind, group)
-        }
+        activate(location.key, kind, reinforcement.group)
     }
 
     private fun activate(key: BlockKey, kind: AegisKind, group: UUID) {

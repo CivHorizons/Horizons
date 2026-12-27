@@ -12,9 +12,9 @@ import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
 import net.civhorizons.horizons.util.itemName
+import org.joml.Vector3i
 
 /**
  * Fortify mode: every block a player places is reinforced to their group, using one material from their inventory.
@@ -46,9 +46,18 @@ class ReinforcementPlaceSystem(
         }
         // A reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to
         // the new block. Reading it drops it, since the spot is still empty.
-        service.store.get(location)
-
+        val existing = service.store.get(location)
         val state = service.players[playerRef.uuid]
+        // The event fires before the game checks the spot is free, so a block here might be reinforced already.
+        if (existing != null) {
+            val group = service.groupsApi.getGroup(existing.group)
+            if (!ReinforcementRules.canBypass(group, playerRef.uuid, state.bypass)) {
+                event.isCancelled = true
+                playerRef.sendMessage(reinforcementTranslation("break.reinforced"))
+                return
+            }
+        }
+
         if (state.mode != Mode.FORTIFY) return
 
         val blockId = event.itemInHand?.blockKey ?: return
@@ -76,19 +85,20 @@ class ReinforcementPlaceSystem(
             return
         }
 
-        // The block isn't placed yet. If something later cancels the placement, the store drops this
-        // reinforcement the next time it's read, since the block will still be empty.
-        service.store.put(
-            location,
-            BlockReinforcement(
-                group = group!!.uuid,
-                material = materialId!!,
-                health = material!!.strength,
-                maxHealth = material.strength,
-                blockId = blockId,
-                createdAt = System.currentTimeMillis(),
-            ),
-        )
-        service.burst(playerRef, location, materialId)
+        // The placement can still fail
+        val target = Vector3i(event.targetBlock)
+        val before = location.blockType?.id
+        val ref = chunk.getReferenceTo(index)
+        event.chunkGrid.world.execute {
+            val placed = service.store.locate(event.chunkGrid, target)
+                ?.takeUnless { it.isLoading || it.isEmpty || it.blockType?.id == before }
+                ?.takeIf { service.store.get(it) == null }
+            if (placed != null) {
+                service.reinforce(placed, group!!.uuid, materialId!!, material!!.strength)
+                service.burst(playerRef, placed, materialId)
+            } else if (ref.isValid) {
+                service.giveBack(ref, materialId!!, playerRef)
+            }
+        }
     }
 }

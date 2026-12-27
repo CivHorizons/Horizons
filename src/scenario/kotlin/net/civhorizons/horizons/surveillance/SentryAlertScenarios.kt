@@ -1,8 +1,10 @@
 package net.civhorizons.horizons.surveillance
 
+import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.ALERT
@@ -22,6 +24,7 @@ import net.civhorizons.puppet.scenario.Scenarios
  * Each scenario has its own patch of flat ground. The block under test is at [BLOCK]. Its owner stands just behind it,
  * at [OWNER_SPOT], and other members next to them. Strangers start [FAR], out of its range, and walk [NEAR], inside it.
  */
+@Suppress("TooManyFunctions")
 @Scenarios
 class SentryAlertScenarios : ScenarioSuite {
 
@@ -160,6 +163,37 @@ class SentryAlertScenarios : ScenarioSuite {
 
         owner.place(SENTRY, BLOCK)
         owner.expectChat(PLACE_INACTIVE)
+        expect("there is no active Sentry") {
+            surveillanceAt(BLOCK)?.let { fail("There is one: ${it.block.name}") }
+        }
+    }
+
+    @Scenario
+    fun `placing a sentry in fortify mode activates it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Watch")
+        owner.give(BASIC, 1)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+
+        owner.place(SENTRY, BLOCK)
+        owner.expectNoChat(PLACE_INACTIVE)
+        expect("the Sentry is active") { surveillanceAt(BLOCK) ?: fail("It isn't") }
+    }
+
+    @Scenario
+    fun `a sentry whose placement fails isn't activated`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Watch")
+        owner.place(STONE, BLOCK)
+        owner.give(BASIC, 1)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+
+        owner.tryPlace(SENTRY, BLOCK)
+        owner.expectCarrying(BASIC, 1)
         expect("there is no active Sentry") {
             surveillanceAt(BLOCK)?.let { fail("There is one: ${it.block.name}") }
         }

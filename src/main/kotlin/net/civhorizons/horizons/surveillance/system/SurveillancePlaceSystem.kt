@@ -19,10 +19,10 @@ import net.civhorizons.horizons.surveillance.SurveillanceKind
 import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.displayName
 import net.civhorizons.horizons.surveillance.surveillanceTranslation
+import org.joml.Vector3i
 
 /**
- * Sentinels log the blocks players place near them. Runs after reinforcement, so refused placements aren't logged,
- * and fortify mode has already reinforced, and so activated, a Sentry or Sentinel being placed.
+ * Sentinels log the blocks players place near them. Runs after reinforcement, so refused placements aren't logged.
  *
  * Placing a Sentry or Sentinel that stays unreinforced tells the player it does nothing yet.
  */
@@ -54,9 +54,12 @@ class SurveillancePlaceSystem(
         )
 
         val kind = SurveillanceKind.ofBlock(blockId) ?: return
-        val location = service.reinforcements.locate(event.chunkGrid, target) ?: return
-        if (service.at(location) == null) {
-            playerRef.sendMessage(surveillanceTranslation("place.inactive").param("kind", kind.displayName()))
+        val position = Vector3i(target)
+        event.chunkGrid.world.execute {
+            val location = service.reinforcements.locate(event.chunkGrid, position) ?: return@execute
+            if (SurveillanceKind.ofBlock(location.blockType?.id) == kind && service.at(location) == null) {
+                playerRef.sendMessage(surveillanceTranslation("place.inactive").param("kind", kind.displayName()))
+            }
         }
     }
 }

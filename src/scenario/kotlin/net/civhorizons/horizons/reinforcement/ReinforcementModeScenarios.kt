@@ -1,11 +1,15 @@
 package net.civhorizons.horizons.reinforcement
 
+import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.ScenarioItems.GRASS
 import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_NO_GROUP
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_GROUP
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_MATERIAL
@@ -61,6 +65,81 @@ class ReinforcementModeScenarios : ScenarioSuite {
         owner.expectChat(FORTIFY_OUT)
         expect("the block wasn't placed") { if (placed) fail("It was") }
         expectBlock(BLOCK, null)
+    }
+
+    @Scenario
+    fun `placing onto another group's reinforced block doesn't take it over`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val keep = owner.createGroup("Keep")
+        val rivals = stranger.createGroup("Rivals")
+        owner.placeReinforced(CHEST, BLOCK, keep)
+        stranger.clearInventory()
+        stranger.give(BASIC, 3)
+
+        stranger.command("rf ${rivals.name} $BASIC")
+        stranger.expectChat(MODE_FORTIFY)
+        stranger.tryPlace(STONE, BLOCK)
+
+        stranger.expectChat(BREAK_REINFORCED)
+        expectReinforced(BLOCK, keep, BASIC)
+        expectBlock(BLOCK, CHEST)
+        stranger.expectCarrying(BASIC, 3)
+    }
+
+    @Scenario
+    fun `a fortify placement that fails gives the material back`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(CHEST, BLOCK)
+        owner.clearInventory()
+        owner.give(BASIC, 3)
+
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+        owner.tryPlace(STONE, BLOCK)
+
+        owner.expectCarrying(BASIC, 3)
+        expectNotReinforced(BLOCK)
+        expectBlock(BLOCK, CHEST)
+    }
+
+    @Scenario
+    fun `fortify mode reinforces a block placed over grass`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(GRASS, BLOCK)
+        owner.clearInventory()
+        owner.give(BASIC, 3)
+
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+        owner.place(STONE, BLOCK)
+
+        expectReinforced(BLOCK, group, BASIC)
+        owner.expectCarrying(BASIC, 2)
+    }
+
+    @Scenario
+    fun `with bypass off, placing over grass in fortify mode isn't refused`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(GRASS, BLOCK)
+        owner.clearInventory()
+        owner.give(BASIC, 3)
+        owner.command("rb")
+        owner.expectChat(BYPASS_OFF)
+
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        removeWhenDone(BLOCK)
+        owner.place(STONE, BLOCK)
+
+        owner.expectNoChat(BREAK_REINFORCED)
+        expectReinforced(BLOCK, group, BASIC)
+        owner.expectCarrying(BASIC, 2)
     }
 
     @Scenario
