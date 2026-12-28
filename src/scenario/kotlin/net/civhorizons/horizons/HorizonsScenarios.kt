@@ -19,6 +19,7 @@ import net.civhorizons.horizons.player.WelcomeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBenchScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementCarryScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementDoorScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFireScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFluidScenarios
@@ -58,6 +59,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ReinforcementFluidScenarios())
         scenarios.suite(ReinforcementFireScenarios())
         scenarios.suite(ReinforcementBenchScenarios())
+        scenarios.suite(ReinforcementCarryScenarios())
 
         scenarios.suite(SentryAlertScenarios())
         scenarios.suite(SentinelLogScenarios())

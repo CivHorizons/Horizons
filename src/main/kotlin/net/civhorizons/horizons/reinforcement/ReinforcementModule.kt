@@ -15,6 +15,7 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSectio
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCarryInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeStateInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCycleBlockInteraction
@@ -143,6 +144,11 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementProcessingBenchInteraction.ID,
                 ReinforcementProcessingBenchInteraction::class.java,
                 ReinforcementProcessingBenchInteraction.codec(service),
+            )
+            .register(
+                ReinforcementCarryInteraction.ID,
+                ReinforcementCarryInteraction::class.java,
+                ReinforcementCarryInteraction.codec(service),
             )
     }
 
