@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.door
+package net.civhorizons.horizons.reinforcement.replacements
 
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionState
@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.reinforcement.door.Door
 import net.civhorizons.horizons.util.player
 import org.joml.Vector3d
 import org.joml.Vector3i
@@ -25,7 +26,7 @@ import org.joml.Vector3i
  * blocks in their way. A half the player may not open stays as it is, and only the one they used moves. A reinforced
  * soft block is in the way like a solid one.
  */
-class ReinforcementDoorInteraction(private val service: ReinforcementService) : DoorInteraction() {
+class HorizonsDoorInteraction(private val service: ReinforcementService) : DoorInteraction() {
 
     override fun interactWithBlock(
         world: World,

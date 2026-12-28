@@ -19,6 +19,10 @@ class SystemMetrics(metricsApi: MetricsAPI) {
     fun record(system: Any, world: World, nanos: Long) = record(system, worldLabel(world), nanos)
 
     internal fun record(system: Any, world: String, nanos: Long) =
-        times.labelValues(world, system.javaClass.simpleName)
-            .observe(nanos.toDouble() / TimeUnit.SECONDS.toNanos(1))
+        times.labelValues(world, nameOf(system)).observe(nanos.toDouble() / TimeUnit.SECONDS.toNanos(1))
+
+    /**
+     * The name of the system's class, with the one it is nested in, if any. By itself, that could be just "Ticking".
+     */
+    private fun nameOf(system: Any): String = system.javaClass.name.substringAfterLast('.').replace('$', '.')
 }

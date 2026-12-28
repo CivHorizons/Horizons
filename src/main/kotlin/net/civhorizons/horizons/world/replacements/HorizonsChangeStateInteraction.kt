@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.world.interaction
+package net.civhorizons.horizons.world.replacements
 
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
@@ -11,7 +11,10 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent
 import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.interaction.isDeliberate
+import net.civhorizons.horizons.world.interaction.refuseIfStopped
 import org.joml.Vector3i
 
 /**
@@ -20,7 +23,7 @@ import org.joml.Vector3i
  *
  * A block's own reaction to being used or walked into, like a lamp or a trap, is left alone.
  */
-class GuardedChangeStateInteraction : ChangeStateInteraction() {
+class HorizonsChangeStateInteraction : ChangeStateInteraction() {
 
     override fun interactWithBlock(
         world: World,

@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.fluid
+package net.civhorizons.horizons.reinforcement.replacements
 
 import com.hypixel.hytale.server.core.asset.type.blocktick.BlockTickStrategy
 import com.hypixel.hytale.server.core.asset.type.fluid.FireFluidTicker
@@ -13,7 +13,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementStore
  * The game's behaviour for fire, which is a fluid inside the block it burns. It goes out on a reinforced block, without
  * spreading from it. Runs on any thread.
  */
-class ReinforcementFireTicker(private val reinforcements: ReinforcementStore) : FireFluidTicker() {
+class HorizonsFireFluidTicker(private val reinforcements: ReinforcementStore) : FireFluidTicker() {
 
     override fun process(
         world: World,

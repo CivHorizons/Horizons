@@ -28,18 +28,18 @@ import net.civhorizons.horizons.world.command.PregenerateCommand
 import net.civhorizons.horizons.world.event.RandomSpawnListener
 import net.civhorizons.horizons.world.event.UncraftableItemsListener
 import net.civhorizons.horizons.world.interaction.BlockChangeEvent
-import net.civhorizons.horizons.world.interaction.GuardedCaptureCrateInteraction
-import net.civhorizons.horizons.world.interaction.GuardedCarryInteraction
-import net.civhorizons.horizons.world.interaction.GuardedChangeBlockInteraction
-import net.civhorizons.horizons.world.interaction.GuardedChangeStateInteraction
-import net.civhorizons.horizons.world.interaction.GuardedCycleBlockInteraction
-import net.civhorizons.horizons.world.interaction.GuardedFarmingStageInteraction
-import net.civhorizons.horizons.world.interaction.GuardedHarvestInteraction
-import net.civhorizons.horizons.world.interaction.GuardedPourInteraction
-import net.civhorizons.horizons.world.interaction.GuardedScoopInteraction
 import net.civhorizons.horizons.world.metrics.PregenerationMetrics
 import net.civhorizons.horizons.world.pregeneration.PregenerationService
 import net.civhorizons.horizons.world.pregeneration.PregenerationSystem
+import net.civhorizons.horizons.world.replacements.HorizonsCarryBlockInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsChangeBlockInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsChangeFarmingStageInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsChangeStateInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsCycleBlockGroupInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsHarvestCropInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsPlaceFluidInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsRefillContainerInteraction
+import net.civhorizons.horizons.world.replacements.HorizonsUseCaptureCrateInteraction
 import net.civhorizons.horizons.world.shape.BlockShaper
 import net.civhorizons.horizons.world.shape.ShapeBreakSystem
 import net.civhorizons.horizons.world.shape.ShapePlaceSystem
@@ -104,15 +104,15 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
      */
     private fun replaceInteractions() {
         horizons.getCodecRegistry(Interaction.CODEC).run {
-            replace("ChangeBlock", ChangeBlockInteraction.CODEC, ::GuardedChangeBlockInteraction)
-            replace("ChangeState", ChangeStateInteraction.CODEC, ::GuardedChangeStateInteraction)
-            replace("CycleBlockGroup", CycleBlockGroupInteraction.CODEC, ::GuardedCycleBlockInteraction)
-            replace("CarryBlock", CarryBlockInteraction.CODEC, ::GuardedCarryInteraction)
-            replace("PlaceFluid", PlaceFluidInteraction.CODEC, ::GuardedPourInteraction)
-            replace("RefillContainer", RefillContainerInteraction.CODEC, ::GuardedScoopInteraction)
-            replace("HarvestCrop", HarvestCropInteraction.CODEC, ::GuardedHarvestInteraction)
-            replace("ChangeFarmingStage", ChangeFarmingStageInteraction.CODEC, ::GuardedFarmingStageInteraction)
-            replace("UseCaptureCrate", UseCaptureCrateInteraction.CODEC, ::GuardedCaptureCrateInteraction)
+            replace("ChangeBlock", ChangeBlockInteraction.CODEC, ::HorizonsChangeBlockInteraction)
+            replace("ChangeState", ChangeStateInteraction.CODEC, ::HorizonsChangeStateInteraction)
+            replace("CycleBlockGroup", CycleBlockGroupInteraction.CODEC, ::HorizonsCycleBlockGroupInteraction)
+            replace("CarryBlock", CarryBlockInteraction.CODEC, ::HorizonsCarryBlockInteraction)
+            replace("PlaceFluid", PlaceFluidInteraction.CODEC, ::HorizonsPlaceFluidInteraction)
+            replace("RefillContainer", RefillContainerInteraction.CODEC, ::HorizonsRefillContainerInteraction)
+            replace("HarvestCrop", HarvestCropInteraction.CODEC, ::HorizonsHarvestCropInteraction)
+            replace("ChangeFarmingStage", ChangeFarmingStageInteraction.CODEC, ::HorizonsChangeFarmingStageInteraction)
+            replace("UseCaptureCrate", UseCaptureCrateInteraction.CODEC, ::HorizonsUseCaptureCrateInteraction)
         }
     }
 

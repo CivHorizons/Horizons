@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.world.interaction
+package net.civhorizons.horizons.world.replacements
 
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
@@ -13,13 +13,15 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent
 import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.interaction.refuseIfStopped
 import org.joml.Vector3i
 
 /**
  * The game's interaction for pouring out a fluid. Fires a [BlockChangeEvent] first, for the space it goes into.
  */
-class GuardedPourInteraction : PlaceFluidInteraction() {
+class HorizonsPlaceFluidInteraction : PlaceFluidInteraction() {
 
     override fun interactWithBlock(
         world: World,

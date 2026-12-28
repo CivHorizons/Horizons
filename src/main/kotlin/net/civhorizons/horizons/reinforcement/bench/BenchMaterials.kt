@@ -178,4 +178,9 @@ class BenchMaterials(
         private fun side(origin: Int, min: Double, max: Double, radius: Int): IntRange =
             origin + floor(min).toInt() - radius..origin + ceil(max).toInt() - 1 + radius
     }
+
+    companion object {
+        // Where a bench's window tells the client how many chests it takes from
+        const val CHEST_COUNT = "nearbyChestCount"
+    }
 }

@@ -7,7 +7,8 @@ import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.server.core.plugin.registry.CodecMapRegistry
 
 // Taking over the game's own classes. Ours is registered under the same id, so everything already using the game's gets
-// ours, and reads the same fields as the original.
+// ours, and reads the same fields as the original. Each is in its module's replacements package, and named after the
+// class it replaces, with Horizons in front.
 
 /**
  * Use what [create] makes wherever an asset names [id].

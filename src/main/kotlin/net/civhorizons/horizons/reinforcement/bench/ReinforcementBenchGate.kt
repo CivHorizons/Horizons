@@ -12,6 +12,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsDiagramCraftingWindow
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsSimpleCraftingWindow
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsStructuralCraftingWindow
 import org.joml.Vector3i
 
 /**
@@ -51,9 +54,9 @@ class ReinforcementBenchGate(private val service: ReinforcementService) : BenchB
         commandBuffer: CommandBuffer<EntityStore>,
         materials: BenchMaterials,
     ): BenchWindow? = when (materials.bench.blockType.bench?.type) {
-        BenchType.Crafting -> ReinforcementSimpleCraftingWindow(materials)
-        BenchType.DiagramCrafting -> ReinforcementDiagramCraftingWindow(ref, commandBuffer, materials)
-        BenchType.StructuralCrafting -> ReinforcementStructuralCraftingWindow(materials)
+        BenchType.Crafting -> HorizonsSimpleCraftingWindow(materials)
+        BenchType.DiagramCrafting -> HorizonsDiagramCraftingWindow(ref, commandBuffer, materials)
+        BenchType.StructuralCrafting -> HorizonsStructuralCraftingWindow(materials)
         else -> null
     }
 }

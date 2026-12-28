@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.bench
+package net.civhorizons.horizons.reinforcement.replacements
 
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock
@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.reinforcement.bench.BenchMaterials
+import net.civhorizons.horizons.reinforcement.bench.PlacedBench
 import net.civhorizons.horizons.util.blockTypeAt
 import net.civhorizons.horizons.util.setState
 import org.joml.Vector3i
@@ -27,7 +29,7 @@ import org.joml.Vector3i
 /**
  * The game's interaction for opening a furnace or another bench that works on its own, with our window.
  */
-class ReinforcementProcessingBenchInteraction(
+class HorizonsOpenProcessingBenchInteraction(
     private val service: ReinforcementService,
 ) : OpenProcessingBenchInteraction() {
 
@@ -49,7 +51,7 @@ class ReinforcementProcessingBenchInteraction(
         val processing = bench.get(ProcessingBenchBlock.getComponentType()) ?: return
 
         val windows = bench.component.windows
-        val window = ReinforcementProcessingWindow(BenchMaterials(service, bench, uuid), processing)
+        val window = HorizonsProcessingBenchWindow(BenchMaterials(service, bench, uuid), processing)
         if (windows.putIfAbsent(uuid, window) != null) return
         processing.updateFuelValues(windows)
         if (!player.pageManager.setPageWithWindows(ref, ref.store, Page.Bench, true, window)) {

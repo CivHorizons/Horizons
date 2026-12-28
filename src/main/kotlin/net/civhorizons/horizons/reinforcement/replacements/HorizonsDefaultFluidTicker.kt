@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.fluid
+package net.civhorizons.horizons.reinforcement.replacements
 
 import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap
 import com.hypixel.hytale.component.CommandBuffer
@@ -21,7 +21,7 @@ import org.joml.Vector3i
  * The game's behaviour for water, lava and every other fluid that flows, which washes away plants and other light
  * blocks. Reinforced ones hold it back instead, and so does a [FlowGuard]. Runs on any thread.
  */
-class ReinforcementFluidTicker(private val service: ReinforcementService) : DefaultFluidTicker() {
+class HorizonsDefaultFluidTicker(private val service: ReinforcementService) : DefaultFluidTicker() {
 
     private val reinforcements: ReinforcementStore get() = service.store
 

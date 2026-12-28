@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.ComponentAccessor
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.math.util.ChunkUtil
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
@@ -12,6 +13,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.util.spaceGained
 import net.civhorizons.horizons.util.worldPosition
 import org.joml.Vector3i
 import java.time.Duration
@@ -36,6 +39,13 @@ internal class GrowingPlant private constructor(
         if (protection == Protection.LOADING) tryAgainSoon()
         return protection == Protection.NONE
     }
+
+    /**
+     * Whether the plant can become what [next] makes of its block without covering a reinforced one. If there's no
+     * telling yet, it tries again soon.
+     */
+    fun tryBecome(reinforcements: ReinforcementStore, next: (BlockType) -> BlockType?): Boolean =
+        tryGrowOver(reinforcements) { grid.spaceGained(position, grid.blockTypeAt(position)?.let(next)) }
 
     /**
      * Try this stage again before long, with the time the plant has already had. The game starts a stage over when the

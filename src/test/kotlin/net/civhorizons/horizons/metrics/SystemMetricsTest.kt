@@ -3,13 +3,14 @@ package net.civhorizons.horizons.metrics
 import kotlin.test.Test
 import kotlin.test.assertContains
 
+private class BorderSystem
+
 class SystemMetricsTest {
 
-    private class BorderSystem
     private class BreakSystem
 
     @Test
-    fun `times are kept apart by world and system`() {
+    fun `times are kept apart by world and system, nested or not`() {
         val metricsApi = testMetrics()
         val metrics = SystemMetrics(metricsApi)
         val border = BorderSystem()
@@ -23,6 +24,7 @@ class SystemMetricsTest {
         assertContains(served, """horizons_system_seconds_count{system="BorderSystem",world="default"} 2""")
         assertContains(served, """horizons_system_seconds_sum{system="BorderSystem",world="default"} 0.005""")
         assertContains(served, """horizons_system_seconds_count{system="BorderSystem",world="temporary"} 1""")
-        assertContains(served, """horizons_system_seconds_sum{system="BreakSystem",world="default"} 0.004""")
+        val nested = "SystemMetricsTest.BreakSystem"
+        assertContains(served, """horizons_system_seconds_sum{system="$nested",world="default"} 0.004""")
     }
 }

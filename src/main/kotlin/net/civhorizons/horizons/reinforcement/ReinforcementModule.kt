@@ -22,19 +22,20 @@ import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.bench.BenchUpgradeSystem
 import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
-import net.civhorizons.horizons.reinforcement.bench.ReinforcementProcessingBenchInteraction
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
-import net.civhorizons.horizons.reinforcement.connected.ReinforcementRoofRuleSet
-import net.civhorizons.horizons.reinforcement.connected.ReinforcementTemplateRuleSet
-import net.civhorizons.horizons.reinforcement.door.ReinforcementDoorInteraction
-import net.civhorizons.horizons.reinforcement.farming.ReinforcementBlockStage
-import net.civhorizons.horizons.reinforcement.farming.ReinforcementStateStage
-import net.civhorizons.horizons.reinforcement.farming.ReinforcementTreeStage
-import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
-import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockPhysicsSystems
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockStateFarmingStageData
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockTypeFarmingStageData
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsCustomTemplateConnectedBlockRuleSet
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsDefaultFluidTicker
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsDoorInteraction
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsFireFluidTicker
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsOpenProcessingBenchInteraction
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsPrefabFarmingStageData
+import net.civhorizons.horizons.reinforcement.replacements.HorizonsRoofConnectedBlockRuleSet
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementChangeSystem
@@ -44,7 +45,6 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSyste
 import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSystem
-import net.civhorizons.horizons.reinforcement.system.ReinforcementSupportSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 import net.civhorizons.horizons.util.replace
@@ -91,8 +91,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             config,
         )
 
-        ReinforcementSupportSystem.removeVanilla(ChunkStore.REGISTRY)
-        horizons.chunkStoreRegistry.registerSystem(ReinforcementSupportSystem(service.store))
+        HorizonsBlockPhysicsSystems.removeVanilla(ChunkStore.REGISTRY)
+        horizons.chunkStoreRegistry.registerSystem(HorizonsBlockPhysicsSystems.Ticking(service.store))
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))
@@ -131,9 +131,9 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
      */
     private fun replaceVanilla() {
         horizons.getCodecRegistry(Interaction.CODEC).run {
-            replace("Door", DoorInteraction.CODEC) { ReinforcementDoorInteraction(service) }
+            replace("Door", DoorInteraction.CODEC) { HorizonsDoorInteraction(service) }
             replace("OpenProcessingBench", OpenProcessingBenchInteraction.CODEC) {
-                ReinforcementProcessingBenchInteraction(service)
+                HorizonsOpenProcessingBenchInteraction(service)
             }
         }
         BenchBlock.setOpenGate(ReinforcementBenchGate(service))
@@ -141,24 +141,26 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         // The fluids that wash blocks away, and fire, which is one too. Water and most others name no ticker.
         horizons.getCodecRegistry(FluidTicker.CODEC).run {
             replace("Default", DefaultFluidTicker.CODEC, Priority.DEFAULT.before()) {
-                ReinforcementFluidTicker(service)
+                HorizonsDefaultFluidTicker(service)
             }
-            replace("Fire", FireFluidTicker.CODEC) { ReinforcementFireTicker(service.store) }
+            replace("Fire", FireFluidTicker.CODEC) { HorizonsFireFluidTicker(service.store) }
         }
 
         // The rules that join blocks up with the ones beside them
         horizons.getCodecRegistry(ConnectedBlockRuleSet.CODEC).run {
             replace("CustomTemplate", CustomTemplateConnectedBlockRuleSet.CODEC) {
-                ReinforcementTemplateRuleSet(service)
+                HorizonsCustomTemplateConnectedBlockRuleSet(service)
             }
-            replace("Roof", RoofConnectedBlockRuleSet.CODEC) { ReinforcementRoofRuleSet(service) }
+            replace("Roof", RoofConnectedBlockRuleSet.CODEC) { HorizonsRoofConnectedBlockRuleSet(service) }
         }
 
         // The stages crops and trees grow through
         horizons.getCodecRegistry(FarmingStageData.CODEC).run {
-            replace("BlockType", BlockTypeFarmingStageData.CODEC) { ReinforcementBlockStage(service.store) }
-            replace("BlockState", BlockStateFarmingStageData.CODEC) { ReinforcementStateStage(service.store) }
-            replace("Prefab", PrefabFarmingStageData.CODEC) { ReinforcementTreeStage(service.store) }
+            replace("BlockType", BlockTypeFarmingStageData.CODEC) { HorizonsBlockTypeFarmingStageData(service.store) }
+            replace("BlockState", BlockStateFarmingStageData.CODEC) {
+                HorizonsBlockStateFarmingStageData(service.store)
+            }
+            replace("Prefab", PrefabFarmingStageData.CODEC) { HorizonsPrefabFarmingStageData(service.store) }
         }
     }
 

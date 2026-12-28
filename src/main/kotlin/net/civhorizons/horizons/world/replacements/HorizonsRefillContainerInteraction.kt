@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.world.interaction
+package net.civhorizons.horizons.world.replacements
 
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.math.iterator.BlockIterator
@@ -16,7 +16,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent
 import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.interaction.refuseIfStopped
 import org.joml.Vector3d
 import org.joml.Vector3i
 
@@ -24,7 +26,7 @@ import org.joml.Vector3i
  * The game's interaction for filling a container from the fluid the player looks at. Fires a [BlockChangeEvent]
  * first for the ones that take the fluid away, like a bucket. A mug leaves it where it is.
  */
-class GuardedScoopInteraction : RefillContainerInteraction() {
+class HorizonsRefillContainerInteraction : RefillContainerInteraction() {
 
     override fun firstRun(type: InteractionType, context: InteractionContext, cooldownHandler: CooldownHandler) {
         val commandBuffer = context.commandBuffer

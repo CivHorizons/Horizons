@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.farming
+package net.civhorizons.horizons.reinforcement.replacements
 
 import com.hypixel.hytale.assetstore.AssetRegistry
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.PrefabFarmingStageData
@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.prefab.selection.buffer.PrefabBufferUtil
 import com.hypixel.hytale.server.core.prefab.selection.buffer.impl.IPrefabBuffer
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.farming.GrowingPlant
 import net.civhorizons.horizons.util.blockTypeAt
 import org.joml.Vector3i
 
@@ -23,7 +24,7 @@ import org.joml.Vector3i
  * The game's growth stage for trees, which grow over plants and soil and replace the younger tree. A tree waits while
  * any of that is reinforced, other than the block it grows from.
  */
-class ReinforcementTreeStage(private val reinforcements: ReinforcementStore) : PrefabFarmingStageData() {
+class HorizonsPrefabFarmingStageData(private val reinforcements: ReinforcementStore) : PrefabFarmingStageData() {
 
     // Which solid blocks the tree grows over. The game doesn't share it any other way.
     private val replacedTags: List<Int> by lazy {
@@ -56,7 +57,7 @@ class ReinforcementTreeStage(private val reinforcements: ReinforcementStore) : P
     private fun changedBy(plant: GrowingPlant, rotation: PrefabRotation): List<Vector3i> {
         val generation = plant.farming.generation
         val grown = blocks(plant.position, rotation, generation + 1)
-        val young = (currentStage(plant) as? ReinforcementTreeStage)
+        val young = (currentStage(plant) as? HorizonsPrefabFarmingStageData)
             ?.blocks(plant.position, rotation, generation).orEmpty()
         return (grown.keys + young.keys - plant.position)
             .filter { replaces(plant.grid.blockTypeAt(it), young[it]) }
