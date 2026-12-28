@@ -14,6 +14,7 @@ import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.connected.ReinforcementRoofRuleSet
 import net.civhorizons.horizons.reinforcement.connected.ReinforcementTemplateRuleSet
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
@@ -183,6 +184,11 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementTemplateRuleSet.ID,
                 ReinforcementTemplateRuleSet::class.java,
                 ReinforcementTemplateRuleSet.codec(service.store),
+            )
+            .register(
+                ReinforcementRoofRuleSet.ID,
+                ReinforcementRoofRuleSet::class.java,
+                ReinforcementRoofRuleSet.codec(service.store),
             )
     }
 
