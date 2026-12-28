@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlockRuleSet
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
@@ -13,6 +14,7 @@ import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.connected.ReinforcementTemplateRuleSet
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCarryInteraction
@@ -93,6 +95,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         replaceInteractions()
         replaceFluidTickers()
+        replaceConnectedBlocks()
         BenchBlock.setOpenGate(ReinforcementBenchGate(service))
 
         val menu = horizons.menuModule
@@ -168,6 +171,18 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementFireTicker.ID,
                 ReinforcementFireTicker::class.java,
                 ReinforcementFireTicker.codec(service.store),
+            )
+    }
+
+    /**
+     * The same for the rules that join blocks up with the ones beside them.
+     */
+    private fun replaceConnectedBlocks() {
+        horizons.getCodecRegistry(ConnectedBlockRuleSet.CODEC)
+            .register(
+                ReinforcementTemplateRuleSet.ID,
+                ReinforcementTemplateRuleSet::class.java,
+                ReinforcementTemplateRuleSet.codec(service.store),
             )
     }
 
