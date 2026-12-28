@@ -1,12 +1,14 @@
 package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementCrackSystem
@@ -72,6 +74,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             infoSparkles.forget(it.playerRef.uuid)
         }
 
+        replaceInteractions()
+
         val menu = horizons.menuModule
         menu.register(
             MenuTab(
@@ -84,6 +88,18 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         val commands = horizons.commandRegistry
         commands.registerCommand(ReinforceCommand(menu, service))
         ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
+    }
+
+    /**
+     * Take over the game's interactions that change blocks without an event. Registered under the same names, so every
+     * item and block already using one gets ours.
+     */
+    private fun replaceInteractions() {
+        horizons.getCodecRegistry(Interaction.CODEC).register(
+            ReinforcementDoorInteraction.ID,
+            ReinforcementDoorInteraction::class.java,
+            ReinforcementDoorInteraction.codec(service),
+        )
     }
 
     override fun shutdown() {
