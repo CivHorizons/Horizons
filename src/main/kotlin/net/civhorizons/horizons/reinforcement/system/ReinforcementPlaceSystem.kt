@@ -67,7 +67,7 @@ class ReinforcementPlaceSystem(
                 reinforcementTranslation("error.nopermission").param("group", group.path)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
             // Asked before paying, so a refused placement costs nothing
-            else -> service.store.refusal(location, blockId, playerRef)
+            else -> service.store.refusal(event.chunkGrid, event.footprint(), playerRef)
                 ?: if (service.consume(commandBuffer, chunk, index, materialId)) {
                     null
                 } else {

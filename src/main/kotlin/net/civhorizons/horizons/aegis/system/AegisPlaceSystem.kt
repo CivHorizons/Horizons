@@ -42,10 +42,7 @@ class AegisPlaceSystem(
     ) {
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        // Stopping wears a field down, so only the first one it reaches into does
-        val stopped = event.footprint().firstNotNullOfOrNull {
-            service.stop(event.chunkGrid, it, playerRef.uuid, AegisAction.PLACE)
-        } ?: return
+        val stopped = service.stop(event.chunkGrid, event.footprint(), playerRef.uuid, AegisAction.PLACE) ?: return
         event.refuse()
         playerRef.sendMessage(service.stoppedMessage(stopped, AegisAction.PLACE))
     }

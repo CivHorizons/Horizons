@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.aegis
 
+import net.civhorizons.horizons.ScenarioItems.BED
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CLAIMANT_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CLAIMED
@@ -16,6 +17,7 @@ import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
+import net.civhorizons.puppet.scenario.pos
 
 /**
  * The Frontier Aegis: a wide field that lets anyone build, but stops other groups reinforcing, which also keeps them
@@ -23,7 +25,7 @@ import net.civhorizons.puppet.scenario.Scenarios
  *
  * A Frontier's field reaches past a scenario's patch of ground, so each scenario has its own world. The Frontier stands
  * at [FRONTIER_BLOCK], with its owner at [OWNER_SPOT]. A rival group's claimant stands at [CLAIMANT_SPOT], beside
- * [CLAIMED], well inside the field.
+ * [CLAIMED], well inside the field, or at [EDGE_SPOT], just past it.
  */
 @Scenarios
 class FrontierScenarios : ScenarioSuite {
@@ -83,6 +85,69 @@ class FrontierScenarios : ScenarioSuite {
     }
 
     @Scenario(ownWorld = true)
+    fun `a rival can't reinforce a bed that reaches into a Frontier's field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val rival = puppet("Rival", EDGE_SPOT)
+        val group = owner.createGroup("Claim")
+        val rivals = rival.createGroup("Rivals")
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        rival.place(BED, EDGE)
+        rival.clearInventory()
+
+        rival.command("rr ${rivals.name}")
+        rival.expectChat(MODE_REINFORCE)
+        removeWhenDone(EDGE)
+        rival.hold(BASIC, 2)
+        rival.hit(EDGE)
+
+        rival.expectChat(STOPPED_REINFORCE)
+        expectNotReinforced(EDGE)
+        rival.expectCarrying(BASIC, 2)
+        expectAegis(FRONTIER_BLOCK, worn = true)
+    }
+
+    @Scenario(ownWorld = true)
+    fun `fortify mode doesn't place a bed that reaches into a rival's Frontier field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val rival = puppet("Rival", EDGE_SPOT)
+        val group = owner.createGroup("Claim")
+        val rivals = rival.createGroup("Rivals")
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        rival.clearInventory()
+        rival.give(BASIC, 3)
+
+        rival.command("rf ${rivals.name} $BASIC")
+        rival.expectChat(MODE_FORTIFY)
+        removeWhenDone(EDGE)
+        rival.tryPlace(BED, EDGE)
+
+        rival.expectChat(STOPPED_REINFORCE)
+        expectBlock(EDGE, null)
+        rival.expectCarrying(BASIC, 3)
+    }
+
+    @Scenario(ownWorld = true)
+    fun `a rival reinforces a bed that stops at the edge of a Frontier's field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val rival = puppet("Rival", EDGE_SPOT)
+        val group = owner.createGroup("Claim")
+        val rivals = rival.createGroup("Rivals")
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        rival.place(BED, PAST_EDGE)
+        rival.clearInventory()
+
+        rival.command("rr ${rivals.name}")
+        rival.expectChat(MODE_REINFORCE)
+        removeWhenDone(PAST_EDGE)
+        rival.hold(BASIC, 2)
+        rival.hit(PAST_EDGE)
+
+        rival.expectChat(REINFORCE_DONE)
+        expectReinforced(PAST_EDGE, rivals, BASIC)
+        expectAegis(FRONTIER_BLOCK, worn = false)
+    }
+
+    @Scenario(ownWorld = true)
     fun `a rival can place an Aegis block in a Frontier's field but can't raise its field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val rival = puppet("Rival", CLAIMANT_SPOT)
@@ -121,5 +186,12 @@ class FrontierScenarios : ScenarioSuite {
         member.expectChat(REINFORCE_DONE)
         expectReinforced(CLAIMED, group, BASIC)
         expectAegis(FRONTIER_BLOCK, worn = false)
+    }
+
+    private companion object {
+        // A bed fills two blocks towards the Frontier: one at EDGE has its nearer half in the field, 64 blocks out
+        val EDGE = pos(-65, 1, 0)
+        val PAST_EDGE = pos(-66, 1, 0)
+        val EDGE_SPOT = pos(-68, 1, 0)
     }
 }

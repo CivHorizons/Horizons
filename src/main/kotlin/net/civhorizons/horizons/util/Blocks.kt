@@ -33,6 +33,14 @@ fun BlockType.footprint(position: Vector3i, rotation: Int): Set<Vector3i> {
 }
 
 /**
+ * Every position covered by the block standing at [origin], its own included.
+ */
+fun ChunkGrid.footprintAt(origin: Vector3i): Set<Vector3i> {
+    val rotation = blocksAt(origin)?.getRotationIndex(origin.x, origin.y, origin.z) ?: return setOf(origin)
+    return blockTypeAt(origin)?.footprint(origin, rotation) ?: setOf(origin)
+}
+
+/**
  * Send the block at [position] to players again, for when they may already see it changed.
  */
 @Suppress("DEPRECATION")

@@ -71,6 +71,12 @@ class AegisService(
     }
 
     /**
+     * The same as [stop] for a block covering all of [footprint]. Only the first field it reaches into wears down.
+     */
+    fun stop(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID, action: AegisAction): Stopped? =
+        footprint.firstNotNullOfOrNull { stop(grid, it, player, action) }
+
+    /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
      *
      * When several fields would, the nearest pays, unless it is cooling down: then the next nearest does. If all of
@@ -149,8 +155,8 @@ class AegisService(
     // Fields that stop reinforcing refuse it before reinforcement takes the player's material. Setting up an Aegis is
     // reinforcing too.
 
-    override fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message? =
-        stop(location.grid, location.origin, player.uuid, AegisAction.REINFORCE)
+    override fun refuse(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message? =
+        stop(grid, footprint, player.uuid, AegisAction.REINFORCE)
             ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
 
     private fun save(key: BlockKey, aegis: Aegis) {

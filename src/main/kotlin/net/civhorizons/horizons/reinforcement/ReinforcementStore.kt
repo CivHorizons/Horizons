@@ -73,10 +73,10 @@ class ReinforcementStore(
     }
 
     /**
-     * Why [player] may not newly reinforce [blockId] at [location], or null if nothing stops them.
+     * Why [player] may not newly reinforce a block covering [footprint] in [grid], or null if nothing stops them.
      */
-    fun refusal(location: Location, blockId: String?, player: PlayerRef): Message? =
-        guards.firstNotNullOfOrNull { it.refuse(location, blockId, player) }
+    fun refusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message? =
+        guards.firstNotNullOfOrNull { it.refuse(grid, footprint, player) }
 
     /**
      * Refuse every change from now on
@@ -250,7 +250,8 @@ class ReinforcementStore(
  */
 fun interface ReinforcementGuard {
     /**
-     * Why [player] may not reinforce [blockId] at [location], or null to allow it. The block may not be placed yet.
+     * Why [player] may not reinforce a block covering [footprint] in [grid], or null to allow it. The block may not be
+     * placed yet.
      */
-    fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message?
+    fun refuse(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message?
 }

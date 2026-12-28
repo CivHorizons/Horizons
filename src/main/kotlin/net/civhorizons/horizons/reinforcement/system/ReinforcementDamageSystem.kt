@@ -18,6 +18,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
 
 /**
@@ -152,7 +153,7 @@ class ReinforcementDamageSystem(
                 playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.path))
                 return
             }
-            service.store.refusal(location, location.blockType?.id, playerRef)?.let {
+            service.store.refusal(location.grid, location.grid.footprintAt(location.origin), playerRef)?.let {
                 playerRef.sendMessage(it)
                 return
             }
