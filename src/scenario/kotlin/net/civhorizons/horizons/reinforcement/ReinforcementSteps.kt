@@ -361,6 +361,17 @@ interface ReinforcementSteps : ScenarioContext {
     }
 
     /**
+     * How full the fluid at [at] is, or 0 if it is dry.
+     */
+    fun fluidLevelAt(at: Pos): Int = onWorld {
+        val target = at(at)
+        val grid = world.chunkStore
+        val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
+        val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
+        fluids.getFluidLevel(target.x, target.y, target.z).toInt()
+    }
+
+    /**
      * Expect the fluid at [at] to be [fluidId], or null for dry.
      */
     fun expectFluid(at: Pos, fluidId: String?) {

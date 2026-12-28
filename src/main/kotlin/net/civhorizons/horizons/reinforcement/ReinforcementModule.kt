@@ -171,7 +171,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 Priority.DEFAULT.before(),
                 ReinforcementFluidTicker.ID,
                 ReinforcementFluidTicker::class.java,
-                ReinforcementFluidTicker.codec(service.store),
+                ReinforcementFluidTicker.codec(service),
             )
             .register(
                 ReinforcementFireTicker.ID,

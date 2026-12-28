@@ -41,7 +41,7 @@ enum class AegisAction {
  * with a new [id] and no damage, is made each time the block is reinforced to a group. It matures from [createdAt],
  * so its strength is below full while it is young: see [AegisRules.strength].
  *
- * Mutable, and only touched on its world's thread. Hand the database writer a [copy].
+ * Mutable, and only changed on its world's thread. Fluids read it from others. Hand the database writer a [copy].
  *
  * @param damage the strength stopped attempts have worn off the field, taken from what it has grown to. The field is
  * down once that is all of it.

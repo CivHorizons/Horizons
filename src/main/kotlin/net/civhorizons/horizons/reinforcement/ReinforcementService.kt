@@ -22,6 +22,7 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.Protection
 import net.civhorizons.horizons.reinforcement.connected.Builders
 import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
+import net.civhorizons.horizons.reinforcement.fluid.FlowGuard
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.itemName
 import org.joml.Vector3d
@@ -45,6 +46,7 @@ class ReinforcementService(
     val builders = Builders()
 
     private val growthGuards = CopyOnWriteArrayList<GrowthGuard>()
+    private val flowGuards = CopyOnWriteArrayList<FlowGuard>()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
@@ -94,6 +96,16 @@ class ReinforcementService(
         refusal?.let { builder?.sendMessage(it) }
         return refusal == null
     }
+
+    fun addFlowGuard(guard: FlowGuard) {
+        flowGuards.add(guard)
+    }
+
+    /**
+     * Whether another module keeps a fluid at [from] out of [to] in [grid]. Safe on any thread, unlike the rest.
+     */
+    fun stopsFlow(grid: ChunkGrid, from: Vector3i, to: Vector3i): Boolean =
+        flowGuards.any { it.stopsFlow(grid, from, to) }
 
     /**
      * The active groups [player] can reinforce to, sorted by path.

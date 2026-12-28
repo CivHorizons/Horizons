@@ -40,4 +40,16 @@ class AegisIndexTest {
         assertNull(index[key])
         assertTrue(index.near(world, 0, 0).isEmpty())
     }
+
+    @Test
+    fun `fields that were looked up stay the same while others change`() {
+        val key = BlockKey(world, 0, 64, 0)
+        index.put(key, aegis(), 4)
+        val found = index.near(world, 0, 0)
+
+        index.put(BlockKey(world, 1, 64, 0), aegis(), 4)
+        index.remove(key)
+        assertEquals(listOf(key), found.map { it.key })
+        assertEquals(1, index.near(world, 0, 0).size)
+    }
 }

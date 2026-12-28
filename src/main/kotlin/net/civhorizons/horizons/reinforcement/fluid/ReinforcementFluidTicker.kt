@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.reinforcement.fluid
 
+import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap
 import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.server.core.asset.type.blocktick.BlockTickStrategy
@@ -10,14 +11,19 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.Protection
+import org.joml.Vector2i
+import org.joml.Vector3i
 
 /**
  * The game's behaviour for water, lava and every other fluid that flows, which washes away plants and other light
- * blocks. Reinforced ones hold it back instead. Runs on any thread.
+ * blocks. Reinforced ones hold it back instead, and so does a [FlowGuard]. Runs on any thread.
  */
-class ReinforcementFluidTicker(private val reinforcements: ReinforcementStore) : DefaultFluidTicker() {
+class ReinforcementFluidTicker(private val service: ReinforcementService) : DefaultFluidTicker() {
+
+    private val reinforcements: ReinforcementStore get() = service.store
 
     @Suppress("ReturnCount")
     override fun tick(
@@ -64,12 +70,76 @@ class ReinforcementFluidTicker(private val reinforcements: ReinforcementStore) :
         worldX, worldY, worldZ,
     )
 
+    @Suppress("ReturnCount")
+    override fun spread(
+        world: World,
+        tick: Long,
+        accessor: Accessor,
+        fluidSection: FluidSection,
+        blockSection: BlockSection,
+        fluid: Fluid,
+        fluidId: Int,
+        fluidLevel: Byte,
+        worldX: Int,
+        worldY: Int,
+        worldZ: Int,
+    ): BlockTickStrategy {
+        val below = Vector3i(worldX, worldY - 1, worldZ)
+        if (service.stopsFlow(world.chunkStore, Vector3i(worldX, worldY, worldZ), below)) {
+            val blocksBelow = accessor.getBlockSectionByBlock(below.x, below.y, below.z)
+            val fluidsBelow = accessor.getFluidSectionByBlock(below.x, below.y, below.z)
+            if (blocksBelow == null || fluidsBelow == null) return BlockTickStrategy.WAIT_FOR_ADJACENT_CHUNK_LOAD
+            // It would fall, so it doesn't spread out either. A source resting on another still does, but a flowing
+            // fluid, which drains without its source, tops up what flows below.
+            val isResting = fluidsBelow.getFluidId(below.x, below.y, below.z) == fluidId && !canDemote()
+            val wouldFall = !isResting && canFluidFall(blockSection, blocksBelow, worldX, worldY, worldZ)
+            if (wouldFall) return BlockTickStrategy.SLEEP
+        }
+        return super.spread(
+            world, tick, accessor, fluidSection, blockSection, fluid, fluidId, fluidLevel, worldX, worldY, worldZ,
+        )
+    }
+
+    @Suppress("ReturnCount")
+    override fun getSpreadOffsets(
+        blockMap: BlockTypeAssetMap<String, BlockType>,
+        accessor: Accessor,
+        fluidSection: FluidSection,
+        blockSection: BlockSection,
+        worldX: Int,
+        worldY: Int,
+        worldZ: Int,
+        offsetArray: Array<Vector2i>,
+        fluidId: Int,
+        maxDropDistance: Int,
+    ): Int {
+        val chosen = super.getSpreadOffsets(
+            blockMap, accessor, fluidSection, blockSection, worldX, worldY, worldZ, offsetArray, fluidId,
+            maxDropDistance,
+        )
+        val grid = (accessor as? ProtectingAccessor)?.grid
+        if (grid == null || chosen == SPREAD_NO_CHUNK) return chosen
+
+        val from = Vector3i(worldX, worldY, worldZ)
+        val stopped = offsetArray.indices.filter {
+            service.stopsFlow(grid, from, Vector3i(from).add(offsetArray[it].x, 0, offsetArray[it].y))
+        }
+        if (stopped.isEmpty()) return chosen
+
+        // One bit for each direction, or none of them for all
+        val nowhere = 1 shl offsetArray.size
+        val open = stopped.fold(if (chosen == OFFSET_DROP_NONE) nowhere - 1 else chosen) { bits, direction ->
+            bits and (1 shl direction).inv()
+        }
+        return if (open == 0) nowhere else open
+    }
+
     /**
      * Keeps the stone that forms where two fluids meet from replacing a protected block.
      */
     private inner class ProtectingAccessor(
         private val accessor: Accessor,
-        private val grid: ChunkStore,
+        val grid: ChunkStore,
     ) : Accessor {
         override fun getFluidSection(cx: Int, cy: Int, cz: Int): FluidSection? = accessor.getFluidSection(cx, cy, cz)
 
@@ -96,9 +166,9 @@ class ReinforcementFluidTicker(private val reinforcements: ReinforcementStore) :
     companion object {
         const val ID = "Default"
 
-        fun codec(reinforcements: ReinforcementStore): BuilderCodec<ReinforcementFluidTicker> = BuilderCodec.builder(
+        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementFluidTicker> = BuilderCodec.builder(
             ReinforcementFluidTicker::class.java,
-            { ReinforcementFluidTicker(reinforcements) },
+            { ReinforcementFluidTicker(service) },
             DefaultFluidTicker.CODEC,
         ).build()
     }

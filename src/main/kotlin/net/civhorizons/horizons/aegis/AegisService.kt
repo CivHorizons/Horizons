@@ -12,6 +12,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
+import net.civhorizons.horizons.reinforcement.fluid.FlowGuard
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
 import org.joml.Vector3i
@@ -20,7 +21,8 @@ import java.util.UUID
 /**
  * Aegis fields: which are where, and what they stop. Shared by the Aegis systems and pages.
  *
- * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread.
+ * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread, except to see whether
+ * they stop a fluid.
  */
 @Suppress("TooManyFunctions")
 class AegisService(
@@ -29,7 +31,7 @@ class AegisService(
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
     val config: AegisConfig,
-) : ReinforcementListener, ReinforcementGuard, GrowthGuard {
+) : ReinforcementListener, ReinforcementGuard, GrowthGuard, FlowGuard {
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
@@ -169,6 +171,21 @@ class AegisService(
         isReinforced: Boolean,
     ): Message? = listOfNotNull(AegisAction.PLACE, AegisAction.REINFORCE.takeIf { isReinforced })
         .firstNotNullOfOrNull { action -> stop(grid, gained, builder, action)?.let { stoppedMessage(it, action) } }
+
+    // Nobody is behind water that flows, so it costs the field nothing, and members' is stopped as well. Only the edge
+    // stops it: water that is already inside flows on.
+
+    override fun stopsFlow(grid: ChunkGrid, from: Vector3i, to: Vector3i): Boolean {
+        val fields = if (grid.isMainChunkGrid) index.near(grid.world.worldConfig.uuid, to.x, to.z) else emptyList()
+        return fields.any { entry ->
+            val type = config.type(entry.aegis.kind)
+            val center = entry.key.pos
+            AegisAction.PLACE in type.stops &&
+                AegisRules.contains(center, type, to.x, to.y, to.z) &&
+                !AegisRules.contains(center, type, from.x, from.y, from.z) &&
+                AegisRules.isUp(entry.aegis, type, groupsApi.getGroup(entry.aegis.group), System.currentTimeMillis())
+        }
+    }
 
     private fun save(key: BlockKey, aegis: Aegis) {
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))
