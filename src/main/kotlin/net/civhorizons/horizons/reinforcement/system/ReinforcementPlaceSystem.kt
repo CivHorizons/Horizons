@@ -38,26 +38,16 @@ class ReinforcementPlaceSystem(
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
-        // A stale reinforcement here can't be cleared until the section loads, and it would protect the new block
-        if (location.isLoading) {
+        // The event fires before the game checks the spot is free, so a block here might be reinforced already. A
+        // reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to the
+        // new block, and looking drops it. That can't be done until the section loads.
+        service.changeRefusal(event.chunkGrid, event.targetBlock, playerRef.uuid)?.let {
             event.isCancelled = true
-            playerRef.sendMessage(reinforcementTranslation("loading"))
+            playerRef.sendMessage(it)
             return
         }
-        // A reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to
-        // the new block. Reading it drops it, since the spot is still empty.
-        val existing = service.store.get(location)
-        val state = service.players[playerRef.uuid]
-        // The event fires before the game checks the spot is free, so a block here might be reinforced already.
-        if (existing != null) {
-            val group = service.groupsApi.getGroup(existing.group)
-            if (!ReinforcementRules.canBypass(group, playerRef.uuid, state.bypass)) {
-                event.isCancelled = true
-                playerRef.sendMessage(reinforcementTranslation("break.reinforced"))
-                return
-            }
-        }
 
+        val state = service.players[playerRef.uuid]
         if (state.mode != Mode.FORTIFY) return
 
         val blockId = event.itemInHand?.blockKey ?: return

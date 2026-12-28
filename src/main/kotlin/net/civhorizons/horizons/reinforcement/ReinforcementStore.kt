@@ -14,6 +14,7 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.component.Protection
 import net.civhorizons.horizons.util.BlockKey
 import org.joml.Vector3i
 import java.util.UUID
@@ -39,7 +40,7 @@ interface ReinforcementListener {
 }
 
 /**
- * Reads and writes reinforcements by world block position. Call only on the world thread.
+ * Reads and writes reinforcements by world block position. Call only on the world thread, apart from [protectionAt].
  *
  * Reads come from the loaded sections' [BlockReinforcementSection]s. Every change is also queued for the database,
  * which saves it in the background.
@@ -147,6 +148,34 @@ class ReinforcementStore(
             return null
         }
         return reinforcement
+    }
+
+    /**
+     * Whether the block at [x], [y], [z] is reinforced, for the parts of the game that change blocks without an event.
+     * Safe on any thread. Unlike [get], it leaves behind a reinforcement whose block is gone.
+     *
+     * A block that isn't in the world yet, because its section is still being generated, has no protection.
+     */
+    @Suppress("ReturnCount")
+    fun protectionAt(grid: ChunkGrid, x: Int, y: Int, z: Int): Protection {
+        if (!grid.isMainChunkGrid) return Protection.NONE
+        val targetRef = sectionRef(grid, x, y, z) ?: return Protection.NONE
+        val blocks = grid.store.getComponentConcurrent(targetRef, BlockSection.getComponentType())
+            ?: return Protection.NONE
+        if (closed) return Protection.LOADING
+
+        val filler = blocks.getFiller(x, y, z)
+        val originX = x - FillerBlockUtil.unpackX(filler)
+        val originY = y - FillerBlockUtil.unpackY(filler)
+        val originZ = z - FillerBlockUtil.unpackZ(filler)
+        val originRef = if (filler == FillerBlockUtil.NO_FILLER) {
+            targetRef
+        } else {
+            sectionRef(grid, originX, originY, originZ)
+        }
+        return originRef?.let { grid.store.getComponentConcurrent(it, sectionType) }
+            ?.protectionOf(originX, originY, originZ)
+            ?: Protection.LOADING
     }
 
     /**

@@ -1,18 +1,41 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.component.Component
+import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.protocol.BlockFace
+import com.hypixel.hytale.protocol.Direction
+import com.hypixel.hytale.protocol.InteractionType
+import com.hypixel.hytale.protocol.packets.player.ClientMovement
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid
+import com.hypixel.hytale.server.core.inventory.InventoryComponent
+import com.hypixel.hytale.server.core.inventory.ItemStack
+import com.hypixel.hytale.server.core.modules.block.BlockModule
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
+import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.util.FillerBlockUtil
+import net.civhorizons.horizons.ClientInteraction
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.ScenarioContext
+import org.joml.Vector3d
 import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.atan2
 
 /**
  * Scenario steps for reinforcements.
@@ -108,6 +131,16 @@ interface ReinforcementSteps : ScenarioContext {
         }
     }
 
+    /**
+     * Expect [blockId] at [at] to be as whole as when it was reinforced to [group]. The reinforcement is looked up
+     * through the block that fills the space, so this also fails if another block of the same kind has taken it over.
+     */
+    fun expectIntact(at: Pos, blockId: String, group: Group) {
+        expectBlock(at, blockId)
+        expectReinforced(at, group)
+        expectDamaged(at, damaged = false)
+    }
+
     fun expectNotReinforced(at: Pos) {
         var found: BlockReinforcement? = null
         eventually("$at isn't reinforced", explain = { "It is: $found" }) {
@@ -149,7 +182,166 @@ interface ReinforcementSteps : ScenarioContext {
         }
     }
 
+    /**
+     * Press the [type] button while looking at the [face] of the block at [at], as a player does: Primary and
+     * Secondary use the held item, such as a hammer or a bucket, and Use uses the block, such as a door or a bench.
+     *
+     * Unlike [Actor.use], this sends what a client sends, so the whole interaction runs, including the steps that wait
+     * for the client. It ends when the server is done, whether it did something or refused. The puppet must be within
+     * reach.
+     */
+    fun Actor.interact(type: InteractionType, at: Pos, face: BlockFace = BlockFace.Up) =
+        action("$name presses $type on $at") { ClientInteraction(puppet, type, at(at), face).run() }
+
+    /**
+     * Try to place [itemId] at [at], turned by [yaw], by holding one and clicking the top of the block below, as a
+     * player does. [Actor.place] can't turn a block. The puppet must be within reach.
+     */
+    fun Actor.placeTurned(itemId: String, at: Pos, yaw: Rotation) {
+        hold(itemId)
+        action("$name places $itemId at $at, turned by ${yaw.degrees} degrees") {
+            val placement = ClientInteraction.Placement(itemId, at(at), yaw)
+            val below = at(at.offset(dy = -1))
+            ClientInteraction(puppet, InteractionType.Secondary, below, BlockFace.Up, placement).run()
+        }
+    }
+
+    /**
+     * Expect the puppet to hold [quantity] of [itemId], and for a tool, to have worn it by using it or not.
+     */
+    fun Actor.expectHolding(itemId: String, quantity: Int = 1, worn: Boolean = false) =
+        expect("$name holds $quantity ${if (worn) "worn" else "unworn"} $itemId") {
+            val held = puppet.onWorld { ref, store -> InventoryComponent.getItemInHand(store, ref) }.await()
+            if (held?.itemId != itemId || held.quantity != quantity) fail("It holds ${held?.quantity} ${held?.itemId}")
+            val isWorn = held.durability < held.maxDurability
+            if (isWorn != worn) fail("It is at ${held.durability} of ${held.maxDurability}")
+        }
+
+    /**
+     * Turn the puppet's head towards the middle of the block at [at]. Some items, such as an empty bucket or a sickle,
+     * reach along the player's look instead of using the block that was clicked.
+     */
+    fun Actor.lookAt(at: Pos) {
+        val direction = action("$name looks at $at") {
+            val eyes = puppet.onWorld { ref, store ->
+                val feet = checkNotNull(store.getComponent(ref, TransformComponent.getComponentType())).position
+                Vector3d(feet).add(0.0, ModelComponent.getEyeHeight(ref, store).toDouble(), 0.0)
+            }.await()
+            val towards = Vector3d(at(at)).add(0.5, 0.5, 0.5).sub(eyes).normalize()
+            val direction = Direction(atan2(-towards.x, -towards.z).toFloat(), asin(towards.y).toFloat(), 0f)
+            puppet.connection.send(ClientMovement().apply { lookOrientation = direction })
+            direction
+        }
+        var found = ""
+        eventually("$name has turned its head", explain = { "Its head is at $found" }) {
+            val head = puppet.onWorld { ref, store ->
+                checkNotNull(store.getComponent(ref, HeadRotation.getComponentType())).rotation
+            }.await()
+            found = "yaw ${head.yaw()}, pitch ${head.pitch()}"
+            abs(head.yaw() - direction.yaw) < LOOK_TOLERANCE && abs(head.pitch() - direction.pitch) < LOOK_TOLERANCE
+        }
+    }
+
+    /**
+     * Change the block at [at] to its [state], such as a crop to its ripe stage, as the game does.
+     */
+    fun setBlockState(at: Pos, state: String) = action("The block at $at becomes $state") {
+        onWorld {
+            val location = checkNotNull(blockLocation(at)) { "There is no block at $at" }
+            val type = checkNotNull(location.blockType)
+            checkNotNull(type.getBlockForState(state)) { "${type.id} has no state $state" }
+            val origin = location.origin
+            BlockOperations.setBlockInteractionState(
+                location.grid, location.sectionRef, origin.x, origin.y, origin.z, type, state, true,
+            )
+        }
+    }
+
+    /**
+     * The [type] component of the block entity at [at], or null if there is none. Call it on the world thread.
+     */
+    fun <T : Component<ChunkStore>> blockEntityAt(at: Pos, type: ComponentType<ChunkStore, T>): T? {
+        val target = at(at)
+        val ref = BlockModule.getBlockEntity(world, target.x, target.y, target.z) ?: return null
+        return ref.store.getComponent(ref, type)
+    }
+
+    /**
+     * Put [contents], quantities by item id, in the chest at [at].
+     */
+    fun fillChest(at: Pos, contents: Map<String, Int>) = action("Put $contents in the chest at $at") {
+        onWorld {
+            val chest = checkNotNull(blockEntityAt(at, ItemContainerBlock.getComponentType())).itemContainer
+            for ((itemId, quantity) in contents) {
+                check(chest.addItemStack(ItemStack(itemId, quantity)).succeeded()) { "$itemId didn't fit" }
+            }
+        }
+    }
+
+    /**
+     * What the chest at [at] holds, as quantities by item id.
+     */
+    fun chestAt(at: Pos): Map<String, Int> = onWorld {
+        val chest = blockEntityAt(at, ItemContainerBlock.getComponentType())
+        val items = checkNotNull(chest) { "There is no chest at $at" }.itemContainer
+        (0 until items.capacity).mapNotNull { items.getItemStack(it.toShort()) }
+            .groupingBy { it.itemId }
+            .fold(0) { total, stack -> total + stack.quantity }
+    }
+
+    /**
+     * Expect the chest at [at] to hold [contents] and nothing else.
+     */
+    fun expectChest(at: Pos, contents: Map<String, Int>) = expect("the chest at $at holds $contents") {
+        val found = chestAt(at)
+        if (found != contents) fail("It holds $found")
+    }
+
+    /**
+     * Put a full [fluidId] at [at] and let it flow, as a bucket does. Fluids aren't cleared away between scenarios, so
+     * a scenario that uses them needs `ownWorld = true`.
+     */
+    fun setFluid(at: Pos, fluidId: String) = action("Put $fluidId at $at") {
+        onWorld {
+            val target = at(at)
+            val grid = world.chunkStore
+            val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
+            val fluid = checkNotNull(Fluid.getAssetMap().getAsset(fluidId)) { "There is no fluid $fluidId" }
+            val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
+            fluids.setFluid(target.x, target.y, target.z, fluid, fluid.maxFluidLevel.toByte())
+            BlockOperations.updateBlockArea(
+                grid,
+                checkNotNull(grid.store.getComponent(ref, ChunkSection.getComponentType())),
+                checkNotNull(grid.store.getComponent(ref, BlockSection.getComponentType())),
+                target.x, target.y, target.z,
+            )
+        }
+    }
+
+    /**
+     * The id of the fluid at [at], or null if it is dry.
+     */
+    fun fluidAt(at: Pos): String? = onWorld {
+        val target = at(at)
+        val grid = world.chunkStore
+        val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
+        val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
+        fluids.getFluid(target.x, target.y, target.z)?.id?.takeUnless { it == Fluid.EMPTY.id }
+    }
+
+    /**
+     * Expect the fluid at [at] to be [fluidId], or null for dry.
+     */
+    fun expectFluid(at: Pos, fluidId: String?) {
+        var found: String? = null
+        eventually("$at is ${fluidId ?: "dry"}", explain = { "It is ${found ?: "dry"}" }) {
+            found = fluidAt(at)
+            found == fluidId
+        }
+    }
+
     private companion object {
+        const val LOOK_TOLERANCE = 0.01f
         const val CRACK_TOLERANCE = 0.01f
     }
 }
