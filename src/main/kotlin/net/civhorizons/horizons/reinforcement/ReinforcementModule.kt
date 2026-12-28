@@ -12,7 +12,11 @@ import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeBlockInteraction
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeStateInteraction
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCycleBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementHarvestInteraction
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementCrackSystem
@@ -104,11 +108,32 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
      * item and block already using one gets ours.
      */
     private fun replaceInteractions() {
-        horizons.getCodecRegistry(Interaction.CODEC).register(
-            ReinforcementDoorInteraction.ID,
-            ReinforcementDoorInteraction::class.java,
-            ReinforcementDoorInteraction.codec(service),
-        )
+        horizons.getCodecRegistry(Interaction.CODEC)
+            .register(
+                ReinforcementDoorInteraction.ID,
+                ReinforcementDoorInteraction::class.java,
+                ReinforcementDoorInteraction.codec(service),
+            )
+            .register(
+                ReinforcementCycleBlockInteraction.ID,
+                ReinforcementCycleBlockInteraction::class.java,
+                ReinforcementCycleBlockInteraction.codec(service),
+            )
+            .register(
+                ReinforcementChangeBlockInteraction.ID,
+                ReinforcementChangeBlockInteraction::class.java,
+                ReinforcementChangeBlockInteraction.codec(service),
+            )
+            .register(
+                ReinforcementChangeStateInteraction.ID,
+                ReinforcementChangeStateInteraction::class.java,
+                ReinforcementChangeStateInteraction.codec(service),
+            )
+            .register(
+                ReinforcementHarvestInteraction.ID,
+                ReinforcementHarvestInteraction::class.java,
+                ReinforcementHarvestInteraction.codec(service),
+            )
     }
 
     /**

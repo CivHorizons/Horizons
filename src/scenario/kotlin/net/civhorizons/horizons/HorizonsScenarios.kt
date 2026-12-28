@@ -23,6 +23,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementFluidScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementSupportScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementToolScenarios
 import net.civhorizons.horizons.surveillance.SentinelLogScenarios
 import net.civhorizons.horizons.surveillance.SentryAlertScenarios
 import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
@@ -50,6 +51,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ReinforcementModeScenarios())
         scenarios.suite(ReinforcementMenuScenarios())
         scenarios.suite(ReinforcementDoorScenarios())
+        scenarios.suite(ReinforcementToolScenarios())
         scenarios.suite(ReinforcementSupportScenarios())
         scenarios.suite(ReinforcementFluidScenarios())
 
