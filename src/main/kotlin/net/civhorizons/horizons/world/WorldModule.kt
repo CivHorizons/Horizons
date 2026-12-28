@@ -10,10 +10,11 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.events.AddWorldEvent
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent
+import com.hypixel.hytale.server.core.universe.world.spawn.ISpawnProvider
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.world.command.PregenerateCommand
-import net.civhorizons.horizons.world.event.OriginSpawnListener
+import net.civhorizons.horizons.world.event.RandomSpawnListener
 import net.civhorizons.horizons.world.event.UncraftableItemsListener
 import net.civhorizons.horizons.world.metrics.PregenerationMetrics
 import net.civhorizons.horizons.world.pregeneration.PregenerationService
@@ -21,6 +22,7 @@ import net.civhorizons.horizons.world.pregeneration.PregenerationSystem
 import net.civhorizons.horizons.world.shape.BlockShaper
 import net.civhorizons.horizons.world.shape.ShapeBreakSystem
 import net.civhorizons.horizons.world.shape.ShapePlaceSystem
+import net.civhorizons.horizons.world.spawn.RandomSpawnProvider
 import net.civhorizons.horizons.world.system.WorldBorderSystem
 import net.civhorizons.horizons.world.system.WorldBorderVisualSystem
 
@@ -67,11 +69,10 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
             uncraftable.onRecipesLoaded(event)
         }
 
-        if (config.spawnAtOrigin) {
-            horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) {
-                OriginSpawnListener().onWorldStart(it)
-            }
-        }
+        horizons.getCodecRegistry(ISpawnProvider.CODEC)
+            .register(RandomSpawnProvider.ID, RandomSpawnProvider::class.java, RandomSpawnProvider.CODEC)
+        val randomSpawn = RandomSpawnListener(config)
+        horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) { randomSpawn.onWorldStart(it) }
 
         setupPregeneration()
     }

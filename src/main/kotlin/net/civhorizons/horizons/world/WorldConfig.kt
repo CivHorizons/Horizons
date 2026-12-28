@@ -13,8 +13,10 @@ class WorldConfig(
     var borderVisualEnabled: Boolean = true,
     // How close to the border, in blocks, a player must be to see the wall
     var borderVisualDistance: Int = DEFAULT_BORDER_VISUAL_DISTANCE,
-    // TEMP! Before random spawn.
-    var spawnAtOrigin: Boolean = true,
+    // Whether players without a bed spawn at random around 0,0
+    var randomSpawnEnabled: Boolean = true,
+    // How far from 0,0 they spawn at most, in blocks
+    var spawnRadius: Int = DEFAULT_SPAWN_RADIUS,
     // Whether Hytale's world events, such as goblin breaches, run
     var worldEventsEnabled: Boolean = false,
     // Items no recipe can make
@@ -31,6 +33,8 @@ class WorldConfig(
     companion object {
         const val DEFAULT_BORDER_RADIUS = 5000
         const val DEFAULT_BORDER_VISUAL_DISTANCE = 64
+
+        const val DEFAULT_SPAWN_RADIUS = 400
 
         // Teleporters link to any warp on the server
         val DEFAULT_UNCRAFTABLE_ITEMS = setOf("Teleporter")
@@ -60,9 +64,13 @@ class WorldConfig(
                 { config, distance -> config.borderVisualDistance = distance },
                 { it.borderVisualDistance },
             ).add()
-            .append(KeyedCodec("SpawnAtOrigin", Codec.BOOLEAN),
-                { config, enabled -> config.spawnAtOrigin = enabled },
-                { it.spawnAtOrigin },
+            .append(KeyedCodec("RandomSpawnEnabled", Codec.BOOLEAN),
+                { config, enabled -> config.randomSpawnEnabled = enabled },
+                { it.randomSpawnEnabled },
+            ).add()
+            .append(KeyedCodec("SpawnRadius", Codec.INTEGER),
+                { config, radius -> config.spawnRadius = radius },
+                { it.spawnRadius },
             ).add()
             .append(KeyedCodec("WorldEventsEnabled", Codec.BOOLEAN),
                 { config, enabled -> config.worldEventsEnabled = enabled },
