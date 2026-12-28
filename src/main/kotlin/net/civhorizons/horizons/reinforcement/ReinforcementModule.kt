@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
@@ -8,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
@@ -18,6 +20,7 @@ import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeSta
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCycleBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementHarvestInteraction
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementProcessingBenchInteraction
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementCrackSystem
@@ -89,6 +92,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         replaceInteractions()
         replaceFluidTickers()
+        BenchBlock.setOpenGate(ReinforcementBenchGate(service))
 
         val menu = horizons.menuModule
         menu.register(
@@ -105,8 +109,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
     }
 
     /**
-     * Take over the game's interactions that change blocks without an event. Registered under the same names, so every
-     * item and block already using one gets ours.
+     * Take over the game's interactions that get past reinforcement without an event. Registered under the same names,
+     * so every item and block already using one gets ours.
      */
     private fun replaceInteractions() {
         horizons.getCodecRegistry(Interaction.CODEC)
@@ -134,6 +138,11 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementHarvestInteraction.ID,
                 ReinforcementHarvestInteraction::class.java,
                 ReinforcementHarvestInteraction.codec(service),
+            )
+            .register(
+                ReinforcementProcessingBenchInteraction.ID,
+                ReinforcementProcessingBenchInteraction::class.java,
+                ReinforcementProcessingBenchInteraction.codec(service),
             )
     }
 
