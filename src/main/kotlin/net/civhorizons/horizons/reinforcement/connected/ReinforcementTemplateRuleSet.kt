@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.CustomTemplateConnectedBlockRuleSet
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.ReinforcementService
 import org.joml.Vector3i
 import org.joml.Vector3ic
 import java.util.Optional
@@ -15,7 +15,7 @@ import java.util.Optional
  * turning to match the one beside it. They leave reinforced blocks as they are.
  */
 class ReinforcementTemplateRuleSet(
-    private val reinforcements: ReinforcementStore,
+    private val reinforcements: ReinforcementService,
 ) : CustomTemplateConnectedBlockRuleSet() {
 
     override fun getConnectedBlockType(
@@ -35,7 +35,7 @@ class ReinforcementTemplateRuleSet(
     companion object {
         const val ID = "CustomTemplate"
 
-        fun codec(reinforcements: ReinforcementStore): BuilderCodec<ReinforcementTemplateRuleSet> =
+        fun codec(reinforcements: ReinforcementService): BuilderCodec<ReinforcementTemplateRuleSet> =
             BuilderCodec.builder(
                 ReinforcementTemplateRuleSet::class.java,
                 { ReinforcementTemplateRuleSet(reinforcements) },

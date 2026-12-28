@@ -5,7 +5,10 @@ import net.civhorizons.horizons.ScenarioItems.DOOR
 import net.civhorizons.horizons.ScenarioItems.LARGE_CHEST
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.ScenarioItems.WIDE_DOOR
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
@@ -15,10 +18,11 @@ import net.civhorizons.puppet.scenario.pos
 
 /**
  * Blocks that change shape to join the ones beside them: chests become one large chest, and a wide door turns to face
- * another door. The new shape can reach into spaces next to it, where it mustn't replace a reinforced block.
+ * another door. The new shape can reach into spaces next to it, where it mustn't replace a reinforced block. Members
+ * can still join their own chests.
  *
- * The first block stands at [BLOCK] and a stranger places the next one at [EAST] of it. The owner stands at
- * [OWNER_SPOT], and strangers at [STRANGER_SPOT] in reach of every spot.
+ * The first block stands at [BLOCK] and the next one is placed at [EAST] of it. The owner stands at [OWNER_SPOT], and
+ * strangers at [STRANGER_SPOT] in reach of every spot.
  */
 @Scenarios
 class ReinforcementGrowthScenarios : ScenarioSuite {
@@ -35,6 +39,50 @@ class ReinforcementGrowthScenarios : ScenarioSuite {
         expectIntact(BLOCK, CHEST, group)
         expectChest(BLOCK, CONTENTS)
         expectBlock(EAST, CHEST)
+    }
+
+    @Scenario
+    fun `a member's chest joins their reinforced one, and all of it is reinforced`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(CHEST, BLOCK, group)
+        removeWhenDone(EAST)
+        fillChest(BLOCK, CONTENTS)
+
+        owner.tryPlace(CHEST, EAST)
+        expectIntact(BLOCK, LARGE_CHEST, group)
+        expectIntact(EAST, LARGE_CHEST, group)
+        expectChest(EAST, CONTENTS)
+    }
+
+    @Scenario
+    fun `with bypass off, a member's chest stays apart from their reinforced one`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(CHEST, BLOCK, group)
+        owner.command("rb")
+        owner.expectChat(BYPASS_OFF)
+
+        owner.tryPlace(CHEST, EAST)
+        expectIntact(BLOCK, CHEST, group)
+        expectBlock(EAST, CHEST)
+        expectNotReinforced(EAST)
+    }
+
+    @Scenario
+    fun `fortify mode takes no material for a chest that joins a reinforced one`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(CHEST, BLOCK, group)
+        removeWhenDone(EAST)
+        owner.clearInventory()
+        owner.give(BASIC, 2)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+
+        owner.tryPlace(CHEST, EAST)
+        expectIntact(EAST, LARGE_CHEST, group)
+        owner.expectCarrying(BASIC, 2)
     }
 
     @Scenario

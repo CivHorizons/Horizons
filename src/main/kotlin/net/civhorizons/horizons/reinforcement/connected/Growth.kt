@@ -3,7 +3,7 @@ package net.civhorizons.horizons.reinforcement.connected
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.component.Protection
 import net.civhorizons.horizons.util.blocksAt
 import net.civhorizons.horizons.util.footprint
@@ -13,10 +13,9 @@ import java.util.Optional
 
 /**
  * [change], or nothing if it would make the [current] block at [position] take space from a reinforced one, or give up
- * its own space while it is reinforced. Whoever caused the change isn't known, so that goes for the reinforcement's own
- * group too.
+ * its own space while it is reinforced. Only a member placing a block that [Joining] allows gets past that.
  */
-internal fun ReinforcementStore.unlessReinforced(
+internal fun ReinforcementService.unlessReinforced(
     grid: ChunkGrid,
     position: Vector3i,
     current: BlockType,
@@ -25,9 +24,12 @@ internal fun ReinforcementStore.unlessReinforced(
 ): Optional<ConnectedBlockResult> {
     val changed = change.map { it.changedFrom(current, rotation, position) }.orElse(emptySet())
     // The game loads a section to grow into it, but there's no telling what is reinforced there before it does
-    if (changed.all { grid.blocksAt(it) != null && protectionAt(grid, it.x, it.y, it.z) == Protection.NONE }) {
-        return change
+    val isFree = changed.all {
+        grid.blocksAt(it) != null && store.protectionAt(grid, it.x, it.y, it.z) == Protection.NONE
     }
+    val joining = change.filter { !isFree }.map { Joining.of(this, grid, position, current, rotation, it) }.orElse(null)
+    joining?.carryOver()
+    if (isFree || joining != null) return change
 
     // The player who caused it may already see it
     grid.resend(position)
@@ -40,7 +42,7 @@ internal fun ReinforcementStore.unlessReinforced(
  */
 private fun ConnectedBlockResult.changedFrom(current: BlockType, rotation: Int, position: Vector3i): Set<Vector3i> {
     val before = current.footprint(position, rotation)
-    val after = footprint(blockTypeKey(), position, rotationIndex())
+    val after = footprint(position)
     return buildSet {
         addAll(after - before)
         addAll(before - after)
@@ -50,6 +52,12 @@ private fun ConnectedBlockResult.changedFrom(current: BlockType, rotation: Int, 
         }
     }
 }
+
+/**
+ * Every position the changed block itself covers when it stands at [position].
+ */
+internal fun ConnectedBlockResult.footprint(position: Vector3i): Set<Vector3i> =
+    footprint(blockTypeKey(), position, rotationIndex())
 
 private fun footprint(blockId: String, position: Vector3i, rotation: Int): Set<Vector3i> =
     BlockType.getAssetMap().getAsset(blockId)?.footprint(position, rotation) ?: setOf(position)

@@ -5,6 +5,7 @@ import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.ROOF
 import net.civhorizons.horizons.ScenarioItems.ROOF_CORNER
 import net.civhorizons.horizons.ScenarioItems.ROOF_INNER_CORNER
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.scenario
@@ -62,6 +63,20 @@ class ReinforcementRoofScenarios : ScenarioSuite {
 
         stranger.tryPlace(ROOF, WEST)
         for (part in CORNER) expectIntact(part, ROOF_CORNER, group)
+    }
+
+    @Scenario
+    fun `a member's reinforced roofs become one reinforced corner, and the spare material comes back`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        placeRoofs(owner)
+        reinforce(BLOCK, group)
+        reinforce(EAST, group)
+        owner.clearInventory()
+
+        owner.placeTurned(ROOF, BEHIND, Rotation.TwoSeventy)
+        for (part in CORNER) expectIntact(part, ROOF_CORNER, group)
+        owner.expectCarrying(BASIC, 1)
     }
 
     @Scenario

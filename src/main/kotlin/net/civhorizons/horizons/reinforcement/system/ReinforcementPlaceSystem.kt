@@ -52,6 +52,7 @@ class ReinforcementPlaceSystem(
             return
         }
 
+        service.builders.placing(event.chunkGrid.world, playerRef)
         val state = service.players[playerRef.uuid]
         if (state.mode != Mode.FORTIFY) return
 

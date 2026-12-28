@@ -19,6 +19,7 @@ import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.connected.Builders
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.itemName
 import org.joml.Vector3d
@@ -37,6 +38,8 @@ class ReinforcementService(
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
 ) {
+
+    val builders = Builders()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 

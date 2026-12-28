@@ -183,12 +183,12 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             .register(
                 ReinforcementTemplateRuleSet.ID,
                 ReinforcementTemplateRuleSet::class.java,
-                ReinforcementTemplateRuleSet.codec(service.store),
+                ReinforcementTemplateRuleSet.codec(service),
             )
             .register(
                 ReinforcementRoofRuleSet.ID,
                 ReinforcementRoofRuleSet::class.java,
-                ReinforcementRoofRuleSet.codec(service.store),
+                ReinforcementRoofRuleSet.codec(service),
             )
     }
 

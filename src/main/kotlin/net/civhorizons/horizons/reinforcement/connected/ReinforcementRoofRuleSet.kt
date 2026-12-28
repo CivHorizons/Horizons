@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.RoofConnectedBlockRuleSet
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.ReinforcementService
 import org.joml.Vector3i
 import org.joml.Vector3ic
 import java.util.Optional
@@ -15,7 +15,7 @@ import java.util.Optional
  * reinforced blocks as they are.
  */
 class ReinforcementRoofRuleSet(
-    private val reinforcements: ReinforcementStore,
+    private val reinforcements: ReinforcementService,
 ) : RoofConnectedBlockRuleSet() {
 
     override fun getConnectedBlockType(
@@ -35,7 +35,7 @@ class ReinforcementRoofRuleSet(
     companion object {
         const val ID = "Roof"
 
-        fun codec(reinforcements: ReinforcementStore): BuilderCodec<ReinforcementRoofRuleSet> =
+        fun codec(reinforcements: ReinforcementService): BuilderCodec<ReinforcementRoofRuleSet> =
             BuilderCodec.builder(
                 ReinforcementRoofRuleSet::class.java,
                 { ReinforcementRoofRuleSet(reinforcements) },
