@@ -11,6 +11,7 @@ import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeStateInteraction
@@ -137,16 +138,22 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
     }
 
     /**
-     * The same for the fluids that wash blocks away.
+     * The same for the fluids that wash blocks away, and fire, which is one too.
      */
     private fun replaceFluidTickers() {
         // Water and most other fluids name no ticker, and get the one with the lowest priority
-        horizons.getCodecRegistry(FluidTicker.CODEC).register(
-            Priority.DEFAULT.before(),
-            ReinforcementFluidTicker.ID,
-            ReinforcementFluidTicker::class.java,
-            ReinforcementFluidTicker.codec(service.store),
-        )
+        horizons.getCodecRegistry(FluidTicker.CODEC)
+            .register(
+                Priority.DEFAULT.before(),
+                ReinforcementFluidTicker.ID,
+                ReinforcementFluidTicker::class.java,
+                ReinforcementFluidTicker.codec(service.store),
+            )
+            .register(
+                ReinforcementFireTicker.ID,
+                ReinforcementFireTicker::class.java,
+                ReinforcementFireTicker.codec(service.store),
+            )
     }
 
     override fun shutdown() {
