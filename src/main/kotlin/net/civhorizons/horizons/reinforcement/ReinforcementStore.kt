@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.util.FillerBlockUtil
@@ -207,8 +208,21 @@ class ReinforcementStore(
         val origin = location.origin
         val removed = section.remove(origin.x, origin.y, origin.z) ?: return null
         writes.enqueue(location.key, ReinforcementChange.Delete)
+        wake(location)
         listeners.forEach { it.onRemoved(location, removed) }
         return removed
+    }
+
+    /**
+     * Have the game look at the block again, since its reinforcement may be all that was holding it up.
+     */
+    private fun wake(location: Location) {
+        val store = location.grid.store
+        val origin = location.origin
+        val blocks = store.getComponent(location.sectionRef, BlockSection.getComponentType()) ?: return
+        if (blocks.setTicking(origin.x, origin.y, origin.z, true)) {
+            store.getComponent(location.sectionRef, ChunkSection.getComponentType())?.markNeedsSaving()
+        }
     }
 
     /**

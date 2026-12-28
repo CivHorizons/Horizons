@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
@@ -20,6 +21,7 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSyste
 import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementSupportSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 
@@ -62,6 +64,9 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             ReinforcementPlayerState(),
             config,
         )
+
+        ReinforcementSupportSystem.removeVanilla(ChunkStore.REGISTRY)
+        horizons.chunkStoreRegistry.registerSystem(ReinforcementSupportSystem(service.store))
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))
