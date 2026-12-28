@@ -9,6 +9,8 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.footprintAt
 import org.joml.Vector3i
 
 /**
@@ -24,6 +26,14 @@ class PlacedBench private constructor(
 ) {
 
     fun <T : Component<ChunkStore>> get(type: ComponentType<ChunkStore, T>): T? = grid.store.getComponent(ref, type)
+
+    /**
+     * Every position the bench would newly cover after its next upgrade.
+     */
+    fun upgradeSpace(): Set<Vector3i> {
+        val upgraded = BenchBlock.getBaseBlockType(blockType).getBlockForState("Tier${component.tierLevel + 1}")
+        return upgraded?.footprint(position, rotation).orEmpty() - grid.footprintAt(position)
+    }
 
     companion object {
         /**

@@ -1,25 +1,19 @@
 package net.civhorizons.horizons.reinforcement
 
-import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager
-import com.hypixel.hytale.builtin.crafting.window.BenchWindow
-import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.protocol.packets.window.CraftRecipeAction
-import com.hypixel.hytale.protocol.packets.window.SendWindowAction
-import com.hypixel.hytale.protocol.packets.window.TierUpgradeAction
-import com.hypixel.hytale.protocol.packets.window.WindowAction
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe
-import com.hypixel.hytale.server.core.entity.entities.Player
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
 import net.civhorizons.horizons.ScenarioItems.FURNACE
+import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.ScenarioItems.TARGET
 import net.civhorizons.horizons.ScenarioItems.TORCH
 import net.civhorizons.horizons.ScenarioItems.WORKBENCH
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.UPGRADE_BLOCKED
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Actor
-import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -225,15 +219,33 @@ class ReinforcementBenchScenarios : ScenarioSuite {
         expectChest(LOCKED, emptyMap())
     }
 
-    private fun HorizonsScenarioContext.openBench(actor: Actor, at: Pos) {
-        actor.interact(InteractionType.Use, at)
-        expect("${actor.name} has the bench at $at open") { bench(actor) }
-    }
+    @Scenario
+    fun `a workbench doesn't upgrade into the reinforced blocks above it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", BENCH_SPOT)
+        val group = owner.createGroup("Keep")
+        for (stone in ABOVE_BENCH) owner.placeReinforced(STONE, stone, group)
+        stranger.place(WORKBENCH, BENCH)
+        owner.place(WORKBENCH, OWNER_BENCH)
+        WORKBENCH_UPGRADE.forEach { (item, count) ->
+            stranger.give(item, count)
+            owner.give(item, count)
+        }
 
-    private fun HorizonsScenarioContext.bench(actor: Actor): BenchWindow = actor.puppet.onWorld { ref, store ->
-        val windows = checkNotNull(store.getComponent(ref, Player.getComponentType())).windowManager.windows
-        checkNotNull(windows.filterIsInstance<BenchWindow>().singleOrNull()) { "It has $windows open" }
-    }.await()
+        openBench(stranger, BENCH)
+        upgrade(stranger)
+        stranger.expectChat(UPGRADE_BLOCKED)
+        // The owner's starts last, so once it is done the stranger's would be too
+        openBench(owner, OWNER_BENCH)
+        upgrade(owner)
+        expectTier(OWNER_BENCH, 2)
+        expectTier(BENCH, 1)
+        for (stone in ABOVE_BENCH) {
+            expectBlock(stone, STONE)
+            expectReinforced(stone, group)
+        }
+        WORKBENCH_UPGRADE.forEach { (item, count) -> stranger.expectCarrying(item, count) }
+    }
 
     /**
      * What the open bench tells its player is in the chests around it.
@@ -252,26 +264,9 @@ class ReinforcementBenchScenarios : ScenarioSuite {
             press(actor, CraftRecipeAction(recipe.id, quantity))
         }
 
-    private fun HorizonsScenarioContext.upgrade(actor: Actor) =
-        action("${actor.name} upgrades its bench") { press(actor, TierUpgradeAction()) }
-
-    // The server handles the button on the world thread, so waiting for that thread waits for it to be handled
-    private fun HorizonsScenarioContext.press(actor: Actor, button: WindowAction) {
-        actor.puppet.connection.send(SendWindowAction(bench(actor).id, button))
-        onWorld {}
-    }
-
     private fun HorizonsScenarioContext.queued(actor: Actor): Int = actor.puppet.onWorld { ref, store ->
         checkNotNull(store.getComponent(ref, CraftingManager.getComponentType())).remainingQueueSize
     }.await()
-
-    private fun HorizonsScenarioContext.expectTier(at: Pos, tier: Int) {
-        var found: Int? = null
-        eventually("the bench at $at is tier $tier", within = UPGRADE_TIME, explain = { "It is tier $found" }) {
-            found = onWorld { blockEntityAt(at, BenchBlock.getComponentType())?.tierLevel }
-            found == tier
-        }
-    }
 
     private companion object {
         val LOCKED = pos(0, 1, 0)
@@ -289,7 +284,9 @@ class ReinforcementBenchScenarios : ScenarioSuite {
         // What a furnace's first upgrade takes
         val UPGRADE_PARTS = listOf("Copper", "Iron", "Thorium", "Cobalt").associate { "Ingredient_Bar_$it" to 5 }
 
+        // The space an upgraded workbench at BENCH takes above it
+        val ABOVE_BENCH = listOf(pos(4, 2, 0), pos(5, 2, 0))
+
         val QUEUE_TIME = 15.seconds
-        val UPGRADE_TIME = 10.seconds
     }
 }

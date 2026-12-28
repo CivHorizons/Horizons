@@ -14,9 +14,11 @@ import com.hypixel.hytale.server.core.inventory.container.EmptyItemContainer
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer
 import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock
+import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.reinforcement.reinforcementTranslation
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
@@ -26,7 +28,7 @@ import kotlin.math.max
 
 /**
  * What a player at a bench can craft with besides what they carry: the contents of the chests around it that they
- * could open.
+ * could open. Also whether there is room to upgrade it.
  */
 class BenchMaterials(
     private val service: ReinforcementService,
@@ -40,6 +42,18 @@ class BenchMaterials(
 
     fun invalidate() {
         section.isValid = false
+    }
+
+    /**
+     * Whether [player] may upgrade the bench, which can make it taller. If not, they are told what is in the way.
+     */
+    fun mayUpgrade(player: PlayerRef): Boolean {
+        val space = bench.upgradeSpace()
+        if (service.store.isUnreinforced(bench.grid, space)) {
+            return service.mayGrowInto(bench.grid, bench.position, space, player)
+        }
+        player.sendMessage(reinforcementTranslation("upgrade.blocked"))
+        return false
     }
 
     /**

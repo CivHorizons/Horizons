@@ -16,6 +16,7 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.component.Protection
+import net.civhorizons.horizons.util.blocksAt
 import net.civhorizons.horizons.util.BlockKey
 import org.joml.Vector3i
 import java.util.UUID
@@ -149,6 +150,13 @@ class ReinforcementStore(
             return null
         }
         return reinforcement
+    }
+
+    /**
+     * True if none of [positions] holds a reinforced block. False if one isn't loaded, so there's no telling.
+     */
+    fun isUnreinforced(grid: ChunkGrid, positions: Iterable<Vector3i>): Boolean = positions.all {
+        grid.blocksAt(it) != null && protectionAt(grid, it.x, it.y, it.z) == Protection.NONE
     }
 
     /**

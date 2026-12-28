@@ -4,8 +4,6 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.component.Protection
-import net.civhorizons.horizons.util.blocksAt
 import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.resend
 import org.joml.Vector3i
@@ -25,9 +23,7 @@ internal fun ReinforcementService.unlessProtected(
 ): Optional<ConnectedBlockResult> {
     val changed = change.map { it.changedFrom(current, rotation, position) }.orElse(emptySet())
     // The game loads a section to grow into it, but there's no telling what is reinforced there before it does
-    val isFree = changed.all {
-        grid.blocksAt(it) != null && store.protectionAt(grid, it.x, it.y, it.z) == Protection.NONE
-    }
+    val isFree = store.isUnreinforced(grid, changed)
     val joining = change.filter { !isFree }.map { Joining.of(this, grid, position, current, rotation, it) }.orElse(null)
     if ((isFree || joining != null) &&
         mayGrowInto(grid, position, changed - current.footprint(position, rotation), builders.current)
