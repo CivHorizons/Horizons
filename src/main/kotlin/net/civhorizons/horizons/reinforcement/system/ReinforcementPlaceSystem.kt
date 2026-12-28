@@ -13,7 +13,9 @@ import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.itemName
+import net.civhorizons.horizons.util.refuse
 import org.joml.Vector3i
 
 /**
@@ -38,11 +40,14 @@ class ReinforcementPlaceSystem(
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
-        // The event fires before the game checks the spot is free, so a block here might be reinforced already. A
-        // reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to the
-        // new block, and looking drops it. That can't be done until the section loads.
-        service.changeRefusal(event.chunkGrid, event.targetBlock, playerRef.uuid)?.let {
-            event.isCancelled = true
+        // The event fires before the game checks the spot is free, so blocks here might be reinforced already. It
+        // breaks soft ones to make room, even if that is cancelled. A reinforcement left behind by a block we couldn't
+        // see removed (fluids, physics) must not carry over to the new block, and looking drops it. That can't be done
+        // until the section loads.
+        event.footprint().firstNotNullOfOrNull {
+            service.changeRefusal(event.chunkGrid, it, playerRef.uuid)
+        }?.let {
+            event.refuse()
             playerRef.sendMessage(it)
             return
         }
@@ -70,7 +75,7 @@ class ReinforcementPlaceSystem(
                 }
         }
         if (refusal != null) {
-            event.isCancelled = true
+            event.refuse()
             playerRef.sendMessage(refusal)
             return
         }

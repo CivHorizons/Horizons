@@ -15,6 +15,8 @@ import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.metrics.SystemMetrics
 import net.civhorizons.horizons.metrics.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
+import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.refuse
 
 /**
  * Aegis fields stop non-members placing blocks inside them. Runs before reinforcement, so
@@ -40,8 +42,11 @@ class AegisPlaceSystem(
     ) {
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val stopped = service.stop(event.chunkGrid, event.targetBlock, playerRef.uuid, AegisAction.PLACE) ?: return
-        event.isCancelled = true
+        // Stopping wears a field down, so only the first one it reaches into does
+        val stopped = event.footprint().firstNotNullOfOrNull {
+            service.stop(event.chunkGrid, it, playerRef.uuid, AegisAction.PLACE)
+        } ?: return
+        event.refuse()
         playerRef.sendMessage(service.stoppedMessage(stopped, AegisAction.PLACE))
     }
 }

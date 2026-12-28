@@ -2,6 +2,7 @@ package net.civhorizons.horizons
 
 import net.civhorizons.horizons.aegis.AegisBucketScenarios
 import net.civhorizons.horizons.aegis.AegisCooldownScenarios
+import net.civhorizons.horizons.aegis.AegisFootprintScenarios
 import net.civhorizons.horizons.aegis.AegisMaturityScenarios
 import net.civhorizons.horizons.aegis.AegisPageScenarios
 import net.civhorizons.horizons.aegis.CitadelScenarios
@@ -23,6 +24,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementCarryScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementDoorScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFireScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFluidScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementFootprintScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementGrowthScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
@@ -64,6 +66,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ReinforcementCarryScenarios())
         scenarios.suite(ReinforcementGrowthScenarios())
         scenarios.suite(ReinforcementRoofScenarios())
+        scenarios.suite(ReinforcementFootprintScenarios())
 
         scenarios.suite(SentryAlertScenarios())
         scenarios.suite(SentinelLogScenarios())
@@ -75,6 +78,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(VaultScenarios())
         scenarios.suite(FrontierScenarios())
         scenarios.suite(AegisBucketScenarios())
+        scenarios.suite(AegisFootprintScenarios())
         scenarios.suite(AegisPageScenarios())
 
         scenarios.suite(ChatScenarios())
