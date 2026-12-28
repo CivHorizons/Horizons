@@ -10,6 +10,7 @@ import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.protocol.packets.window.TierUpgradeAction
 import com.hypixel.hytale.protocol.packets.window.WindowAction
+import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.entity.entities.player.windows.MaterialExtraResourcesSection
 import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -34,6 +35,8 @@ class ReinforcementSimpleCraftingWindow(
     materials.bench.component,
 ) {
 
+    private var isUpgrading = false
+
     override fun onOpen0(ref: Ref<EntityStore>, store: Store<EntityStore>): Boolean {
         val opened = super.onOpen0(ref, store)
         windowData.addProperty(CHEST_COUNT, materials.search())
@@ -41,10 +44,23 @@ class ReinforcementSimpleCraftingWindow(
     }
 
     override fun handleAction(ref: Ref<EntityStore>, store: Store<EntityStore>, action: WindowAction) {
-        val player = store.getComponent(ref, PlayerRef.getComponentType()) ?: return
-        if (action is TierUpgradeAction && !materials.mayUpgrade(player)) return
+        val refusal = if (action is TierUpgradeAction) materials.upgradeRefusal() else null
+        if (refusal != null) {
+            store.getComponent(ref, PlayerRef.getComponentType())?.sendMessage(refusal)
+            return
+        }
         super.handleAction(ref, store, action)
     }
+
+    override fun updateBenchUpgradeJob(percent: Float) {
+        isUpgrading = percent > 0f && percent < 1f
+        super.updateBenchUpgradeJob(percent)
+    }
+
+    /**
+     * Why an upgrade that is under way may not finish, or null if it may, or there is none.
+     */
+    fun upgradeRefusal(): Message? = if (isUpgrading) materials.upgradeRefusal() else null
 
     override fun getExtraResourcesSection(): MaterialExtraResourcesSection = materials.current()
 

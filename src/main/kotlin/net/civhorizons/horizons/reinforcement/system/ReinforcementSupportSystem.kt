@@ -16,9 +16,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.util.FillerBlockUtil
+import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
-import net.civhorizons.horizons.reinforcement.component.Protection
 
 /**
  * The game's own block support, where a block falls or breaks once nothing holds it up. A reinforced one stays where

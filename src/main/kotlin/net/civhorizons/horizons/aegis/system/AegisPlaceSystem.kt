@@ -42,8 +42,8 @@ class AegisPlaceSystem(
     ) {
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val stopped = service.stop(event.chunkGrid, event.footprint(), playerRef.uuid, AegisAction.PLACE) ?: return
+        val refusal = service.refusal(event.chunkGrid, event.footprint(), playerRef.uuid, AegisAction.PLACE) ?: return
         event.refuse()
-        playerRef.sendMessage(service.stoppedMessage(stopped, AegisAction.PLACE))
+        playerRef.sendMessage(refusal)
     }
 }

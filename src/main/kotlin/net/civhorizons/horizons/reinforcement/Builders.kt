@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.reinforcement.connected
+package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
@@ -20,7 +20,7 @@ class Builders {
      * [player] is about to place or break a block in [world]. The blocks around it change in the same call, so they are
      * forgotten at the world's next task.
      */
-    fun building(world: World, player: PlayerRef) {
+    fun startBuilding(world: World, player: PlayerRef) {
         building.set(player)
         world.execute(building::remove)
     }

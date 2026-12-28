@@ -1,18 +1,16 @@
 package net.civhorizons.horizons.aegis
 
 import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.reinforcement.ReinforcementGuard
-import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
-import net.civhorizons.horizons.reinforcement.fluid.FlowGuard
+import net.civhorizons.horizons.reinforcement.hook.FlowGuard
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementGuard
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
 import org.joml.Vector3i
@@ -31,7 +29,7 @@ class AegisService(
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
     val config: AegisConfig,
-) : ReinforcementListener, ReinforcementGuard, GrowthGuard, FlowGuard {
+) : ReinforcementListener, ReinforcementGuard, FlowGuard {
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
@@ -74,10 +72,12 @@ class AegisService(
     }
 
     /**
-     * The same as [stop] for a block covering all of [footprint]. Only the first field it reaches into wears down.
+     * The same as [stop] for a block covering all of [footprint], as the message telling [player] why. Only the first
+     * field it reaches into wears down.
      */
-    fun stop(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID?, action: AegisAction): Stopped? =
+    fun refusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID?, action: AegisAction): Message? =
         footprint.firstNotNullOfOrNull { stop(grid, it, player, action) }
+            ?.let { aegisTranslation("stopped.${action.name.lowercase()}").param("group", it.group.path) }
 
     /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
@@ -114,12 +114,6 @@ class AegisService(
 
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
 
-    /**
-     * The message telling [player] that [stopped] kept them from doing [action].
-     */
-    fun stoppedMessage(stopped: Stopped, action: AegisAction): Message =
-        aegisTranslation("stopped.${action.name.lowercase()}").param("group", stopped.group.path)
-
     // Reinforcement decides ownership: an Aegis is active exactly while reinforced, and belongs to that group.
 
     override fun onReinforced(
@@ -155,22 +149,20 @@ class AegisService(
         if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
     }
 
-    // Fields that stop reinforcing refuse it before reinforcement takes the player's material. Setting up an Aegis is
-    // reinforcing too.
+    // Fields that stop reinforcing refuse it here. Setting up an Aegis is reinforcing too.
 
-    override fun refuse(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message? =
-        stop(grid, footprint, player.uuid, AegisAction.REINFORCE)
-            ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
+    override fun reinforceRefusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID): Message? =
+        refusal(grid, footprint, player, AegisAction.REINFORCE)
 
     // A block placed outside a field can still grow into it, and take its reinforcement along
 
-    override fun refuseGrowth(
+    override fun growthRefusal(
         grid: ChunkGrid,
         gained: Set<Vector3i>,
         builder: UUID?,
         isReinforced: Boolean,
     ): Message? = listOfNotNull(AegisAction.PLACE, AegisAction.REINFORCE.takeIf { isReinforced })
-        .firstNotNullOfOrNull { action -> stop(grid, gained, builder, action)?.let { stoppedMessage(it, action) } }
+        .firstNotNullOfOrNull { refusal(grid, gained, builder, it) }
 
     // Nobody is behind water that flows, so it costs the field nothing, and members' is stopped as well. Only the edge
     // stops it: water that is already inside flows on.

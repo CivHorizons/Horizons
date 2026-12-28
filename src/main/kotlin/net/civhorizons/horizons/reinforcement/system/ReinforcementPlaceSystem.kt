@@ -14,13 +14,15 @@ import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
 import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
 import net.civhorizons.horizons.util.refuse
 import org.joml.Vector3i
 
 /**
  * Fortify mode: every block a player places is reinforced to their group, using one material from their inventory.
- * Placement is refused rather than left unreinforced when they can't pay.
+ * Placement is refused rather than left unreinforced when they can't pay. A block that joins up with one where they
+ * can't reinforce is left unreinforced, and they get the material back.
  */
 class ReinforcementPlaceSystem(
     private val service: ReinforcementService,
@@ -52,7 +54,7 @@ class ReinforcementPlaceSystem(
             return
         }
 
-        service.builders.building(event.chunkGrid.world, playerRef)
+        service.builders.startBuilding(event.chunkGrid.world, playerRef)
         val state = service.players[playerRef.uuid]
         if (state.mode != Mode.FORTIFY) return
 
@@ -68,7 +70,7 @@ class ReinforcementPlaceSystem(
                 reinforcementTranslation("error.nopermission").param("group", group.path)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
             // Asked before paying, so a refused placement costs nothing
-            else -> service.store.refusal(event.chunkGrid, event.footprint(), playerRef)
+            else -> service.hooks.reinforceRefusal(event.chunkGrid, event.footprint(), playerRef.uuid)
                 ?: if (service.consume(commandBuffer, chunk, index, materialId)) {
                     null
                 } else {
@@ -81,7 +83,7 @@ class ReinforcementPlaceSystem(
             return
         }
 
-        // The placement can still fail
+        // The placement can still fail, or join up with the block beside it and cover more than was asked about
         val target = Vector3i(event.targetBlock)
         val before = location.blockType?.id
         val ref = chunk.getReferenceTo(index)
@@ -89,7 +91,11 @@ class ReinforcementPlaceSystem(
             val placed = service.store.locate(event.chunkGrid, target)
                 ?.takeUnless { it.isLoading || it.isEmpty || it.blockType?.id == before }
                 ?.takeIf { service.store.get(it) == null }
-            if (placed != null) {
+            val stopped = placed?.let {
+                service.hooks.reinforceRefusal(it.grid, it.grid.footprintAt(it.origin), playerRef.uuid)
+            }
+            stopped?.let(playerRef::sendMessage)
+            if (placed != null && stopped == null) {
                 service.reinforce(placed, group!!.uuid, materialId!!, material!!.strength)
                 service.burst(playerRef, placed, materialId)
             } else if (ref.isValid) {

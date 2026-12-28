@@ -168,6 +168,30 @@ class FrontierScenarios : ScenarioSuite {
     }
 
     @Scenario(ownWorld = true)
+    fun `fortify mode doesn't reinforce a chest that joins one in a rival's Frontier field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val rival = puppet("Rival", FAR_EDGE_SPOT)
+        val group = owner.createGroup("Claim")
+        val rivals = rival.createGroup("Rivals")
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        rival.place(CHEST, FAR_EDGE)
+        rival.clearInventory()
+        rival.give(BASIC, 3)
+
+        rival.command("rf ${rivals.name} $BASIC")
+        rival.expectChat(MODE_FORTIFY)
+        removeWhenDone(FAR_EDGE)
+        removeWhenDone(PAST_FAR_EDGE)
+        rival.tryPlace(CHEST, PAST_FAR_EDGE)
+
+        rival.expectChat(STOPPED_REINFORCE)
+        expectNotReinforced(FAR_EDGE)
+        expectNotReinforced(PAST_FAR_EDGE)
+        rival.expectCarrying(BASIC, 3)
+        expectAegis(FRONTIER_BLOCK, worn = true)
+    }
+
+    @Scenario(ownWorld = true)
     fun `a member's reinforced chest grows into their Frontier's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val member = puppet("Member", FAR_EDGE_SPOT)

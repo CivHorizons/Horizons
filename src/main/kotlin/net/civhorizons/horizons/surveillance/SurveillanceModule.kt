@@ -55,7 +55,7 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.chunkStoreRegistry.registerSystem(EnsureSurveillanceSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(SurveillanceSectionLoadSystem(sectionType, loader))
 
-        val reinforcements = horizons.reinforcementModule.service.store
+        val reinforcement = horizons.reinforcementModule.service
         service = SurveillanceService(
             sectionType,
             blockWrites,
@@ -64,11 +64,11 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             repository,
             database.loaderExecutor,
             horizons.groupsModule.api,
-            reinforcements,
+            reinforcement.store,
             config,
         )
         service.loadMutes(repository.loadMutes())
-        reinforcements.addListener(service)
+        reinforcement.hooks.addListener(service)
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         val entry = SurveillanceEntrySystem(service)

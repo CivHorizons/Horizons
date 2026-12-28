@@ -3,9 +3,7 @@ package net.civhorizons.horizons.reinforcement
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.ResourceType
-import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
-import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
@@ -15,31 +13,12 @@ import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
-import net.civhorizons.horizons.reinforcement.component.Protection
-import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.util.BlockKey
+import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.util.sectionAt
 import org.joml.Vector3i
 import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
-
-/**
- * Told when a block gains, changes or loses its reinforcement. Called on the world thread, after the change.
- */
-interface ReinforcementListener {
-    /**
-     * [location] now holds [reinforcement]. [previous] is what it held before, if anything.
-     */
-    fun onReinforced(
-        location: ReinforcementStore.Location,
-        reinforcement: BlockReinforcement,
-        previous: BlockReinforcement?,
-    )
-
-    /**
-     * [location] lost [removed]. The block itself may still be there.
-     */
-    fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement)
-}
 
 /**
  * Reads and writes reinforcements by world block position. Call only on the world thread, apart from [protectionAt].
@@ -55,29 +34,12 @@ class ReinforcementStore(
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
     private val crackedType: ResourceType<ChunkStore, CrackedSections>,
     private val writes: DatabaseWriter.Channel<BlockKey, ReinforcementChange>,
+    private val listener: ReinforcementListener,
 ) {
 
     // Set from the shutdown thread while worlds still tick
     @Volatile
     private var closed = false
-
-    private val listeners = CopyOnWriteArrayList<ReinforcementListener>()
-
-    fun addListener(listener: ReinforcementListener) {
-        listeners.add(listener)
-    }
-
-    private val guards = CopyOnWriteArrayList<ReinforcementGuard>()
-
-    fun addGuard(guard: ReinforcementGuard) {
-        guards.add(guard)
-    }
-
-    /**
-     * Why [player] may not newly reinforce a block covering [footprint] in [grid], or null if nothing stops them.
-     */
-    fun refusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message? =
-        guards.firstNotNullOfOrNull { it.refuse(grid, footprint, player) }
 
     /**
      * Refuse every change from now on
@@ -114,23 +76,15 @@ class ReinforcementStore(
      */
     @Suppress("ReturnCount")
     fun locate(grid: ChunkGrid, position: Vector3i): Location? {
-        val targetRef = sectionRef(grid, position.x, position.y, position.z) ?: return null
+        val targetRef = grid.sectionAt(position) ?: return null
         val targetBlocks = grid.store.getComponent(targetRef, BlockSection.getComponentType()) ?: return null
-
-        val filler = targetBlocks.getFiller(position.x, position.y, position.z)
-        val origin = Vector3i(position).sub(
-            FillerBlockUtil.unpackX(filler),
-            FillerBlockUtil.unpackY(filler),
-            FillerBlockUtil.unpackZ(filler),
-        )
-        val originRef = if (filler == FillerBlockUtil.NO_FILLER) {
-            targetRef
-        } else {
-            sectionRef(grid, origin.x, origin.y, origin.z) ?: return null
+        return targetBlocks.withOrigin(grid, targetRef, position.x, position.y, position.z) { originRef, x, y, z ->
+            val originBlocks = originRef?.let { grid.store.getComponent(it, BlockSection.getComponentType()) }
+                ?: return null
+            val blockType = BlockType.getAssetMap().getAsset(originBlocks.get(x, y, z))
+            val section = grid.store.getComponent(originRef, sectionType)
+            Location(grid, originRef, Vector3i(x, y, z), blockType, section, closed)
         }
-        val originBlocks = grid.store.getComponent(originRef, BlockSection.getComponentType()) ?: return null
-        val blockType = BlockType.getAssetMap().getAsset(originBlocks.get(origin.x, origin.y, origin.z))
-        return Location(grid, originRef, origin, blockType, grid.store.getComponent(originRef, sectionType), closed)
     }
 
     /**
@@ -155,7 +109,7 @@ class ReinforcementStore(
     /**
      * True if none of [positions] holds a reinforced block. False if one isn't loaded, so there's no telling.
      */
-    fun isUnreinforced(grid: ChunkGrid, positions: Iterable<Vector3i>): Boolean =
+    fun isClear(grid: ChunkGrid, positions: Iterable<Vector3i>): Boolean =
         protectionAt(grid, positions) == Protection.NONE
 
     /**
@@ -186,18 +140,31 @@ class ReinforcementStore(
             ?: return Protection.NONE
         if (closed) return Protection.LOADING
 
-        val filler = blocks.getFiller(x, y, z)
+        return blocks.withOrigin(grid, targetRef, x, y, z) { originRef, originX, originY, originZ ->
+            originRef?.let { grid.store.getComponentConcurrent(it, sectionType) }
+                ?.protectionOf(originX, originY, originZ)
+                ?: Protection.LOADING
+        }
+    }
+
+    /**
+     * Pass [use] the origin of the block at [x], [y], [z] in these blocks of the section [ref], and the section that is
+     * in: null if it isn't loaded. Inline, since fluids ask on every tick.
+     */
+    private inline fun <T> BlockSection.withOrigin(
+        grid: ChunkGrid,
+        ref: Ref<ChunkStore>,
+        x: Int,
+        y: Int,
+        z: Int,
+        use: (originRef: Ref<ChunkStore>?, x: Int, y: Int, z: Int) -> T,
+    ): T {
+        val filler = getFiller(x, y, z)
         val originX = x - FillerBlockUtil.unpackX(filler)
         val originY = y - FillerBlockUtil.unpackY(filler)
         val originZ = z - FillerBlockUtil.unpackZ(filler)
-        val originRef = if (filler == FillerBlockUtil.NO_FILLER) {
-            targetRef
-        } else {
-            sectionRef(grid, originX, originY, originZ)
-        }
-        return originRef?.let { grid.store.getComponentConcurrent(it, sectionType) }
-            ?.protectionOf(originX, originY, originZ)
-            ?: Protection.LOADING
+        val originRef = if (filler == FillerBlockUtil.NO_FILLER) ref else sectionRef(grid, originX, originY, originZ)
+        return use(originRef, originX, originY, originZ)
     }
 
     /**
@@ -220,7 +187,7 @@ class ReinforcementStore(
         section.put(origin.x, origin.y, origin.z, reinforcement)
         trackCracks(location, section)
         writes.enqueue(location.key, ReinforcementChange.Upsert(reinforcement.copy()))
-        listeners.forEach { it.onReinforced(location, reinforcement, previous) }
+        listener.onReinforced(location, reinforcement, previous)
     }
 
     @Suppress("ReturnCount")
@@ -230,7 +197,7 @@ class ReinforcementStore(
         val removed = section.remove(origin.x, origin.y, origin.z) ?: return null
         writes.enqueue(location.key, ReinforcementChange.Delete)
         wake(location)
-        listeners.forEach { it.onRemoved(location, removed) }
+        listener.onRemoved(location, removed)
         return removed
     }
 
@@ -263,16 +230,4 @@ class ReinforcementStore(
 
     private fun sectionRef(grid: ChunkGrid, x: Int, y: Int, z: Int): Ref<ChunkStore>? =
         grid.getChunkSectionReferenceAtBlock(x, y, z)?.takeIf { it.isValid }
-}
-
-/**
- * Lets another module stop a block being newly reinforced. Reinforcing again with another material, to the same group,
- * isn't asked about.
- */
-fun interface ReinforcementGuard {
-    /**
-     * Why [player] may not reinforce a block covering [footprint] in [grid], or null to allow it. The block may not be
-     * placed yet.
-     */
-    fun refuse(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message?
 }

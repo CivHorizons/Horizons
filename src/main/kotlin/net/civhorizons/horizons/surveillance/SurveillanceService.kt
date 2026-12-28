@@ -8,9 +8,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.surveillance.SurveillanceRules.State
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 import net.civhorizons.horizons.util.BlockKey

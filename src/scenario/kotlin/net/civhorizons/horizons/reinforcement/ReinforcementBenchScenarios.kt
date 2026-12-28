@@ -247,6 +247,31 @@ class ReinforcementBenchScenarios : ScenarioSuite {
         WORKBENCH_UPGRADE.forEach { (item, count) -> stranger.expectCarrying(item, count) }
     }
 
+    @Scenario
+    fun `a workbench doesn't upgrade into a block reinforced above it meanwhile`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", BENCH_SPOT)
+        val group = owner.createGroup("Keep")
+        stranger.place(WORKBENCH, BENCH)
+        owner.place(WORKBENCH, OWNER_BENCH)
+        WORKBENCH_UPGRADE.forEach { (item, count) ->
+            stranger.give(item, count)
+            owner.give(item, count)
+        }
+
+        openBench(stranger, BENCH)
+        upgrade(stranger)
+        for (stone in ABOVE_BENCH) owner.placeReinforced(STONE, stone, group)
+        stranger.expectChat(UPGRADE_BLOCKED)
+        // The owner's starts last, so once it is done the stranger's would be too
+        openBench(owner, OWNER_BENCH)
+        upgrade(owner)
+        expectTier(OWNER_BENCH, 2)
+        expectTier(BENCH, 1)
+        for (stone in ABOVE_BENCH) expectIntact(stone, STONE, group)
+        WORKBENCH_UPGRADE.forEach { (item, count) -> stranger.expectCarrying(item, count) }
+    }
+
     /**
      * What the open bench tells its player is in the chests around it.
      */

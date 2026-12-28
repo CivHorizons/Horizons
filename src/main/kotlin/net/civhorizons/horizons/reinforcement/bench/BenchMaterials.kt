@@ -6,6 +6,7 @@ import com.hypixel.hytale.component.spatial.SpatialResource
 import com.hypixel.hytale.math.shape.Box
 import com.hypixel.hytale.math.util.ChunkUtil
 import com.hypixel.hytale.protocol.ItemQuantity
+import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes
 import com.hypixel.hytale.server.core.entity.entities.player.windows.MaterialExtraResourcesSection
 import com.hypixel.hytale.server.core.inventory.ItemStack
@@ -14,11 +15,11 @@ import com.hypixel.hytale.server.core.inventory.container.EmptyItemContainer
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer
 import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock
-import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.util.worldPosition
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
@@ -45,15 +46,15 @@ class BenchMaterials(
     }
 
     /**
-     * Whether [player] may upgrade the bench, which can make it taller. If not, they are told what is in the way.
+     * Why the player may not upgrade the bench, which can make it taller, or null if nothing is in the way.
      */
-    fun mayUpgrade(player: PlayerRef): Boolean {
+    fun upgradeRefusal(): Message? {
         val space = bench.upgradeSpace()
-        if (service.store.isUnreinforced(bench.grid, space)) {
-            return service.mayGrowInto(bench.grid, bench.position, space, player)
+        return if (service.store.isClear(bench.grid, space)) {
+            service.growthRefusal(bench.grid, bench.position, space, player)
+        } else {
+            reinforcementTranslation("upgrade.blocked")
         }
-        player.sendMessage(reinforcementTranslation("upgrade.blocked"))
-        return false
     }
 
     /**
@@ -134,10 +135,9 @@ class BenchMaterials(
         val store = bench.grid.store
         val info = store.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()) ?: return null
         val section = store.getComponent(info.sectionRef, ChunkSection.getComponentType()) ?: return null
-        return Vector3i(
-            ChunkUtil.worldCoordFromLocalCoord(section.x, ChunkUtil.xFromIndex(info.index)),
-            ChunkUtil.worldCoordFromLocalCoord(section.y, ChunkUtil.yFromIndex(info.index)),
-            ChunkUtil.worldCoordFromLocalCoord(section.z, ChunkUtil.zFromIndex(info.index)),
+        val index = info.index
+        return section.worldPosition(
+            ChunkUtil.xFromIndex(index), ChunkUtil.yFromIndex(index), ChunkUtil.zFromIndex(index),
         )
     }
 

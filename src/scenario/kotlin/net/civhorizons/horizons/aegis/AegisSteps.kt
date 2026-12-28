@@ -2,7 +2,14 @@ package net.civhorizons.horizons.aegis
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.aegis.AegisScenarioValues.BLOCK
+import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL
+import net.civhorizons.horizons.aegis.AegisScenarioValues.PEDESTAL
+import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
+import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT
+import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT_BLOCK
 import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.GroupSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.FaceShape
@@ -15,7 +22,7 @@ import kotlin.math.abs
  * Scenario steps for Aegis fields, which sit on reinforced blocks.
  */
 @Suppress("TooManyFunctions")
-interface AegisSteps : ReinforcementSteps {
+interface AegisSteps : GroupSteps, ReinforcementSteps {
 
     val aegis: AegisService get() = Horizons.instance.aegisModule.service
 
@@ -42,6 +49,25 @@ interface AegisSteps : ReinforcementSteps {
     fun Actor.placeReinforcedAegis(itemId: String, at: Pos, group: Group) {
         placeAegis(itemId, at)
         reinforce(at, group)
+    }
+
+    /**
+     * Raise a Citadel at [BLOCK] on its [PEDESTAL], for a new group of this player's with [members] in it.
+     */
+    fun Actor.raiseCitadel(vararg members: Actor): Group {
+        val group = createGroup("Keep", *members)
+        place(STONE, PEDESTAL)
+        placeReinforcedAegis(CITADEL, BLOCK, group)
+        return group
+    }
+
+    /**
+     * Raise a Vault at [VAULT_BLOCK], for a new group of this player's.
+     */
+    fun Actor.raiseVault(): Group {
+        val group = createGroup("Keep")
+        placeReinforcedAegis(VAULT, VAULT_BLOCK, group)
+        return group
     }
 
     /**

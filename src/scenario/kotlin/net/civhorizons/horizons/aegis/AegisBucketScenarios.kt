@@ -6,11 +6,9 @@ import net.civhorizons.horizons.ScenarioItems.BUCKET
 import net.civhorizons.horizons.ScenarioItems.WATER_BUCKET
 import net.civhorizons.horizons.ScenarioItems.WATER_SOURCE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.BLOCK
-import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.INSIDE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.OUTSIDE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.OWNER_SPOT
-import net.civhorizons.horizons.aegis.AegisScenarioValues.PEDESTAL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STOPPED_PLACE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STRANGER_SPOT
@@ -35,7 +33,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `a stranger can't pour water inside a Citadel's field and is told why`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", STRANGER_SPOT)
-        raiseCitadel(owner)
+        raiseCitadelWithBasin(owner)
 
         stranger.teleport(INSIDE_SPOT)
         stranger.hold(WATER_BUCKET)
@@ -50,7 +48,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `a stranger can't pour water into a Citadel's field from a block below it`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", STRANGER_SPOT)
-        raiseCitadel(owner)
+        raiseCitadelWithBasin(owner)
         stranger.teleport(LEDGE.offset(dx = 2))
         stranger.place(STONE, LEDGE)
 
@@ -66,7 +64,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `members pour water freely inside their Citadel's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val member = puppet("Member", near = owner)
-        raiseCitadel(owner, member)
+        raiseCitadelWithBasin(owner, member)
 
         member.teleport(INSIDE_SPOT)
         member.hold(WATER_BUCKET)
@@ -80,7 +78,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `a stranger pours water freely past the edge of a Citadel's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", STRANGER_SPOT)
-        raiseCitadel(owner)
+        raiseCitadelWithBasin(owner)
 
         stranger.hold(WATER_BUCKET)
         stranger.interact(InteractionType.Secondary, OUTSIDE.offset(dy = -1))
@@ -93,7 +91,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `a stranger can't scoop water inside a Citadel's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", STRANGER_SPOT)
-        raiseCitadel(owner)
+        raiseCitadelWithBasin(owner)
         setFluid(INSIDE, WATER_SOURCE)
 
         stranger.teleport(INSIDE_SPOT)
@@ -108,7 +106,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `members scoop water freely inside their Citadel's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val member = puppet("Member", near = owner)
-        raiseCitadel(owner, member)
+        raiseCitadelWithBasin(owner, member)
         setFluid(INSIDE, WATER_SOURCE)
 
         member.teleport(INSIDE_SPOT)
@@ -124,7 +122,7 @@ class AegisBucketScenarios : ScenarioSuite {
     fun `a stranger scoops water freely past the edge of a Citadel's field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", STRANGER_SPOT)
-        raiseCitadel(owner)
+        raiseCitadelWithBasin(owner)
         setFluid(OUTSIDE, WATER_SOURCE)
 
         stranger.hold(BUCKET)
@@ -134,10 +132,8 @@ class AegisBucketScenarios : ScenarioSuite {
         expectAegis(BLOCK, worn = false)
     }
 
-    private fun HorizonsScenarioContext.raiseCitadel(owner: Actor, vararg members: Actor) {
-        val group = owner.createGroup("Keep", *members)
-        owner.place(STONE, PEDESTAL)
-        owner.placeReinforcedAegis(CITADEL, BLOCK, group)
+    private fun HorizonsScenarioContext.raiseCitadelWithBasin(owner: Actor, vararg members: Actor) {
+        owner.raiseCitadel(*members)
         owner.place(STONE, BASIN)
         owner.place(STONE, INSIDE_SPOT.offset(dy = -1))
     }

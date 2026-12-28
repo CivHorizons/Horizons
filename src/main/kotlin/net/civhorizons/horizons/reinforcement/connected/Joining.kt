@@ -40,7 +40,7 @@ internal class Joining private constructor(
             if (taken.all { store.locate(it.grid, it.origin)?.origin == joined.origin }) {
                 val spare = taken.mapNotNull(store::remove).drop(if (isReinforced) 0 else 1)
                 placer.reference?.takeIf { it.isValid }?.let { ref ->
-                    spare.filter { service.config.material(it.material)?.refund == true }
+                    spare.filter { service.refunds(it.material) }
                         .forEach { service.giveBack(ref, it.material, placer) }
                 }
             } else if (!isReinforced) {
@@ -82,7 +82,11 @@ internal class Joining private constructor(
                     service.changeRefusal(grid, it.origin, placer.uuid) == null
             }
             // The reinforcement may move into a field that stops it being there
-            val refusal = if (canJoin && store.get(joined) == null) store.refusal(grid, after, placer) else null
+            val refusal = if (canJoin && store.get(joined) == null) {
+                service.hooks.reinforceRefusal(grid, after, placer.uuid)
+            } else {
+                null
+            }
             refusal?.let(placer::sendMessage)
             return if (canJoin && refusal == null) {
                 Joining(service, placer, joined, taken, change.blockTypeKey())

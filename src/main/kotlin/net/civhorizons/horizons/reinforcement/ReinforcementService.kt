@@ -19,16 +19,12 @@ import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.reinforcement.component.Protection
-import net.civhorizons.horizons.reinforcement.connected.Builders
-import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
-import net.civhorizons.horizons.reinforcement.fluid.FlowGuard
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.itemName
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.ceil
 
 /**
@@ -38,15 +34,13 @@ import kotlin.math.ceil
 @Suppress("TooManyFunctions")
 class ReinforcementService(
     val store: ReinforcementStore,
+    val hooks: ReinforcementHooks,
     val groupsApi: GroupsAPI,
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
 ) {
 
     val builders = Builders()
-
-    private val growthGuards = CopyOnWriteArrayList<GrowthGuard>()
-    private val flowGuards = CopyOnWriteArrayList<FlowGuard>()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
@@ -58,54 +52,54 @@ class ReinforcementService(
         return !location.isEmpty && blockType.id !in config.nonReinforceableBlocks
     }
 
+    // For each of these, null for the player is something that isn't one, which no group lets through
+
+    /**
+     * Whether [player] breaks blocks reinforced to [group] as if they weren't reinforced.
+     */
+    fun canBypass(group: UUID, player: UUID?): Boolean =
+        player != null && ReinforcementRules.canBypass(groupsApi.getGroup(group), player, players[player].bypass)
+
     /**
      * Why [player] may not open or use the block at [position], or null if its reinforcement doesn't stop them.
      */
-    fun useRefusal(grid: ChunkGrid, position: Vector3i, player: UUID): Message? =
-        refusal(grid, position, "use.locked") { ReinforcementRules.canAccess(it, player) }
+    fun useRefusal(grid: ChunkGrid, position: Vector3i, player: UUID?): Message? =
+        locate(grid, position)?.let { location ->
+            refusal(location, "use.locked") {
+                player != null && ReinforcementRules.canAccess(groupsApi.getGroup(it.group), player)
+            }
+        }
 
     /**
      * Why [player] may not change the block at [position] in one go, or null if its reinforcement doesn't stop them.
-     * Null for [player] is something that isn't a player, which no group lets through.
      */
     fun changeRefusal(grid: ChunkGrid, position: Vector3i, player: UUID?): Message? =
-        refusal(grid, position, "break.reinforced") {
-            player != null && ReinforcementRules.canBypass(it, player, players[player].bypass)
-        }
+        locate(grid, position)?.let { changeRefusal(it, player) }
+
+    /**
+     * The same for the block at [location].
+     */
+    fun changeRefusal(location: Location, player: UUID?): Message? =
+        refusal(location, "break.reinforced") { canBypass(it.group, player) }
+
+    private fun locate(grid: ChunkGrid, position: Vector3i): Location? =
+        if (grid.isMainChunkGrid) store.locate(grid, position) else null
 
     @Suppress("ReturnCount")
-    private fun refusal(grid: ChunkGrid, position: Vector3i, reason: String, allowed: (Group?) -> Boolean): Message? {
-        if (!grid.isMainChunkGrid) return null
-        val location = store.locate(grid, position) ?: return null
+    private fun refusal(location: Location, reason: String, isAllowed: (BlockReinforcement) -> Boolean): Message? {
         if (location.isLoading) return reinforcementTranslation("loading")
         val existing = store.get(location) ?: return null
-        return if (allowed(groupsApi.getGroup(existing.group))) null else reinforcementTranslation(reason)
-    }
-
-    fun addGrowthGuard(guard: GrowthGuard) {
-        growthGuards.add(guard)
+        return if (isAllowed(existing)) null else reinforcementTranslation(reason)
     }
 
     /**
-     * Whether [builder] may make the block at [position] grow into [gained], as far as other modules are concerned.
-     * If not, they are told. Null for [builder] is a change no player is known to have caused.
+     * Why [builder] may not make the block at [position] grow into [gained], or null if no other module stops them.
+     * Null for [builder] is a change no player is known to have caused.
      */
-    fun mayGrowInto(grid: ChunkGrid, position: Vector3i, gained: Set<Vector3i>, builder: PlayerRef?): Boolean {
+    fun growthRefusal(grid: ChunkGrid, position: Vector3i, gained: Set<Vector3i>, builder: UUID?): Message? {
         val isReinforced = store.protectionAt(grid, position.x, position.y, position.z) != Protection.NONE
-        val refusal = growthGuards.firstNotNullOfOrNull { it.refuseGrowth(grid, gained, builder?.uuid, isReinforced) }
-        refusal?.let { builder?.sendMessage(it) }
-        return refusal == null
+        return hooks.growthRefusal(grid, gained, builder, isReinforced)
     }
-
-    fun addFlowGuard(guard: FlowGuard) {
-        flowGuards.add(guard)
-    }
-
-    /**
-     * Whether another module keeps a fluid at [from] out of [to] in [grid]. Safe on any thread, unlike the rest.
-     */
-    fun stopsFlow(grid: ChunkGrid, from: Vector3i, to: Vector3i): Boolean =
-        flowGuards.any { it.stopsFlow(grid, from, to) }
 
     /**
      * The active groups [player] can reinforce to, sorted by path.
@@ -165,6 +159,11 @@ class ReinforcementService(
             .countItemStacks { it.itemId == itemId }
 
     /**
+     * Whether players get [itemId] back when they take away a reinforcement made with it.
+     */
+    fun refunds(itemId: String): Boolean = config.material(itemId)?.refund == true
+
+    /**
      * Give one [itemId] back, if the material refunds. Anything that doesn't fit is lost, and the player is told.
      */
     fun refund(
@@ -174,7 +173,7 @@ class ReinforcementService(
         itemId: String,
         playerRef: PlayerRef?,
     ) {
-        if (config.material(itemId)?.refund != true) return
+        if (!refunds(itemId)) return
         val inventory = InventoryComponent.getCombined(
             commandBuffer, chunk, index, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
         )

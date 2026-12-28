@@ -8,9 +8,10 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.util.blockTypeAt
 import net.civhorizons.horizons.util.blocksAt
-import net.civhorizons.horizons.util.footprint
-import net.civhorizons.horizons.util.footprintAt
+import net.civhorizons.horizons.util.sectionAt
+import net.civhorizons.horizons.util.spaceGained
 import org.joml.Vector3i
 
 /**
@@ -30,10 +31,10 @@ class PlacedBench private constructor(
     /**
      * Every position the bench would newly cover after its next upgrade.
      */
-    fun upgradeSpace(): Set<Vector3i> {
-        val upgraded = BenchBlock.getBaseBlockType(blockType).getBlockForState("Tier${component.tierLevel + 1}")
-        return upgraded?.footprint(position, rotation).orEmpty() - grid.footprintAt(position)
-    }
+    fun upgradeSpace(): Set<Vector3i> = grid.spaceGained(
+        position,
+        BenchBlock.getBaseBlockType(blockType).getBlockForState("Tier${component.tierLevel + 1}"),
+    )
 
     companion object {
         /**
@@ -43,8 +44,8 @@ class PlacedBench private constructor(
         fun at(grid: ChunkGrid, position: Vector3i): PlacedBench? {
             val (x, y, z) = Triple(position.x, position.y, position.z)
             val blocks = grid.blocksAt(position) ?: return null
-            val blockType = BlockType.getAssetMap().getAsset(blocks.get(x, y, z)) ?: return null
-            val sectionRef = grid.getChunkSectionReferenceAtBlock(x, y, z) ?: return null
+            val blockType = grid.blockTypeAt(position) ?: return null
+            val sectionRef = grid.sectionAt(position) ?: return null
             val ref = BlockModule.getBlockEntity(grid.store, sectionRef, x, y, z) ?: return null
             val component = grid.store.getComponent(ref, BenchBlock.getComponentType()) ?: return null
             return PlacedBench(grid, Vector3i(position), blockType, blocks.getRotationIndex(x, y, z), component, ref)

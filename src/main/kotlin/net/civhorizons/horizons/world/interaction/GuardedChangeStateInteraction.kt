@@ -1,6 +1,5 @@
-package net.civhorizons.horizons.reinforcement.interaction
+package net.civhorizons.horizons.world.interaction
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.StateData
@@ -11,17 +10,17 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
 import org.joml.Vector3i
 
 /**
- * The game's interaction for changing a block's state, like stacking a second half block on the first. Reinforced
- * blocks only change for players who could break them in one go.
+ * The game's interaction for changing a block's state, like stacking a second half block on the first. Fires a
+ * [BlockChangeEvent] first.
  *
  * A block's own reaction to being used or walked into, like a lamp or a trap, is left alone.
  */
-class ReinforcementChangeStateInteraction(private val service: ReinforcementService) : ChangeStateInteraction() {
+class GuardedChangeStateInteraction : ChangeStateInteraction() {
 
     override fun interactWithBlock(
         world: World,
@@ -34,7 +33,11 @@ class ReinforcementChangeStateInteraction(private val service: ReinforcementServ
         cooldownHandler: CooldownHandler,
     ) {
         val changes = type !in OWN_REACTIONS && changesState(chunkGrid, targetBlock)
-        if (changes && service.refusesChange(chunkGrid, targetBlock, type, context, commandBuffer)) {
+        // The game's own mark for a change that stands in for placing a block
+        val cause = if (requireBlockPlacement) Cause.FILL else Cause.TRANSFORM
+        if (changes &&
+            context.refuseIfStopped(commandBuffer, chunkGrid, targetBlock, cause, type.isDeliberate)
+        ) {
             return
         }
         super.interactWithBlock(
@@ -49,22 +52,13 @@ class ReinforcementChangeStateInteraction(private val service: ReinforcementServ
         return target != null && blockType.getBlockKeyForState(target) != null
     }
 
-    companion object {
-        const val ID = "ChangeState"
-
+    private companion object {
         // Using a block already asks whether the player may
-        private val OWN_REACTIONS = setOf(
+        val OWN_REACTIONS = setOf(
             InteractionType.Use,
             InteractionType.CollisionEnter,
             InteractionType.Collision,
             InteractionType.CollisionLeave,
         )
-
-        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementChangeStateInteraction> =
-            BuilderCodec.builder(
-                ReinforcementChangeStateInteraction::class.java,
-                { ReinforcementChangeStateInteraction(service) },
-                ChangeStateInteraction.CODEC,
-            ).build()
     }
 }

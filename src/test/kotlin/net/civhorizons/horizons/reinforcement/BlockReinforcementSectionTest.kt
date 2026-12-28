@@ -2,7 +2,6 @@ package net.civhorizons.horizons.reinforcement
 
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
-import net.civhorizons.horizons.reinforcement.component.Protection
 import net.civhorizons.horizons.util.BlockPos
 import kotlin.test.Test
 import kotlin.test.assertEquals

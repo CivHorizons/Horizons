@@ -1,6 +1,5 @@
-package net.civhorizons.horizons.reinforcement.interaction
+package net.civhorizons.horizons.world.interaction
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.entity.InteractionContext
@@ -10,17 +9,16 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
 import org.joml.Vector3i
 
 /**
- * The game's interaction for turning one block into another, like tilling soil. Reinforced blocks only change for
- * players who could break them in one go.
+ * The game's interaction for turning one block into another, like tilling soil. Fires a [BlockChangeEvent] first.
  *
  * A block's own reaction to being used, like a lever, is left alone.
  */
-class ReinforcementChangeBlockInteraction(private val service: ReinforcementService) : ChangeBlockInteraction() {
+class GuardedChangeBlockInteraction : ChangeBlockInteraction() {
 
     override fun interactWithBlock(
         world: World,
@@ -34,22 +32,13 @@ class ReinforcementChangeBlockInteraction(private val service: ReinforcementServ
     ) {
         // Using a block already asks whether the player may
         val changes = type != InteractionType.Use && chunkGrid.blockTypeAt(targetBlock)?.id in blockTypeKeys.keys
-        if (changes && service.refusesChange(chunkGrid, targetBlock, type, context, commandBuffer)) {
+        if (changes &&
+            context.refuseIfStopped(commandBuffer, chunkGrid, targetBlock, Cause.TRANSFORM, type.isDeliberate)
+        ) {
             return
         }
         super.interactWithBlock(
             world, commandBuffer, type, context, itemInHand, chunkGrid, targetBlock, cooldownHandler,
         )
-    }
-
-    companion object {
-        const val ID = "ChangeBlock"
-
-        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementChangeBlockInteraction> =
-            BuilderCodec.builder(
-                ReinforcementChangeBlockInteraction::class.java,
-                { ReinforcementChangeBlockInteraction(service) },
-                ChangeBlockInteraction.CODEC,
-            ).build()
     }
 }

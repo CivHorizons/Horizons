@@ -100,9 +100,7 @@ class ReinforcementDamageSystem(
         commandBuffer: CommandBuffer<EntityStore>,
         playerRef: PlayerRef?,
     ) {
-        val group = service.groupsApi.getGroup(existing.group)
-        val bypass = playerRef != null && service.players[playerRef.uuid].bypass
-        if (playerRef != null && ReinforcementRules.canBypass(group, playerRef.uuid, bypass)) {
+        if (service.canBypass(existing.group, playerRef?.uuid)) {
             // Let the member mine it like any other block, [[ReinforcementBreakSystem]] removes the reinforcement
             return
         }
@@ -153,7 +151,8 @@ class ReinforcementDamageSystem(
                 playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.path))
                 return
             }
-            service.store.refusal(location.grid, location.grid.footprintAt(location.origin), playerRef)?.let {
+            val footprint = location.grid.footprintAt(location.origin)
+            service.hooks.reinforceRefusal(location.grid, footprint, playerRef.uuid)?.let {
                 playerRef.sendMessage(it)
                 return
             }

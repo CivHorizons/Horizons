@@ -1,6 +1,5 @@
-package net.civhorizons.horizons.aegis.interaction
+package net.civhorizons.horizons.world.interaction
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.math.iterator.BlockIterator
 import com.hypixel.hytale.protocol.InteractionType
@@ -17,31 +16,22 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisAction
-import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.aegis.aegisTranslation
-import net.civhorizons.horizons.util.player
-import net.civhorizons.horizons.util.refuse
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
 import org.joml.Vector3d
 import org.joml.Vector3i
 
 /**
- * The game's interaction for filling a container from the fluid the player looks at. Aegis fields that stop placing
- * stop the ones that take the fluid away, like a bucket. A mug leaves it where it is.
+ * The game's interaction for filling a container from the fluid the player looks at. Fires a [BlockChangeEvent]
+ * first for the ones that take the fluid away, like a bucket. A mug leaves it where it is.
  */
-class AegisScoopInteraction(private val service: AegisService) : RefillContainerInteraction() {
+class GuardedScoopInteraction : RefillContainerInteraction() {
 
     override fun firstRun(type: InteractionType, context: InteractionContext, cooldownHandler: CooldownHandler) {
         val commandBuffer = context.commandBuffer
-        val player = commandBuffer?.let { context.player(it) }
-        if (commandBuffer != null && player != null && context.targetEntity == null) {
+        if (commandBuffer != null && context.targetEntity == null) {
             val grid = commandBuffer.externalData.world.chunkStore
-            val stopped = scoopedFrom(grid, context, commandBuffer)
-                ?.let { service.stop(grid, it, player.uuid, AegisAction.PLACE) }
-            if (stopped != null) {
-                context.refuse(player, aegisTranslation("stopped.scoop").param("group", stopped.group.path))
-                return
-            }
+            val source = scoopedFrom(grid, context, commandBuffer)
+            if (source != null && context.refuseIfStopped(commandBuffer, grid, source, Cause.SCOOP)) return
         }
         super.firstRun(type, context, cooldownHandler)
     }
@@ -93,15 +83,5 @@ class AegisScoopInteraction(private val service: AegisService) : RefillContainer
 
         val eyes = Vector3d(position).add(0.0, model.getEyeHeight(ref, commandBuffer).toDouble(), 0.0)
         return eyes to Vector3d(eyes).add(head.direction.mul(reach.toDouble()))
-    }
-
-    companion object {
-        const val ID = "RefillContainer"
-
-        fun codec(service: AegisService): BuilderCodec<AegisScoopInteraction> = BuilderCodec.builder(
-            AegisScoopInteraction::class.java,
-            { AegisScoopInteraction(service) },
-            RefillContainerInteraction.CODEC,
-        ).build()
     }
 }

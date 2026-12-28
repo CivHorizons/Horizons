@@ -1,6 +1,5 @@
-package net.civhorizons.horizons.aegis.interaction
+package net.civhorizons.horizons.world.interaction
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace
@@ -13,22 +12,14 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisAction
-import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.util.blocksAt
-import net.civhorizons.horizons.util.player
-import net.civhorizons.horizons.util.refuse
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
 import org.joml.Vector3i
 
 /**
- * The game's interaction for pouring out a fluid, which Aegis fields stop like placing a block. It can't be poured into
- * the space of a reinforced block either, such as a door.
+ * The game's interaction for pouring out a fluid. Fires a [BlockChangeEvent] first, for the space it goes into.
  */
-class AegisPourInteraction(
-    private val service: AegisService,
-    private val reinforcements: ReinforcementService,
-) : PlaceFluidInteraction() {
+class GuardedPourInteraction : PlaceFluidInteraction() {
 
     override fun interactWithBlock(
         world: World,
@@ -40,16 +31,8 @@ class AegisPourInteraction(
         targetBlock: Vector3i,
         cooldownHandler: CooldownHandler,
     ) {
-        val player = context.player(commandBuffer)
         val target = pouredInto(chunkGrid, targetBlock, context)
-        val refusal = player?.takeIf { chunkGrid.isMainChunkGrid }
-            ?.let { service.stop(chunkGrid, target, it.uuid, AegisAction.PLACE) }
-            ?.let { service.stoppedMessage(it, AegisAction.PLACE) }
-            ?: reinforcements.changeRefusal(chunkGrid, target, player?.uuid)
-        if (refusal != null) {
-            context.refuse(player, refusal)
-            return
-        }
+        if (context.refuseIfStopped(commandBuffer, chunkGrid, target, Cause.POUR)) return
         super.interactWithBlock(
             world, commandBuffer, type, context, itemInHand, chunkGrid, targetBlock, cooldownHandler,
         )
@@ -65,18 +48,5 @@ class AegisPourInteraction(
             FluidTicker.canPlaceFluidInside(blocks, clicked.x, clicked.y, clicked.z)
         val face = context.clientState?.blockFace?.let { BlockFace.fromProtocolFace(it) }
         return if (fits || face == null) clicked else Vector3i(clicked).add(face.direction)
-    }
-
-    companion object {
-        const val ID = "PlaceFluid"
-
-        fun codec(
-            service: AegisService,
-            reinforcements: ReinforcementService,
-        ): BuilderCodec<AegisPourInteraction> = BuilderCodec.builder(
-            AegisPourInteraction::class.java,
-            { AegisPourInteraction(service, reinforcements) },
-            PlaceFluidInteraction.CODEC,
-        ).build()
     }
 }

@@ -10,8 +10,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
-import net.civhorizons.horizons.reinforcement.component.Protection
+import net.civhorizons.horizons.util.worldPosition
 import org.joml.Vector3i
 import java.time.Duration
 
@@ -29,7 +30,7 @@ internal class GrowingPlant private constructor(
     /**
      * Whether the plant can grow over whatever is at [changed]. If there's no telling yet, it tries again soon.
      */
-    fun canGrowOver(reinforcements: ReinforcementStore, changed: () -> Iterable<Vector3i>): Boolean {
+    fun tryGrowOver(reinforcements: ReinforcementStore, changed: () -> Iterable<Vector3i>): Boolean {
         val own = reinforcements.protectionAt(grid, position.x, position.y, position.z)
         val protection = if (own == Protection.LOADING) own else reinforcements.protectionAt(grid, changed())
         if (protection == Protection.LOADING) tryAgainSoon()
@@ -72,12 +73,7 @@ internal class GrowingPlant private constructor(
             val section = accessor.getComponent(sectionRef, ChunkSection.getComponentType()) ?: return null
             val blocks = accessor.getComponent(sectionRef, BlockSection.getComponentType()) ?: return null
             val farming = accessor.getComponent(blockRef, FarmingBlock.getComponentType()) ?: return null
-            val position = Vector3i(
-                ChunkUtil.worldCoordFromLocalCoord(section.x, x),
-                ChunkUtil.worldCoordFromLocalCoord(section.y, y),
-                ChunkUtil.worldCoordFromLocalCoord(section.z, z),
-            )
-            return GrowingPlant(accessor, blocks, farming, grid, position)
+            return GrowingPlant(accessor, blocks, farming, grid, section.worldPosition(x, y, z))
         }
     }
 }

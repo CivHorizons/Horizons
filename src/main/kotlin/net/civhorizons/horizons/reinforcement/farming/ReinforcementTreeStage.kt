@@ -3,7 +3,6 @@ package net.civhorizons.horizons.reinforcement.farming
 import com.hypixel.hytale.assetstore.AssetRegistry
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.PrefabFarmingStageData
 import com.hypixel.hytale.codec.EmptyExtraInfo
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.ComponentAccessor
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.math.util.HashUtil
@@ -48,7 +47,7 @@ class ReinforcementTreeStage(private val reinforcements: ReinforcementStore) : P
         val rotation = PrefabRotation.fromRotation(
             Rotation.VALUES[HashUtil.randomInt(x.toLong(), y.toLong(), z.toLong(), Rotation.VALUES.size)],
         )
-        return plant.canGrowOver(reinforcements) { changedBy(plant, rotation) }
+        return plant.tryGrowOver(reinforcements) { changedBy(plant, rotation) }
     }
 
     /**
@@ -105,15 +104,7 @@ class ReinforcementTreeStage(private val reinforcements: ReinforcementStore) : P
         return blocks
     }
 
-    companion object {
-        const val ID = "Prefab"
-
-        private const val REPLACED_TAGS = "ReplaceMaskTags"
-
-        fun codec(reinforcements: ReinforcementStore): BuilderCodec<ReinforcementTreeStage> = BuilderCodec.builder(
-            ReinforcementTreeStage::class.java,
-            { ReinforcementTreeStage(reinforcements) },
-            PrefabFarmingStageData.CODEC,
-        ).build()
+    private companion object {
+        const val REPLACED_TAGS = "ReplaceMaskTags"
     }
 }

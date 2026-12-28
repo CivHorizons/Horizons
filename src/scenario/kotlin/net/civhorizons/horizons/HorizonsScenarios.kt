@@ -1,6 +1,7 @@
 package net.civhorizons.horizons
 
 import net.civhorizons.horizons.aegis.AegisBucketScenarios
+import net.civhorizons.horizons.aegis.AegisChangeScenarios
 import net.civhorizons.horizons.aegis.AegisCooldownScenarios
 import net.civhorizons.horizons.aegis.AegisFlowScenarios
 import net.civhorizons.horizons.aegis.AegisFootprintScenarios
@@ -84,6 +85,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(VaultScenarios())
         scenarios.suite(FrontierScenarios())
         scenarios.suite(AegisBucketScenarios())
+        scenarios.suite(AegisChangeScenarios())
         scenarios.suite(AegisFlowScenarios())
         scenarios.suite(AegisFootprintScenarios())
         scenarios.suite(AegisGrowthScenarios())

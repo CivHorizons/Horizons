@@ -1,7 +1,6 @@
 package net.civhorizons.horizons.reinforcement.fluid
 
 import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.server.core.asset.type.blocktick.BlockTickStrategy
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
@@ -11,9 +10,10 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
+import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
-import net.civhorizons.horizons.reinforcement.component.Protection
+import net.civhorizons.horizons.reinforcement.hook.FlowGuard
 import org.joml.Vector2i
 import org.joml.Vector3i
 
@@ -85,7 +85,7 @@ class ReinforcementFluidTicker(private val service: ReinforcementService) : Defa
         worldZ: Int,
     ): BlockTickStrategy {
         val below = Vector3i(worldX, worldY - 1, worldZ)
-        if (service.stopsFlow(world.chunkStore, Vector3i(worldX, worldY, worldZ), below)) {
+        if (service.hooks.stopsFlow(world.chunkStore, Vector3i(worldX, worldY, worldZ), below)) {
             val blocksBelow = accessor.getBlockSectionByBlock(below.x, below.y, below.z)
             val fluidsBelow = accessor.getFluidSectionByBlock(below.x, below.y, below.z)
             if (blocksBelow == null || fluidsBelow == null) return BlockTickStrategy.WAIT_FOR_ADJACENT_CHUNK_LOAD
@@ -122,7 +122,7 @@ class ReinforcementFluidTicker(private val service: ReinforcementService) : Defa
 
         val from = Vector3i(worldX, worldY, worldZ)
         val stopped = offsetArray.indices.filter {
-            service.stopsFlow(grid, from, Vector3i(from).add(offsetArray[it].x, 0, offsetArray[it].y))
+            service.hooks.stopsFlow(grid, from, Vector3i(from).add(offsetArray[it].x, 0, offsetArray[it].y))
         }
         if (stopped.isEmpty()) return chosen
 
@@ -161,15 +161,5 @@ class ReinforcementFluidTicker(private val service: ReinforcementService) : Defa
                 accessor.setBlock(x, y, z, blockId)
             }
         }
-    }
-
-    companion object {
-        const val ID = "Default"
-
-        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementFluidTicker> = BuilderCodec.builder(
-            ReinforcementFluidTicker::class.java,
-            { ReinforcementFluidTicker(service) },
-            DefaultFluidTicker.CODEC,
-        ).build()
     }
 }

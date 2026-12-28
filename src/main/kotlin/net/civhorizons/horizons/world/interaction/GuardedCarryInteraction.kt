@@ -1,6 +1,5 @@
-package net.civhorizons.horizons.reinforcement.interaction
+package net.civhorizons.horizons.world.interaction
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.entity.InteractionContext
@@ -10,16 +9,13 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.ser
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.util.player
-import net.civhorizons.horizons.util.refuse
+import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
 import org.joml.Vector3i
 
 /**
- * The game's interaction for picking a block up to carry it. Reinforced blocks are only carried off by players who
- * could break them in one go.
+ * The game's interaction for picking a block up to carry it. Fires a [BlockChangeEvent] first.
  */
-class ReinforcementCarryInteraction(private val service: ReinforcementService) : CarryBlockInteraction() {
+class GuardedCarryInteraction : CarryBlockInteraction() {
 
     override fun interactWithBlock(
         world: World,
@@ -31,25 +27,10 @@ class ReinforcementCarryInteraction(private val service: ReinforcementService) :
         targetBlock: Vector3i,
         cooldownHandler: CooldownHandler,
     ) {
-        val player = context.player(commandBuffer)
         // The game hands the block over before it breaks it, so a break stopped later would leave two
-        val reason = service.changeRefusal(chunkGrid, targetBlock, player?.uuid)
-        if (reason != null) {
-            context.refuse(player, reason)
-            return
-        }
+        if (context.refuseIfStopped(commandBuffer, chunkGrid, targetBlock, Cause.CARRY)) return
         super.interactWithBlock(
             world, commandBuffer, type, context, itemInHand, chunkGrid, targetBlock, cooldownHandler,
         )
-    }
-
-    companion object {
-        const val ID = "CarryBlock"
-
-        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementCarryInteraction> = BuilderCodec.builder(
-            ReinforcementCarryInteraction::class.java,
-            { ReinforcementCarryInteraction(service) },
-            CarryBlockInteraction.CODEC,
-        ).build()
     }
 }

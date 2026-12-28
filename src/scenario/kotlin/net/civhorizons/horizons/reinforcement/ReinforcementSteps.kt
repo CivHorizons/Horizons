@@ -30,10 +30,12 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.util.sectionAt
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.ScenarioContext
 import org.joml.Vector3d
+import org.joml.Vector3i
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -336,10 +338,9 @@ interface ReinforcementSteps : ScenarioContext {
         onWorld {
             val target = at(at)
             val grid = world.chunkStore
-            val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
+            val ref = checkNotNull(grid.sectionAt(target))
             val fluid = checkNotNull(Fluid.getAssetMap().getAsset(fluidId)) { "There is no fluid $fluidId" }
-            val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
-            fluids.setFluid(target.x, target.y, target.z, fluid, fluid.maxFluidLevel.toByte())
+            fluidsAt(target).setFluid(target.x, target.y, target.z, fluid, fluid.maxFluidLevel.toByte())
             BlockOperations.updateBlockArea(
                 grid,
                 checkNotNull(grid.store.getComponent(ref, ChunkSection.getComponentType())),
@@ -354,10 +355,7 @@ interface ReinforcementSteps : ScenarioContext {
      */
     fun fluidAt(at: Pos): String? = onWorld {
         val target = at(at)
-        val grid = world.chunkStore
-        val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
-        val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
-        fluids.getFluid(target.x, target.y, target.z)?.id?.takeUnless { it == Fluid.EMPTY.id }
+        fluidsAt(target).getFluid(target.x, target.y, target.z)?.id?.takeUnless { it == Fluid.EMPTY.id }
     }
 
     /**
@@ -365,10 +363,13 @@ interface ReinforcementSteps : ScenarioContext {
      */
     fun fluidLevelAt(at: Pos): Int = onWorld {
         val target = at(at)
+        fluidsAt(target).getFluidLevel(target.x, target.y, target.z).toInt()
+    }
+
+    private fun fluidsAt(target: Vector3i): FluidSection {
         val grid = world.chunkStore
-        val ref = checkNotNull(grid.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
-        val fluids = checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
-        fluids.getFluidLevel(target.x, target.y, target.z).toInt()
+        val ref = checkNotNull(grid.sectionAt(target)) { "$target isn't loaded" }
+        return checkNotNull(grid.store.getComponent(ref, FluidSection.getComponentType()))
     }
 
     /**

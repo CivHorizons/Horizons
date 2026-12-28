@@ -5,10 +5,8 @@ import net.civhorizons.horizons.ScenarioItems.WATER_SOURCE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STOPPED_PLACE
-import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT_BLOCK
 import net.civhorizons.horizons.scenario
-import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
@@ -26,7 +24,7 @@ class AegisFlowScenarios : ScenarioSuite {
 
     @Scenario(ownWorld = true)
     fun `water beside a Vault's field doesn't flow in`() = scenario {
-        raiseVault()
+        puppet("Owner", OWNER_SPOT).raiseVault()
 
         setFluid(SPRING, WATER_SOURCE)
         expectWet(AWAY)
@@ -38,7 +36,7 @@ class AegisFlowScenarios : ScenarioSuite {
 
     @Scenario(ownWorld = true)
     fun `water above a Vault's field doesn't fall in`() = scenario {
-        raiseVault()
+        puppet("Owner", OWNER_SPOT).raiseVault()
 
         setFluid(OVERHEAD, WATER_SOURCE)
         expectWet(OVERHEAD.offset(dy = -1))
@@ -49,7 +47,9 @@ class AegisFlowScenarios : ScenarioSuite {
 
     @Scenario(ownWorld = true)
     fun `water above a Vault's field doesn't add to what flows inside`() = scenario {
-        raiseVault().place(STONE, LEDGE)
+        val owner = puppet("Owner", OWNER_SPOT)
+        owner.raiseVault()
+        owner.place(STONE, LEDGE)
         // It runs off the ledge on every side, right under the field's top
         setFluid(LEDGE.offset(dy = 1), WATER_SOURCE)
         val stream = LEDGE.offset(dx = 1, dy = 1)
@@ -67,7 +67,7 @@ class AegisFlowScenarios : ScenarioSuite {
 
     @Scenario(ownWorld = true)
     fun `water inside a Vault's field flows, and out of it too`() = scenario {
-        raiseVault()
+        puppet("Owner", OWNER_SPOT).raiseVault()
 
         setFluid(INSIDE_EDGE.offset(dx = -1), WATER_SOURCE)
         expectWet(INSIDE_EDGE)
@@ -77,7 +77,7 @@ class AegisFlowScenarios : ScenarioSuite {
     @Scenario(ownWorld = true)
     fun `water flows into a Vault's field that is down`() = scenario {
         val stranger = puppet("Stranger", AWAY)
-        raiseVault()
+        puppet("Owner", OWNER_SPOT).raiseVault()
         // The last attempt a field stops brings it down
         setAegisStrength(VAULT_BLOCK, 0.5f)
         stranger.tryPlace(STONE, INSIDE_EDGE)
@@ -85,12 +85,6 @@ class AegisFlowScenarios : ScenarioSuite {
 
         setFluid(SPRING, WATER_SOURCE)
         expectWet(INSIDE_EDGE)
-    }
-
-    private fun HorizonsScenarioContext.raiseVault(): Actor {
-        val owner = puppet("Owner", OWNER_SPOT)
-        owner.placeReinforcedAegis(VAULT, VAULT_BLOCK, owner.createGroup("Keep"))
-        return owner
     }
 
     private fun HorizonsScenarioContext.expectWet(at: Pos) =

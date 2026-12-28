@@ -1,6 +1,5 @@
 package net.civhorizons.horizons.reinforcement.connected
 
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.CustomTemplateConnectedBlockRuleSet
@@ -29,17 +28,6 @@ class ReinforcementTemplateRuleSet(
         val change = super.getConnectedBlockType(
             chunkGrid, coordinate, blockType, rotation, placementNormal, isPlacement,
         )
-        return reinforcements.unlessProtected(chunkGrid, Vector3i(coordinate), blockType, rotation, change)
-    }
-
-    companion object {
-        const val ID = "CustomTemplate"
-
-        fun codec(reinforcements: ReinforcementService): BuilderCodec<ReinforcementTemplateRuleSet> =
-            BuilderCodec.builder(
-                ReinforcementTemplateRuleSet::class.java,
-                { ReinforcementTemplateRuleSet(reinforcements) },
-                CustomTemplateConnectedBlockRuleSet.CODEC,
-            ).build()
+        return reinforcements.guardGrowth(chunkGrid, Vector3i(coordinate), blockType, rotation, change)
     }
 }

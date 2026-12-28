@@ -1,9 +1,8 @@
-package net.civhorizons.horizons.reinforcement.interaction
+package net.civhorizons.horizons.reinforcement.bench
 
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock
 import com.hypixel.hytale.builtin.crafting.interaction.OpenProcessingBenchInteraction
-import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.protocol.InteractionType
@@ -18,14 +17,11 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.World
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.bench.BenchMaterials
-import net.civhorizons.horizons.reinforcement.bench.PlacedBench
-import net.civhorizons.horizons.reinforcement.bench.ReinforcementProcessingWindow
 import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.util.setState
 import org.joml.Vector3i
 
 /**
@@ -83,29 +79,14 @@ class ReinforcementProcessingBenchInteraction(
      */
     private fun rest(bench: PlacedBench, current: BlockType) {
         if (current.currentInteractionState in WORKING) return
-        val grid = bench.grid
-        val (x, y, z) = Triple(bench.position.x, bench.position.y, bench.position.z)
-        val section = grid.getChunkSectionReferenceAtBlock(x, y, z) ?: return
-        val idle = bench.component.tierStateName
-        BlockOperations.setBlockInteractionState(
-            grid, section, x, y, z, BenchBlock.getBaseBlockType(current), idle, false,
-        )
+        bench.grid.setState(bench.position, BenchBlock.getBaseBlockType(current), bench.component.tierStateName)
     }
 
     private fun play(ref: Ref<EntityStore>, sound: Int, commandBuffer: CommandBuffer<EntityStore>) {
         if (sound != SoundEvent.EMPTY_ID) SoundUtil.playSoundEvent2d(ref, sound, SoundCategory.UI, commandBuffer)
     }
 
-    companion object {
-        const val ID = "OpenProcessingBench"
-
-        private val WORKING = setOf(ProcessingBenchBlock.PROCESSING, ProcessingBenchBlock.PROCESS_COMPLETED)
-
-        fun codec(service: ReinforcementService): BuilderCodec<ReinforcementProcessingBenchInteraction> =
-            BuilderCodec.builder(
-                ReinforcementProcessingBenchInteraction::class.java,
-                { ReinforcementProcessingBenchInteraction(service) },
-                OpenProcessingBenchInteraction.CODEC,
-            ).build()
+    private companion object {
+        val WORKING = setOf(ProcessingBenchBlock.PROCESSING, ProcessingBenchBlock.PROCESS_COMPLETED)
     }
 }

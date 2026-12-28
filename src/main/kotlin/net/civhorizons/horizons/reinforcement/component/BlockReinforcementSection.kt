@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet
+import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 
@@ -125,18 +126,6 @@ class BlockReinforcementSection(state: State = State.LOADING) : Component<ChunkS
     private companion object {
         fun key(x: Int, y: Int, z: Int): Short = ChunkUtil.indexBlock(x, y, z).toShort()
     }
-}
-
-/**
- * How well a block is protected, as far as is known, from least to most.
- */
-enum class Protection {
-    NONE,
-
-    // Its reinforcements haven't loaded, so it might be reinforced. Protect it, and look again later.
-    LOADING,
-
-    REINFORCED,
 }
 
 /**

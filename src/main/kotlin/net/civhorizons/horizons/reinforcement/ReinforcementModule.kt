@@ -1,38 +1,43 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarmingStageData
+import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockTypeFarmingStageData
+import com.hypixel.hytale.builtin.adventure.farming.config.stages.PrefabFarmingStageData
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
+import com.hypixel.hytale.builtin.crafting.interaction.OpenProcessingBenchInteraction
 import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.farming.FarmingStageData
+import com.hypixel.hytale.server.core.asset.type.fluid.DefaultFluidTicker
+import com.hypixel.hytale.server.core.asset.type.fluid.FireFluidTicker
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.DoorInteraction
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlockRuleSet
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.CustomTemplateConnectedBlockRuleSet
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.RoofConnectedBlockRuleSet
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.reinforcement.bench.BenchUpgradeSystem
 import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
+import net.civhorizons.horizons.reinforcement.bench.ReinforcementProcessingBenchInteraction
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.connected.ReinforcementRoofRuleSet
 import net.civhorizons.horizons.reinforcement.connected.ReinforcementTemplateRuleSet
+import net.civhorizons.horizons.reinforcement.door.ReinforcementDoorInteraction
 import net.civhorizons.horizons.reinforcement.farming.ReinforcementBlockStage
 import net.civhorizons.horizons.reinforcement.farming.ReinforcementStateStage
 import net.civhorizons.horizons.reinforcement.farming.ReinforcementTreeStage
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCaptureCrateInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCarryInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeBlockInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeStateInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCycleBlockInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementFarmingStageInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementHarvestInteraction
-import net.civhorizons.horizons.reinforcement.interaction.ReinforcementProcessingBenchInteraction
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
+import net.civhorizons.horizons.reinforcement.system.ReinforcementChangeSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementCrackSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementDamageSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementExplosionSystem
@@ -42,6 +47,7 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSys
 import net.civhorizons.horizons.reinforcement.system.ReinforcementSupportSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
+import net.civhorizons.horizons.util.replace
 
 class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
 
@@ -76,8 +82,10 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.chunkStoreRegistry.registerSystem(ReinforcementSectionLoadSystem(sectionType, loader))
         horizons.chunkStoreRegistry.registerSystem(ReinforcementCrackSystem(sectionType, crackedType))
 
+        val hooks = ReinforcementHooks()
         service = ReinforcementService(
-            ReinforcementStore(sectionType, crackedType, writes),
+            ReinforcementStore(sectionType, crackedType, writes, hooks),
+            hooks,
             horizons.groupsModule.api,
             ReinforcementPlayerState(),
             config,
@@ -92,6 +100,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementChangeSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(BenchUpgradeSystem())
         val infoSparkles = ReinforcementInfoSparkleSystem(service, sectionType)
         horizons.entityStoreRegistry.registerSystem(infoSparkles)
 
@@ -100,11 +110,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             infoSparkles.forget(it.playerRef.uuid)
         }
 
-        replaceInteractions()
-        replaceFluidTickers()
-        replaceConnectedBlocks()
-        replaceFarmingStages()
-        BenchBlock.setOpenGate(ReinforcementBenchGate(service))
+        replaceVanilla()
 
         val menu = horizons.menuModule
         menu.register(
@@ -121,114 +127,39 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
     }
 
     /**
-     * Take over the game's interactions that get past reinforcement without an event. Registered under the same names,
-     * so every item and block already using one gets ours.
+     * Take over the parts of the game that get past reinforcement without an event.
      */
-    private fun replaceInteractions() {
-        horizons.getCodecRegistry(Interaction.CODEC)
-            .register(
-                ReinforcementDoorInteraction.ID,
-                ReinforcementDoorInteraction::class.java,
-                ReinforcementDoorInteraction.codec(service),
-            )
-            .register(
-                ReinforcementCycleBlockInteraction.ID,
-                ReinforcementCycleBlockInteraction::class.java,
-                ReinforcementCycleBlockInteraction.codec(service),
-            )
-            .register(
-                ReinforcementChangeBlockInteraction.ID,
-                ReinforcementChangeBlockInteraction::class.java,
-                ReinforcementChangeBlockInteraction.codec(service),
-            )
-            .register(
-                ReinforcementChangeStateInteraction.ID,
-                ReinforcementChangeStateInteraction::class.java,
-                ReinforcementChangeStateInteraction.codec(service),
-            )
-            .register(
-                ReinforcementHarvestInteraction.ID,
-                ReinforcementHarvestInteraction::class.java,
-                ReinforcementHarvestInteraction.codec(service),
-            )
-            .register(
-                ReinforcementProcessingBenchInteraction.ID,
-                ReinforcementProcessingBenchInteraction::class.java,
-                ReinforcementProcessingBenchInteraction.codec(service),
-            )
-            .register(
-                ReinforcementCarryInteraction.ID,
-                ReinforcementCarryInteraction::class.java,
-                ReinforcementCarryInteraction.codec(service),
-            )
-            .register(
-                ReinforcementFarmingStageInteraction.ID,
-                ReinforcementFarmingStageInteraction::class.java,
-                ReinforcementFarmingStageInteraction.codec(service),
-            )
-            .register(
-                ReinforcementCaptureCrateInteraction.ID,
-                ReinforcementCaptureCrateInteraction::class.java,
-                ReinforcementCaptureCrateInteraction.codec(service),
-            )
-    }
+    private fun replaceVanilla() {
+        horizons.getCodecRegistry(Interaction.CODEC).run {
+            replace("Door", DoorInteraction.CODEC) { ReinforcementDoorInteraction(service) }
+            replace("OpenProcessingBench", OpenProcessingBenchInteraction.CODEC) {
+                ReinforcementProcessingBenchInteraction(service)
+            }
+        }
+        BenchBlock.setOpenGate(ReinforcementBenchGate(service))
 
-    /**
-     * The same for the fluids that wash blocks away, and fire, which is one too.
-     */
-    private fun replaceFluidTickers() {
-        // Water and most other fluids name no ticker, and get the one with the lowest priority
-        horizons.getCodecRegistry(FluidTicker.CODEC)
-            .register(
-                Priority.DEFAULT.before(),
-                ReinforcementFluidTicker.ID,
-                ReinforcementFluidTicker::class.java,
-                ReinforcementFluidTicker.codec(service),
-            )
-            .register(
-                ReinforcementFireTicker.ID,
-                ReinforcementFireTicker::class.java,
-                ReinforcementFireTicker.codec(service.store),
-            )
-    }
+        // The fluids that wash blocks away, and fire, which is one too. Water and most others name no ticker.
+        horizons.getCodecRegistry(FluidTicker.CODEC).run {
+            replace("Default", DefaultFluidTicker.CODEC, Priority.DEFAULT.before()) {
+                ReinforcementFluidTicker(service)
+            }
+            replace("Fire", FireFluidTicker.CODEC) { ReinforcementFireTicker(service.store) }
+        }
 
-    /**
-     * The same for the rules that join blocks up with the ones beside them.
-     */
-    private fun replaceConnectedBlocks() {
-        horizons.getCodecRegistry(ConnectedBlockRuleSet.CODEC)
-            .register(
-                ReinforcementTemplateRuleSet.ID,
-                ReinforcementTemplateRuleSet::class.java,
-                ReinforcementTemplateRuleSet.codec(service),
-            )
-            .register(
-                ReinforcementRoofRuleSet.ID,
-                ReinforcementRoofRuleSet::class.java,
-                ReinforcementRoofRuleSet.codec(service),
-            )
-    }
+        // The rules that join blocks up with the ones beside them
+        horizons.getCodecRegistry(ConnectedBlockRuleSet.CODEC).run {
+            replace("CustomTemplate", CustomTemplateConnectedBlockRuleSet.CODEC) {
+                ReinforcementTemplateRuleSet(service)
+            }
+            replace("Roof", RoofConnectedBlockRuleSet.CODEC) { ReinforcementRoofRuleSet(service) }
+        }
 
-    /**
-     * The same for the stages crops and trees grow through.
-     */
-    private fun replaceFarmingStages() {
-        horizons.getCodecRegistry(FarmingStageData.CODEC)
-            .register(
-                ReinforcementBlockStage.ID,
-                ReinforcementBlockStage::class.java,
-                ReinforcementBlockStage.codec(service.store),
-            )
-            .register(
-                ReinforcementStateStage.ID,
-                ReinforcementStateStage::class.java,
-                ReinforcementStateStage.codec(service.store),
-            )
-            .register(
-                ReinforcementTreeStage.ID,
-                ReinforcementTreeStage::class.java,
-                ReinforcementTreeStage.codec(service.store),
-            )
+        // The stages crops and trees grow through
+        horizons.getCodecRegistry(FarmingStageData.CODEC).run {
+            replace("BlockType", BlockTypeFarmingStageData.CODEC) { ReinforcementBlockStage(service.store) }
+            replace("BlockState", BlockStateFarmingStageData.CODEC) { ReinforcementStateStage(service.store) }
+            replace("Prefab", PrefabFarmingStageData.CODEC) { ReinforcementTreeStage(service.store) }
+        }
     }
 
     override fun shutdown() {
