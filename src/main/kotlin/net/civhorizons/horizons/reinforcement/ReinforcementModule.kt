@@ -2,6 +2,7 @@ package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.codec.lookup.Priority
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.farming.FarmingStageData
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
@@ -16,6 +17,9 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSectio
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.reinforcement.connected.ReinforcementRoofRuleSet
 import net.civhorizons.horizons.reinforcement.connected.ReinforcementTemplateRuleSet
+import net.civhorizons.horizons.reinforcement.farming.ReinforcementBlockStage
+import net.civhorizons.horizons.reinforcement.farming.ReinforcementStateStage
+import net.civhorizons.horizons.reinforcement.farming.ReinforcementTreeStage
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCarryInteraction
@@ -97,6 +101,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         replaceInteractions()
         replaceFluidTickers()
         replaceConnectedBlocks()
+        replaceFarmingStages()
         BenchBlock.setOpenGate(ReinforcementBenchGate(service))
 
         val menu = horizons.menuModule
@@ -189,6 +194,28 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementRoofRuleSet.ID,
                 ReinforcementRoofRuleSet::class.java,
                 ReinforcementRoofRuleSet.codec(service),
+            )
+    }
+
+    /**
+     * The same for the stages crops and trees grow through.
+     */
+    private fun replaceFarmingStages() {
+        horizons.getCodecRegistry(FarmingStageData.CODEC)
+            .register(
+                ReinforcementBlockStage.ID,
+                ReinforcementBlockStage::class.java,
+                ReinforcementBlockStage.codec(service.store),
+            )
+            .register(
+                ReinforcementStateStage.ID,
+                ReinforcementStateStage::class.java,
+                ReinforcementStateStage.codec(service.store),
+            )
+            .register(
+                ReinforcementTreeStage.ID,
+                ReinforcementTreeStage::class.java,
+                ReinforcementTreeStage.codec(service.store),
             )
     }
 

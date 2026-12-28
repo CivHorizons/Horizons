@@ -23,6 +23,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementBenchScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementCarryScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementDoorScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementFarmingScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFireScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFluidScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementFootprintScenarios
@@ -59,6 +60,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ReinforcementModeScenarios())
         scenarios.suite(ReinforcementMenuScenarios())
         scenarios.suite(ReinforcementDoorScenarios())
+        scenarios.suite(ReinforcementFarmingScenarios())
         scenarios.suite(ReinforcementToolScenarios())
         scenarios.suite(ReinforcementSupportScenarios())
         scenarios.suite(ReinforcementFluidScenarios())

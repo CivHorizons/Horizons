@@ -29,6 +29,7 @@ import net.civhorizons.horizons.ClientInteraction
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.ScenarioContext
@@ -92,6 +93,36 @@ interface ReinforcementSteps : ScenarioContext {
      */
     fun removeReinforcement(at: Pos) = action("Remove the reinforcement at $at") {
         onWorld { blockLocation(at)?.let(reinforcements.store::remove) }
+    }
+
+    /**
+     * Run [block] while the reinforcements around [at] are still loading, as they are right after its chunk loads.
+     */
+    fun whileLoading(at: Pos, block: () -> Unit) {
+        val loaded = action("Reinforcements around $at start loading") {
+            onWorld { swapReinforcements(at, BlockReinforcementSection()) }
+        }
+        try {
+            block()
+        } finally {
+            action("Reinforcements around $at have loaded") { onWorld { swapReinforcements(at, loaded) } }
+        }
+    }
+
+    /**
+     * Put [section] in the place of the reinforcements around [at], which are returned.
+     */
+    private fun swapReinforcements(at: Pos, section: BlockReinforcementSection): BlockReinforcementSection {
+        val target = at(at)
+        val ref = checkNotNull(world.chunkStore.getChunkSectionReferenceAtBlock(target.x, target.y, target.z))
+        val archetype = ref.store.getArchetype(ref)
+        @Suppress("UNCHECKED_CAST")
+        val type = (archetype.minIndex until archetype.length()).firstNotNullOf { index ->
+            archetype.get(index)?.takeIf { it.typeClass == BlockReinforcementSection::class.java }
+        } as ComponentType<ChunkStore, BlockReinforcementSection>
+        val previous = checkNotNull(ref.store.getComponent(ref, type))
+        ref.store.replaceComponent(ref, type, section)
+        return previous
     }
 
     /**

@@ -27,6 +27,13 @@ internal object ScenarioItems {
     const val RIPE = "StageFinal"
     const val RIPE_WHEAT = "*Plant_Crop_Wheat_Block_State_Definitions_StageFinal"
 
+    // A tree, which fills the space right above its sapling as soon as it grows
+    const val SAPLING = "Plant_Sapling_Birch"
+    const val TREE_LEAVES = "Plant_Leaves_Birch"
+
+    // Leaves strewn on the ground, which other blocks can replace
+    const val FALLEN_LEAVES = "Plant_Leaves_Autumn_Floor"
+
     const val DOOR = "Furniture_Village_Door"
     const val LARGE_CHEST = "Furniture_Village_Chest_Large"
     const val PLANKS = "Wood_Softwood_Planks"

@@ -155,9 +155,22 @@ class ReinforcementStore(
     /**
      * True if none of [positions] holds a reinforced block. False if one isn't loaded, so there's no telling.
      */
-    fun isUnreinforced(grid: ChunkGrid, positions: Iterable<Vector3i>): Boolean = positions.all {
-        grid.blocksAt(it) != null && protectionAt(grid, it.x, it.y, it.z) == Protection.NONE
-    }
+    fun isUnreinforced(grid: ChunkGrid, positions: Iterable<Vector3i>): Boolean =
+        protectionAt(grid, positions) == Protection.NONE
+
+    /**
+     * How well the best protected block at any of [positions] is. One that isn't loaded counts as loading, unlike for
+     * a single position.
+     */
+    fun protectionAt(grid: ChunkGrid, positions: Iterable<Vector3i>): Protection = positions.maxOfOrNull {
+        val blocks = grid.blocksAt(it)
+        when {
+            blocks == null -> Protection.LOADING
+            // Nothing to wait for where there is no block, even while reinforcements load
+            blocks.get(it.x, it.y, it.z) == BlockType.EMPTY_ID -> Protection.NONE
+            else -> protectionAt(grid, it.x, it.y, it.z)
+        }
+    } ?: Protection.NONE
 
     /**
      * Whether the block at [x], [y], [z] is reinforced, for the parts of the game that change blocks without an event.

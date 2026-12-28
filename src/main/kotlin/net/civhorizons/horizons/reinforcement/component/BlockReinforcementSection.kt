@@ -128,7 +128,7 @@ class BlockReinforcementSection(state: State = State.LOADING) : Component<ChunkS
 }
 
 /**
- * How well a block is protected, as far as is known.
+ * How well a block is protected, as far as is known, from least to most.
  */
 enum class Protection {
     NONE,
