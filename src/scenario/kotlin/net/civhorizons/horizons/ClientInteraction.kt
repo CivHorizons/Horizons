@@ -53,7 +53,7 @@ internal class ClientInteraction(
 ) {
     private val id = nextChainId.incrementAndGet()
     private val answered = IdentityHashMap<InteractionChain, Progress>()
-    private val steps = mutableListOf<Interaction?>()
+    private val steps = linkedSetOf<Interaction?>()
 
     /**
      * The held item's block, [blockId], placed at [at] and turned by [yaw].
@@ -158,6 +158,8 @@ internal class ClientInteraction(
     private fun answer(entry: InteractionEntry, progress: Progress): InteractionSyncData {
         val server = entry.serverState
         val step = interactionAt(server)
+        // Noted here, since the server can be done with a step before it is answered a second time
+        steps += step
         val elapsed = if (entry.index == progress.step) (System.nanoTime() - progress.since) / NANOS else 0f
         val answer = InteractionSyncData().apply {
             state = when {
@@ -175,7 +177,6 @@ internal class ClientInteraction(
             if (placement != null) place(placement, step)
         }
         if (answer.state != InteractionState.NotFinished && entry.index == progress.step) {
-            steps += step
             progress.step++
             progress.since = System.nanoTime()
         }
