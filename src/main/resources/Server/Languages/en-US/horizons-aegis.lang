@@ -1,4 +1,5 @@
 stopped.place={group}'s Aegis stops you building here.
+stopped.scoop={group}'s Aegis stops you taking water here.
 stopped.reinforce={group}'s Aegis stops you reinforcing blocks here.
 kind.frontier=Frontier
 kind.citadel=Citadel

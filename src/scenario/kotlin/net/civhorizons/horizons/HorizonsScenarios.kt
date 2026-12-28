@@ -1,5 +1,6 @@
 package net.civhorizons.horizons
 
+import net.civhorizons.horizons.aegis.AegisBucketScenarios
 import net.civhorizons.horizons.aegis.AegisCooldownScenarios
 import net.civhorizons.horizons.aegis.AegisMaturityScenarios
 import net.civhorizons.horizons.aegis.AegisPageScenarios
@@ -18,6 +19,7 @@ import net.civhorizons.horizons.player.WelcomeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementBreakScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementDoorScenarios
+import net.civhorizons.horizons.reinforcement.ReinforcementFluidScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementMenuScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementModeScenarios
 import net.civhorizons.horizons.surveillance.SentinelLogScenarios
@@ -47,6 +49,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ReinforcementModeScenarios())
         scenarios.suite(ReinforcementMenuScenarios())
         scenarios.suite(ReinforcementDoorScenarios())
+        scenarios.suite(ReinforcementFluidScenarios())
 
         scenarios.suite(SentryAlertScenarios())
         scenarios.suite(SentinelLogScenarios())
@@ -57,6 +60,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(AegisCooldownScenarios())
         scenarios.suite(VaultScenarios())
         scenarios.suite(FrontierScenarios())
+        scenarios.suite(AegisBucketScenarios())
         scenarios.suite(AegisPageScenarios())
 
         scenarios.suite(ChatScenarios())

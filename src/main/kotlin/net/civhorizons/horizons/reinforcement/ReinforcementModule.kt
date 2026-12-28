@@ -1,5 +1,7 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.codec.lookup.Priority
+import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
 import net.civhorizons.horizons.Horizons
@@ -8,6 +10,7 @@ import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
@@ -75,6 +78,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         }
 
         replaceInteractions()
+        replaceFluidTickers()
 
         val menu = horizons.menuModule
         menu.register(
@@ -99,6 +103,19 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             ReinforcementDoorInteraction.ID,
             ReinforcementDoorInteraction::class.java,
             ReinforcementDoorInteraction.codec(service),
+        )
+    }
+
+    /**
+     * The same for the fluids that wash blocks away.
+     */
+    private fun replaceFluidTickers() {
+        // Water and most other fluids name no ticker, and get the one with the lowest priority
+        horizons.getCodecRegistry(FluidTicker.CODEC).register(
+            Priority.DEFAULT.before(),
+            ReinforcementFluidTicker.ID,
+            ReinforcementFluidTicker::class.java,
+            ReinforcementFluidTicker.codec(service.store),
         )
     }
 

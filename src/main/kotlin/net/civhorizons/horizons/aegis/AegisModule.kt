@@ -1,7 +1,10 @@
 package net.civhorizons.horizons.aegis
 
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.aegis.interaction.AegisPourInteraction
+import net.civhorizons.horizons.aegis.interaction.AegisScoopInteraction
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
@@ -38,6 +41,15 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(AegisUseSystem(service, systemMetrics))
+
+        // Buckets move fluids without an event, so these take over the game's own interactions
+        horizons.getCodecRegistry(Interaction.CODEC)
+            .register(
+                AegisPourInteraction.ID,
+                AegisPourInteraction::class.java,
+                AegisPourInteraction.codec(service, reinforcement),
+            )
+            .register(AegisScoopInteraction.ID, AegisScoopInteraction::class.java, AegisScoopInteraction.codec(service))
 
         val menu = horizons.menuModule
         menu.register(MenuTab(MENU_TAB, aegisTranslation("tab.title"), "Pages/Aegis/AegisTab.ui") { AegisTabPage(it) })
