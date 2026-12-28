@@ -19,12 +19,15 @@ import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.component.Protection
 import net.civhorizons.horizons.reinforcement.connected.Builders
+import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.itemName
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.ceil
 
 /**
@@ -40,6 +43,8 @@ class ReinforcementService(
 ) {
 
     val builders = Builders()
+
+    private val growthGuards = CopyOnWriteArrayList<GrowthGuard>()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
@@ -73,6 +78,21 @@ class ReinforcementService(
         if (location.isLoading) return reinforcementTranslation("loading")
         val existing = store.get(location) ?: return null
         return if (allowed(groupsApi.getGroup(existing.group))) null else reinforcementTranslation(reason)
+    }
+
+    fun addGrowthGuard(guard: GrowthGuard) {
+        growthGuards.add(guard)
+    }
+
+    /**
+     * Whether [builder] may make the block at [position] grow into [gained], as far as other modules are concerned.
+     * If not, they are told. Null for [builder] is a change no player is known to have caused.
+     */
+    fun mayGrowInto(grid: ChunkGrid, position: Vector3i, gained: Set<Vector3i>, builder: PlayerRef?): Boolean {
+        val isReinforced = store.protectionAt(grid, position.x, position.y, position.z) != Protection.NONE
+        val refusal = growthGuards.firstNotNullOfOrNull { it.refuseGrowth(grid, gained, builder?.uuid, isReinforced) }
+        refusal?.let { builder?.sendMessage(it) }
+        return refusal == null
     }
 
     /**

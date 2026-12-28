@@ -56,6 +56,12 @@ class AegisRulesTest {
     }
 
     @Test
+    fun `fields stop what no player is known to have caused, as if a stranger had`() {
+        assertTrue(AegisRules.stops(citadel, group, null, AegisAction.PLACE))
+        assertFalse(AegisRules.stops(citadel, group, null, AegisAction.REINFORCE))
+    }
+
+    @Test
     fun `a field is down at zero strength or once its group is deleted`() {
         assertTrue(AegisRules.isUp(aegis(), citadel, group, NOW))
         assertFalse(AegisRules.isUp(aegis(10f), citadel, group, NOW))

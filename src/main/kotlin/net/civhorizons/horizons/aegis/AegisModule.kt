@@ -37,6 +37,7 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         reinforcement.store.addListener(service)
         reinforcement.store.addGuard(service)
+        reinforcement.addGrowthGuard(service)
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service, systemMetrics))

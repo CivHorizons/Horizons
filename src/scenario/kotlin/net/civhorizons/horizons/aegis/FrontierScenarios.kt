@@ -1,6 +1,8 @@
 package net.civhorizons.horizons.aegis
 
 import net.civhorizons.horizons.ScenarioItems.BED
+import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.ScenarioItems.LARGE_CHEST
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CITADEL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CLAIMANT_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.CLAIMED
@@ -148,6 +150,38 @@ class FrontierScenarios : ScenarioSuite {
     }
 
     @Scenario(ownWorld = true)
+    fun `a rival's reinforced chest doesn't grow into a Frontier's field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val rival = puppet("Rival", FAR_EDGE_SPOT)
+        val group = owner.createGroup("Claim")
+        val rivals = rival.createGroup("Rivals")
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        rival.placeReinforced(CHEST, PAST_FAR_EDGE, rivals)
+
+        rival.tryPlace(CHEST, FAR_EDGE)
+        rival.expectChat(STOPPED_REINFORCE)
+        expectBlock(PAST_FAR_EDGE, CHEST)
+        expectBlock(FAR_EDGE, CHEST)
+        expectReinforced(PAST_FAR_EDGE, rivals)
+        expectNotReinforced(FAR_EDGE)
+        expectAegis(FRONTIER_BLOCK, worn = true)
+    }
+
+    @Scenario(ownWorld = true)
+    fun `a member's reinforced chest grows into their Frontier's field`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val member = puppet("Member", FAR_EDGE_SPOT)
+        val group = owner.createGroup("Claim", member)
+        owner.placeReinforcedAegis(FRONTIER, FRONTIER_BLOCK, group)
+        member.placeReinforced(CHEST, PAST_FAR_EDGE, group)
+
+        member.tryPlace(CHEST, FAR_EDGE)
+        expectBlock(FAR_EDGE, LARGE_CHEST)
+        expectReinforced(FAR_EDGE, group)
+        expectAegis(FRONTIER_BLOCK, worn = false)
+    }
+
+    @Scenario(ownWorld = true)
     fun `a rival can place an Aegis block in a Frontier's field but can't raise its field`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val rival = puppet("Rival", CLAIMANT_SPOT)
@@ -193,5 +227,10 @@ class FrontierScenarios : ScenarioSuite {
         val EDGE = pos(-65, 1, 0)
         val PAST_EDGE = pos(-66, 1, 0)
         val EDGE_SPOT = pos(-68, 1, 0)
+
+        // The last spot in the field on the other side. A chest right past it grows into it to join one there.
+        val FAR_EDGE = pos(64, 1, 0)
+        val PAST_FAR_EDGE = pos(65, 1, 0)
+        val FAR_EDGE_SPOT = pos(67, 1, 0)
     }
 }

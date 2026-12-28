@@ -29,7 +29,7 @@ class ReinforcementTemplateRuleSet(
         val change = super.getConnectedBlockType(
             chunkGrid, coordinate, blockType, rotation, placementNormal, isPlacement,
         )
-        return reinforcements.unlessReinforced(chunkGrid, Vector3i(coordinate), blockType, rotation, change)
+        return reinforcements.unlessProtected(chunkGrid, Vector3i(coordinate), blockType, rotation, change)
     }
 
     companion object {

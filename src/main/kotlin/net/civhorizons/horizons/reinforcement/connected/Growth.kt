@@ -12,10 +12,11 @@ import org.joml.Vector3i
 import java.util.Optional
 
 /**
- * [change], or nothing if it would make the [current] block at [position] take space from a reinforced one, or give up
- * its own space while it is reinforced. Only a member placing a block that [Joining] allows gets past that.
+ * [change], or nothing if it would make the [current] block at [position] take space from a reinforced one, give up its
+ * own space while it is reinforced, or grow where a [GrowthGuard] stops it. Only a member placing a block that [Joining]
+ * allows gets past the first two.
  */
-internal fun ReinforcementService.unlessReinforced(
+internal fun ReinforcementService.unlessProtected(
     grid: ChunkGrid,
     position: Vector3i,
     current: BlockType,
@@ -28,8 +29,12 @@ internal fun ReinforcementService.unlessReinforced(
         grid.blocksAt(it) != null && store.protectionAt(grid, it.x, it.y, it.z) == Protection.NONE
     }
     val joining = change.filter { !isFree }.map { Joining.of(this, grid, position, current, rotation, it) }.orElse(null)
-    joining?.carryOver()
-    if (isFree || joining != null) return change
+    if ((isFree || joining != null) &&
+        mayGrowInto(grid, position, changed - current.footprint(position, rotation), builders.current)
+    ) {
+        joining?.carryOver()
+        return change
+    }
 
     // The player who caused it may already see it
     grid.resend(position)

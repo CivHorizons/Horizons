@@ -11,6 +11,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementGuard
 import net.civhorizons.horizons.reinforcement.ReinforcementListener
 import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.connected.GrowthGuard
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
 import org.joml.Vector3i
@@ -28,7 +29,7 @@ class AegisService(
     val groupsApi: GroupsAPI,
     val reinforcements: ReinforcementStore,
     val config: AegisConfig,
-) : ReinforcementListener, ReinforcementGuard {
+) : ReinforcementListener, ReinforcementGuard, GrowthGuard {
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
@@ -73,7 +74,7 @@ class AegisService(
     /**
      * The same as [stop] for a block covering all of [footprint]. Only the first field it reaches into wears down.
      */
-    fun stop(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID, action: AegisAction): Stopped? =
+    fun stop(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID?, action: AegisAction): Stopped? =
         footprint.firstNotNullOfOrNull { stop(grid, it, player, action) }
 
     /**
@@ -83,7 +84,7 @@ class AegisService(
      * them are, the attempt is still stopped, and none pays.
      */
     @Suppress("ReturnCount")
-    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
+    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID?, action: AegisAction): Stopped? {
         val world = grid.world.worldConfig.uuid
         val config = config
         val now = System.currentTimeMillis()
@@ -158,6 +159,16 @@ class AegisService(
     override fun refuse(grid: ChunkGrid, footprint: Set<Vector3i>, player: PlayerRef): Message? =
         stop(grid, footprint, player.uuid, AegisAction.REINFORCE)
             ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
+
+    // A block placed outside a field can still grow into it, and take its reinforcement along
+
+    override fun refuseGrowth(
+        grid: ChunkGrid,
+        gained: Set<Vector3i>,
+        builder: UUID?,
+        isReinforced: Boolean,
+    ): Message? = listOfNotNull(AegisAction.PLACE, AegisAction.REINFORCE.takeIf { isReinforced })
+        .firstNotNullOfOrNull { action -> stop(grid, gained, builder, action)?.let { stoppedMessage(it, action) } }
 
     private fun save(key: BlockKey, aegis: Aegis) {
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))

@@ -57,10 +57,11 @@ object AegisRules {
         group != null && !group.deleted && strength(aegis, type, now) > 0f
 
     /**
-     * True if a field of [group] and [type] that is up stops [player] doing [action]. Members are never stopped.
+     * True if a field of [group] and [type] that is up stops [player] doing [action]. Members are never stopped. Null
+     * for [player] is something no player is known to have caused, which counts as a stranger's.
      */
-    fun stops(type: AegisType, group: Group, player: UUID, action: AegisAction): Boolean =
-        action in type.stops && !group.isMember(player)
+    fun stops(type: AegisType, group: Group, player: UUID?, action: AegisAction): Boolean =
+        action in type.stops && (player == null || !group.isMember(player))
 
     /**
      * Take what stopping [action] costs from [aegis]'s strength at [now]. True if that brought the field down.

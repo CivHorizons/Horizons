@@ -50,12 +50,17 @@ class ReinforcementBreakSystem(
             playerRef?.sendMessage(reinforcementTranslation("loading"))
             return
         }
-        val existing = service.store.get(location) ?: return
+        val existing = service.store.get(location)
+        if (existing == null) {
+            playerRef?.let { service.builders.building(event.chunkGrid.world, it) }
+            return
+        }
 
         val group = service.groupsApi.getGroup(existing.group)
         val bypass = playerRef != null && service.players[playerRef.uuid].bypass
 
         if (playerRef != null && ReinforcementRules.canBypass(group, playerRef.uuid, bypass)) {
+            service.builders.building(event.chunkGrid.world, playerRef)
             service.store.remove(location)
             service.refund(commandBuffer, chunk, index, existing.material, playerRef)
             return
