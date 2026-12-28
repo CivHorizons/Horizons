@@ -31,6 +31,16 @@ internal object ScenarioItems {
     const val SAPLING = "Plant_Sapling_Birch"
     const val TREE_LEAVES = "Plant_Leaves_Birch"
 
+    // A trap that needs water under it, the bait for it, and the trap once baited
+    const val FISHING_TRAP = "Tool_Fishing_Trap"
+    const val BAIT = "Tool_Trap_Bait"
+    const val BAITED_TRAP = "*Tool_Fishing_Trap_State_Definitions_Baited"
+
+    // A coop, a crate that carries one animal, and an animal the coop takes in
+    const val COOP = "Coop_Chicken"
+    const val CAPTURE_CRATE = "Tool_Capture_Crate"
+    const val CHICKEN = "Chicken"
+
     // Leaves strewn on the ground, which other blocks can replace
     const val FALLEN_LEAVES = "Plant_Leaves_Autumn_Floor"
 

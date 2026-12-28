@@ -22,11 +22,13 @@ import net.civhorizons.horizons.reinforcement.farming.ReinforcementStateStage
 import net.civhorizons.horizons.reinforcement.farming.ReinforcementTreeStage
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFireTicker
 import net.civhorizons.horizons.reinforcement.fluid.ReinforcementFluidTicker
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCaptureCrateInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCarryInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementChangeStateInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementCycleBlockInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementDoorInteraction
+import net.civhorizons.horizons.reinforcement.interaction.ReinforcementFarmingStageInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementHarvestInteraction
 import net.civhorizons.horizons.reinforcement.interaction.ReinforcementProcessingBenchInteraction
 import net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem
@@ -158,6 +160,16 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
                 ReinforcementCarryInteraction.ID,
                 ReinforcementCarryInteraction::class.java,
                 ReinforcementCarryInteraction.codec(service),
+            )
+            .register(
+                ReinforcementFarmingStageInteraction.ID,
+                ReinforcementFarmingStageInteraction::class.java,
+                ReinforcementFarmingStageInteraction.codec(service),
+            )
+            .register(
+                ReinforcementCaptureCrateInteraction.ID,
+                ReinforcementCaptureCrateInteraction::class.java,
+                ReinforcementCaptureCrateInteraction.codec(service),
             )
     }
 
