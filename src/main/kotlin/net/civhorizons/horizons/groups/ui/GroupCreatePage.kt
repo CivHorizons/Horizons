@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.groups.CreateGroupResult
+import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.groupsTranslation
 import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
@@ -53,7 +54,7 @@ class GroupCreatePage(
                 val result = if (parent == null) groupsApi.createNewGroup(playerRef, name)
                 else groupsApi.createSubgroup(playerRef, parent, name)
                 when (result) {
-                    is CreateGroupResult.Failed -> showStatus(result.error.toMessage())
+                    is CreateGroupResult.Failed -> showStatus(failureMessage(result.error))
                     is CreateGroupResult.Created -> {
                         val created = groupsTranslation("ui.create.success").param("name", result.group.path)
                         navigate(ref, store, GroupDetailPage(playerRef, result.group.uuid, created))
@@ -62,6 +63,11 @@ class GroupCreatePage(
             }
             CANCEL -> navigate(ref, store, parent?.let { GroupDetailPage(playerRef, it) } ?: GroupsHomePage(playerRef))
         }
+    }
+
+    private fun failureMessage(error: GroupActionResult.Error): Message = when (error) {
+        GroupActionResult.Error.TOO_MANY_GROUPS -> error.toMessage().param("limit", groupsApi.maxTopLevelGroups)
+        else -> error.toMessage()
     }
 
     private companion object {

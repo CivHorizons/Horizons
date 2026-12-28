@@ -78,6 +78,59 @@ class GroupsAPITest {
         assertEquals("Pavia", loaded.getValue(reused.uuid).name)
     }
 
+    // --- limit on top-level groups ---
+
+    private val limitReached = CreateGroupResult.Failed(GroupActionResult.Error.TOO_MANY_GROUPS)
+
+    /**
+     * Create top-level groups owned by [player] until they have as many as they can create.
+     */
+    private fun fillLimit(player: UUID): List<Group> =
+        List(api.maxTopLevelGroups) { created(create(player, "Town$it")) }
+
+    @Test
+    fun `a player at the limit can't create more top-level groups, but can create subgroups`() {
+        val towns = fillLimit(alice)
+
+        assertEquals(limitReached, create(alice, "Icenia"))
+        assertFalse(api.isNameTaken(null, "Icenia"))
+        assertIs<CreateGroupResult.Created>(api.createSubgroup(alice, towns.first().uuid, "Vault"))
+        assertIs<CreateGroupResult.Created>(create(bob, "Icenia"))
+    }
+
+    @Test
+    fun `subgroups and deleted groups don't count towards the limit`() {
+        val towns = fillLimit(alice)
+        created(api.createSubgroup(alice, towns.first().uuid, "Vault"))
+
+        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, towns.last().uuid))
+
+        assertIs<CreateGroupResult.Created>(create(alice, "Icenia"))
+        assertEquals(limitReached, create(alice, "Pavia"))
+    }
+
+    @Test
+    fun `groups a player was made Owner of count, and other memberships don't`() {
+        val icenia = created(create(bob, "Icenia"))
+        join(icenia, alice, "Admin")
+        val towns = fillLimit(alice)
+
+        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, towns.last().uuid))
+        assertEquals(GroupActionResult.Success, icenia.setRole(bob, alice, icenia.roles.first().uuid))
+
+        assertEquals(limitReached, create(alice, "Pavia"))
+    }
+
+    @Test
+    fun `a player over the limit keeps their groups`() {
+        val towns = fillLimit(alice)
+        val icenia = created(create(bob, "Icenia"))
+        join(icenia, alice, "Owner")
+
+        assertEquals(limitReached, create(alice, "Pavia"))
+        assertEquals((towns + icenia).toSet(), api.getGroups(alice).values.toSet())
+    }
+
     // --- hierarchy ---
 
     private fun subgroup(parent: Group, name: String): CreateGroupResult =

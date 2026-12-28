@@ -16,6 +16,10 @@ class GroupsAPI(
      * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
      */
     val maxSubgroupDepth: Int = GroupsConfig.DEFAULT_MAX_SUBGROUP_DEPTH,
+    /**
+     * How many top-level groups a player can own before they can't create more. See [GroupsConfig.maxTopLevelGroups].
+     */
+    val maxTopLevelGroups: Int = GroupsConfig.DEFAULT_MAX_TOP_LEVEL_GROUPS,
 ) {
 
     /**
@@ -29,6 +33,11 @@ class GroupsAPI(
      * atomically, so two worlds can't give the same name to two siblings at once.
      */
     private val activeNames = ConcurrentHashMap<NameKey, UUID>()
+
+    /**
+     * Held while creating a top-level group, so a player can't pass the limit with two creations at once.
+     */
+    private val creationLock = Any()
 
     /**
      * Load every group from the database. Called once while the module sets up.
@@ -120,7 +129,8 @@ class GroupsAPI(
     /**
      * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
      *
-     * Fails if the name is invalid (see [Group.validateGroupName]) or another active group has it.
+     * Fails if the name is invalid (see [Group.validateGroupName]) or another active group has it, or if the player
+     * already owns [maxTopLevelGroups].
      */
     fun createNewGroup(playerRef: PlayerRef, name: String): CreateGroupResult =
         createNewGroup(playerRef.uuid, playerRef.username, name)
@@ -129,7 +139,20 @@ class GroupsAPI(
         val validName = Group.validateGroupName(name)
             ?: return CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
 
-        return addGroup(Group.createDefault(validName, creator, creatorName))
+        return synchronized(creationLock) {
+            if (countOwnedTopLevelGroups(creator) >= maxTopLevelGroups) {
+                CreateGroupResult.Failed(GroupActionResult.Error.TOO_MANY_GROUPS)
+            } else {
+                addGroup(Group.createDefault(validName, creator, creatorName))
+            }
+        }
+    }
+
+    /**
+     * How many active top-level groups [player] is an Owner of, whether they created them or were made Owner later.
+     */
+    private fun countOwnedTopLevelGroups(player: UUID): Int = groups.values.count {
+        !it.deleted && it.parent == null && it.directRoleOf(player)?.kind == Group.GroupRole.Kind.OWNER
     }
 
     /**

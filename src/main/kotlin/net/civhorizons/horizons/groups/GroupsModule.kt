@@ -25,6 +25,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             database.writer.register(GroupWriteDomain),
             database.writer.register(GroupInviteWriteDomain),
             config.maxSubgroupDepth,
+            config.maxTopLevelGroups,
         )
         api.load()
         val deleted = api.getGroups().values.count { it.deleted }
