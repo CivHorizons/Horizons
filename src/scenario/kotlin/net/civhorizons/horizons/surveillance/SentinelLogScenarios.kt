@@ -71,6 +71,20 @@ class SentinelLogScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a sentinel whose block was removed without being broken logs nothing`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
+
+        owner.placeReinforced(SENTINEL, BLOCK, group)
+        val sentinel = surveillanceAt(BLOCK) ?: fail("There is no active Sentinel at $BLOCK")
+        removeBlockSilently(BLOCK)
+
+        stranger.walk(NEAR)
+        expectNothingLogged(sentinel)
+    }
+
+    @Scenario
     fun `a refused break by a stranger isn't logged`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", FAR)

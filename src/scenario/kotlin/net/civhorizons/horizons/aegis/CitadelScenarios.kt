@@ -118,6 +118,19 @@ class CitadelScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a Citadel whose block was removed without being broken stops nobody`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", STRANGER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.place(STONE, PEDESTAL)
+        owner.placeReinforcedAegis(CITADEL, BLOCK, group)
+
+        removeBlockSilently(BLOCK)
+        stranger.place(STONE, INSIDE)
+        expectNoAegis(BLOCK)
+    }
+
+    @Scenario
     fun `a Citadel goes flat on a side a block is placed against, and back when it's broken`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val group = owner.createGroup("Keep")

@@ -16,6 +16,7 @@ import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSectio
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
 import net.civhorizons.horizons.util.BlockKey
 import org.joml.Vector3i
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -46,6 +47,7 @@ interface ReinforcementListener {
  * Positions are resolved to the origin of multi-block blocks (doors, chests, benches), so every part of the block
  * shares one reinforcement.
  */
+@Suppress("TooManyFunctions")
 class ReinforcementStore(
     private val sectionType: ComponentType<ChunkStore, BlockReinforcementSection>,
     private val crackedType: ResourceType<ChunkStore, CrackedSections>,
@@ -145,6 +147,16 @@ class ReinforcementStore(
             return null
         }
         return reinforcement
+    }
+
+    /**
+     * True if the block at [key] is loaded and no longer reinforced to [group].
+     *
+     * For modules whose blocks work only while reinforced, to notice one removed by something we can't intercept.
+     */
+    fun hasLostReinforcement(grid: ChunkGrid, key: BlockKey, group: UUID): Boolean {
+        val location = locate(grid, Vector3i(key.x, key.y, key.z)) ?: return false
+        return !location.isLoading && get(location)?.group != group
     }
 
     /**

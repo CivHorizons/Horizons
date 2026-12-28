@@ -82,7 +82,7 @@ class AegisService(
         val config = config
         val now = System.currentTimeMillis()
         val (x, y, z) = Triple(position.x, position.y, position.z)
-        val candidates = index.near(world, x, z).mapNotNull { entry ->
+        val (gone, candidates) = index.near(world, x, z).mapNotNull { entry ->
             val type = config.type(entry.aegis.kind)
             if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
             val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
@@ -90,7 +90,8 @@ class AegisService(
             if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
             Candidate(entry, type, group)
         }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
-            .filter { stillThere(grid, it.entry) }
+            .partition { reinforcements.hasLostReinforcement(grid, it.entry.key, it.entry.aegis.group) }
+        gone.forEach { remove(it.entry.key) }
 
         val payer = candidates.firstOrNull { !AegisRules.coolingDown(it.entry.aegis, it.type, now) }
             ?: return candidates.firstOrNull()?.let {
@@ -103,22 +104,6 @@ class AegisService(
     }
 
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
-
-    /**
-     * True unless the Aegis's block is loaded and has lost its reinforcement, such as a block removed by something
-     * reinforcement couldn't see. Such an Aegis is removed.
-     */
-    @Suppress("ReturnCount")
-    private fun stillThere(grid: ChunkGrid, entry: AegisIndex.Entry): Boolean {
-        val key = entry.key
-        val location = reinforcements.locate(grid, Vector3i(key.x, key.y, key.z)) ?: return true
-        if (location.isLoading) return true
-        // Reading drops a reinforcement left on an empty block, which removes the Aegis through [onRemoved]
-        val reinforcement = reinforcements.get(location)
-        if (reinforcement != null && reinforcement.group == entry.aegis.group) return true
-        if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
-        return false
-    }
 
     /**
      * The message telling [player] that [stopped] kept them from doing [action].
@@ -154,8 +139,10 @@ class AegisService(
         save(key, aegis)
     }
 
-    override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) {
-        val key = location.key
+    override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) =
+        remove(location.key)
+
+    private fun remove(key: BlockKey) {
         if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
     }
 

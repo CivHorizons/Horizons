@@ -129,6 +129,19 @@ class SentryAlertScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a sentry whose block was removed without being broken sets off no alert`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", FAR)
+        val group = owner.createGroup("Watch")
+
+        owner.placeReinforced(SENTRY, BLOCK, group)
+        removeBlockSilently(BLOCK)
+
+        stranger.walk(NEAR)
+        owner.expectNoChat(ALERT)
+    }
+
+    @Scenario
     fun `a member removed from the group sets off the sentry`() = scenario {
         val owner = puppet("Owner", OWNER_SPOT)
         val member = puppet("Member", FAR)

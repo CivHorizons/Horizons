@@ -1,6 +1,11 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection
+import com.hypixel.hytale.server.core.universe.world.SetBlockSettings
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations
+import com.hypixel.hytale.server.core.util.FillerBlockUtil
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
@@ -15,6 +20,7 @@ import kotlin.math.abs
  * The setup steps add and take away reinforcements directly, through the reinforcement service. Puppets play out the
  * items and the damage a player would use.
  */
+@Suppress("TooManyFunctions")
 interface ReinforcementSteps : ScenarioContext {
 
     val reinforcements: ReinforcementService get() = Horizons.instance.reinforcementModule.service
@@ -63,6 +69,24 @@ interface ReinforcementSteps : ScenarioContext {
      */
     fun removeReinforcement(at: Pos) = action("Remove the reinforcement at $at") {
         onWorld { blockLocation(at)?.let(reinforcements.store::remove) }
+    }
+
+    /**
+     * Remove the block at [at] without breaking it, as a world-editing command does: no event says it's gone.
+     */
+    fun removeBlockSilently(at: Pos) {
+        action("Remove the block at $at without breaking it") {
+            onWorld {
+                val location = checkNotNull(blockLocation(at)) { "There is no block at $at" }
+                val origin = location.origin
+                BlockOperations.setBlock(
+                    location.grid, location.sectionRef, origin.x, origin.y, origin.z,
+                    BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER,
+                    SetBlockSettings.NONE,
+                )
+            }
+        }
+        expectBlock(at, null)
     }
 
     /**

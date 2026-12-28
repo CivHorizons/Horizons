@@ -59,15 +59,18 @@ class SurveillanceService(
     }
 
     /**
-     * The loaded blocks in range of world position [x], [y], [z].
+     * The loaded blocks in range of world position [x], [y], [z]. Any found to be gone are removed.
      */
     fun inRange(world: World, x: Int, y: Int, z: Int): List<Found> {
         val config = config
         val worldId = world.worldConfig.uuid
         return sectionsAround(world, x, y, z, config.maxRadius).flatMap { section ->
-            section.entries
+            val (gone, active) = section.entries
                 .filter { (pos, block) -> SurveillanceRules.contains(pos, config.radius(block.kind), x, y, z) }
                 .map { (pos, block) -> Found(BlockKey(worldId, pos.x, pos.y, pos.z), block) }
+                .partition { reinforcements.hasLostReinforcement(world.chunkStore, it.key, it.block.group) }
+            gone.forEach { remove(section, it.key) }
+            active
         }
     }
 
@@ -150,7 +153,10 @@ class SurveillanceService(
     override fun onRemoved(location: ReinforcementStore.Location, removed: BlockReinforcement) {
         SurveillanceKind.ofBlock(removed.blockId) ?: return
         val section = location.grid.store.getComponent(location.sectionRef, sectionType) ?: return
-        val key = location.key
+        remove(section, location.key)
+    }
+
+    private fun remove(section: SurveillanceSection, key: BlockKey) {
         // Removed while loading too, so what the loader brings can't bring it back
         section.remove(key.pos)
         // Its log goes with it

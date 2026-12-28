@@ -20,9 +20,16 @@ interface SurveillanceSteps : ReinforcementSteps {
      */
     fun sentinelLog(at: Pos): List<LogEntry> {
         val found = onWorld { blockLocation(at)?.let(surveillance::at) } ?: fail("There is no Sentinel at $at")
+        return sentinelLog(found)
+    }
+
+    /**
+     * The log of [sentinel], which may be gone since it was found.
+     */
+    fun sentinelLog(sentinel: SurveillanceService.Found): List<LogEntry> {
         val log = CompletableFuture<List<LogEntry>?>()
-        surveillance.loadLog(world, found.block.id) { log.complete(it) }
-        return log.await() ?: fail("The log of the Sentinel at $at couldn't be loaded")
+        surveillance.loadLog(world, sentinel.block.id) { log.complete(it) }
+        return log.await() ?: fail("The log of ${sentinel.block.name} couldn't be loaded")
     }
 
     /**
@@ -39,6 +46,21 @@ interface SurveillanceSteps : ReinforcementSteps {
             do {
                 val logged = sentinelLog(at).filter { it.player == player.uuid && it.action in actions }
                 if (logged.isNotEmpty()) fail("It logged ${logged.joinToString { it.action.name.lowercase() }}")
+                Thread.sleep(POLL_MS)
+            } while (System.currentTimeMillis() < deadline)
+        }
+
+    /**
+     * Expect [sentinel], which may be gone since it was found, to log nothing at all during [during].
+     */
+    fun expectNothingLogged(sentinel: SurveillanceService.Found, during: Duration = 1.seconds) =
+        expect("${sentinel.block.name} logs nothing") {
+            val deadline = System.currentTimeMillis() + during.inWholeMilliseconds
+            do {
+                val logged = sentinelLog(sentinel)
+                if (logged.isNotEmpty()) {
+                    fail("It logged ${logged.joinToString { "${it.username}: ${it.action.name.lowercase()}" }}")
+                }
                 Thread.sleep(POLL_MS)
             } while (System.currentTimeMillis() < deadline)
         }
