@@ -28,13 +28,15 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.core.util.FillerBlockUtil
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.player
 import org.joml.Vector3d
 import org.joml.Vector3i
 
 /**
- * The game's door interaction, which opens both halves of a double door at once. A half the player may not open stays
- * as it is, and only the one they used moves.
+ * The game's door interaction, which opens both halves of a double door at once and knocks down plants and other soft
+ * blocks in their way. A half the player may not open stays as it is, and only the one they used moves. A reinforced
+ * soft block is in the way like a solid one.
  */
 class ReinforcementDoorInteraction(private val service: ReinforcementService) : DoorInteraction() {
 
@@ -51,30 +53,52 @@ class ReinforcementDoorInteraction(private val service: ReinforcementService) : 
         val player = context.player(commandBuffer)
         val door = Door.at(chunkGrid, targetBlock)
         val otherHalf = door?.otherHalf()
-        if (player == null || otherHalf == null || service.useRefusal(chunkGrid, otherHalf, player.uuid) == null) {
+        val isLocked = player != null && otherHalf != null &&
+            service.useRefusal(chunkGrid, otherHalf.position, player.uuid) != null
+        val moving = if (isLocked) listOfNotNull(door) else listOfNotNull(door, otherHalf)
+        if (door == null || !isLocked && moving.all { it.isClearOfReinforced() }) {
             super.interactWithBlock(
                 world, commandBuffer, type, context, itemInHand, chunkGrid, targetBlock, cooldownHandler,
             )
             return
         }
 
-        val target = targetState(door, context, commandBuffer)
+        val target = targetState(moving, context, commandBuffer)
         if (target == null) {
             context.state.state = InteractionState.Failed
         } else {
+            moving.drop(1).forEach { it.moveTo(mirrored(target), commandBuffer) }
             door.moveTo(target, commandBuffer)?.let { playSound(door, it, context, commandBuffer) }
         }
     }
 
     /**
-     * The state using [door] puts it in: shut if it's open, otherwise away from the player, or towards them when
-     * something is in the way. Null if it can't move.
+     * The state the other half of a double door takes when the used one takes [state].
+     */
+    private fun mirrored(state: DoorState): DoorState =
+        if (isHorizontal) state else DoorBlockUtils.getOppositeDoorState(state)
+
+    /**
+     * Whether nothing reinforced is anywhere this door could move to.
+     */
+    private fun Door.isClearOfReinforced(): Boolean {
+        val targets = if (state == DoorState.CLOSED) OPEN_STATES else listOf(DoorState.CLOSED)
+        return targets.all { service.store.isUnreinforced(grid, spaceFor(it)) }
+    }
+
+    private fun Door.canMoveTo(target: DoorState): Boolean =
+        hasRoomFor(target) && service.store.isUnreinforced(grid, spaceFor(target))
+
+    /**
+     * The state using the first of [moving] puts it in: shut if it's open, otherwise away from the player, or towards
+     * them when something is in the way of either half. Null if it can't move.
      */
     private fun targetState(
-        door: Door,
+        moving: List<Door>,
         context: InteractionContext,
         commandBuffer: CommandBuffer<EntityStore>,
     ): DoorState? {
+        val door = moving.first()
         val from = commandBuffer.getComponent(context.entity, TransformComponent.getComponentType())?.position
         val wanted = when {
             door.state != DoorState.CLOSED -> DoorState.CLOSED
@@ -83,9 +107,10 @@ class ReinforcementDoorInteraction(private val service: ReinforcementService) : 
             else -> DoorState.OPENED_IN
         }
         val opposite = DoorBlockUtils.getOppositeDoorState(wanted)
+        fun canMove(target: DoorState) = door.canMoveTo(target) && moving.drop(1).all { it.canMoveTo(mirrored(target)) }
         return when {
-            door.canMoveTo(wanted) -> wanted
-            !isHorizontal && door.canMoveTo(opposite) -> opposite
+            canMove(wanted) -> wanted
+            !isHorizontal && canMove(opposite) -> opposite
             else -> {
                 if (wanted != DoorState.CLOSED) door.rattle()
                 null
@@ -123,11 +148,11 @@ class ReinforcementDoorInteraction(private val service: ReinforcementService) : 
             closedHitboxIndex()?.let { BlockBoundingBoxes.getAssetMap().getAsset(it) }
 
         /**
-         * Where the game finds the door that moves along with this one: a mirrored door of the same size beside it,
-         * open as far the other way.
+         * The door that the game moves along with this one: a mirrored door of the same size beside it, open as far the
+         * other way.
          */
         @Suppress("ReturnCount")
-        fun otherHalf(): Vector3i? {
+        fun otherHalf(): Door? {
             val unrotated = closedHitbox()?.get(Rotation.None, Rotation.None, Rotation.None) ?: return null
             val width = unrotated.boundingBox.max.x.toInt()
             val offset = MathUtil.rotateVectorYAxis(Vector3i(width * 2 - 1, 0, 0), yaw.degrees, false)
@@ -138,11 +163,22 @@ class ReinforcementDoorInteraction(private val service: ReinforcementService) : 
                 ?.getFiller(position.x, position.y, position.z) == FillerBlockUtil.NO_FILLER
             val moves = isOrigin && other.doorState == DoorBlockUtils.getOppositeDoorState(state) &&
                 closedHitboxIndex(other.blockType) == closedHitboxIndex()
-            return position.takeIf { moves }
+            return if (moves) at(grid, position) else null
         }
 
-        fun canMoveTo(target: DoorState): Boolean =
+        /**
+         * Whether nothing solid is in the way of moving to [target].
+         */
+        fun hasRoomFor(target: DoorState): Boolean =
             DoorBlockUtils.canOpenDoor(grid, position, DoorBlockUtils.getInteractionState(state, target))
+
+        /**
+         * Every position the door would newly cover by moving to [target].
+         */
+        fun spaceFor(target: DoorState): Set<Vector3i> {
+            val moved = blockType.getBlockForState(DoorBlockUtils.getInteractionState(state, target))
+            return moved?.footprint(position, rotation).orEmpty() - blockType.footprint(position, rotation)
+        }
 
         /**
          * The block the door became, or null if it couldn't change.
@@ -223,6 +259,7 @@ class ReinforcementDoorInteraction(private val service: ReinforcementService) : 
         const val ID = "Door"
 
         private const val DOOR_BLOCKED = "DoorBlocked"
+        private val OPEN_STATES = listOf(DoorState.OPENED_IN, DoorState.OPENED_OUT)
 
         fun codec(service: ReinforcementService): BuilderCodec<ReinforcementDoorInteraction> = BuilderCodec.builder(
             ReinforcementDoorInteraction::class.java,
