@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.ui.toMessage
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindValueChanged
@@ -136,9 +137,9 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
                 val groupId = data.target?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return
                 val group = alertGroups().find { it.uuid == groupId } ?: return refresh()
                 val muted = !service.isMuted(playerRef.uuid, group.uuid)
-                service.setMuted(playerRef.uuid, group.uuid, muted)
+                val result = service.setMuted(playerRef.uuid, group.uuid, muted)
                 val key = if (muted) "tab.alerts.muted" else "tab.alerts.unmuted"
-                refresh(surveillanceTranslation(key).param("group", group.path))
+                refresh(result.toMessage { surveillanceTranslation(key).param("group", group.path) })
             }
         }
     }

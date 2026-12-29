@@ -90,6 +90,40 @@ class MapVisibilityScenarios : ScenarioSuite {
         expectHidden(guest, citizen)
     }
 
+    @Scenario
+    fun `a member can hide from a group in its menu, and show again`() = scenario {
+        val owner = puppet("Owner")
+        val member = puppet("Member", near = owner)
+        val group = owner.createGroup("Watch", member)
+        expectSees(owner, member)
+
+        val page = member.openGroup(group)
+        page.click(HIDE_CHECKBOX)
+        page.expectTextContaining("#Status", "now hidden from")
+        expectHidden(owner, member)
+        expectSees(member, owner)
+
+        page.click(HIDE_CHECKBOX)
+        expectSees(owner, member)
+    }
+
+    @Scenario
+    fun `hiding from a group also hides from its subgroups`() = scenario {
+        val owner = puppet("Owner")
+        val member = puppet("Member", near = owner)
+        val keep = owner.createGroup("Keep", member)
+        val vault = owner.createSubgroup(keep, "Vault")
+        expectSees(owner, member)
+
+        val page = member.openGroup(keep)
+        page.click(HIDE_CHECKBOX)
+        expectHidden(owner, member)
+        // The subgroup's page says why, and its checkbox is fixed
+        page.click(page.selectorFor(vault.uuid.toString(), "#SidebarGroupList["))
+        member.expectPage("GroupDetailPage")
+            .expectTextContaining("#MapOptOut[0] #Description", "which covers its subgroups")
+    }
+
     private fun Actor.sees(other: Actor): Boolean =
         "Player-${other.uuid}" in playerRef.worldMapTracker.sentMarkers
 
@@ -100,4 +134,8 @@ class MapVisibilityScenarios : ScenarioSuite {
         eventually("${viewer.name} doesn't see ${other.name} on the map", explain = { "They do" }) {
             !viewer.sees(other)
         }
+
+    private companion object {
+        const val HIDE_CHECKBOX = "#MapOptOut[0] #CheckBox"
+    }
 }

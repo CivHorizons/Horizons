@@ -32,6 +32,11 @@ Group {
         LayoutMode: Top;
       }
     }
+
+    Group #MapOptOut {
+      LayoutMode: Top;
+      Anchor: (Top: 12);
+    }
   }
 
   // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't

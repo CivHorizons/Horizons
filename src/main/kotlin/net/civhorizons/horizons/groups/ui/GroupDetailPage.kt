@@ -57,6 +57,7 @@ class GroupDetailPage(
 
         buildMembers(group, commands, events)
         buildInvites(group, canInvite, commands, events)
+        MapOptOutRow.build(playerRef, groupsService, group, commands, events)
 
         commands.set("#NewSubgroupButton.Visible", canCreateSubgroup)
         if (canCreateSubgroup) {
@@ -186,6 +187,8 @@ class GroupDetailPage(
         }
     }
 
+    // One branch per control on the page
+    @Suppress("CyclomaticComplexMethod")
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
         val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
@@ -202,6 +205,7 @@ class GroupDetailPage(
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
             RESET -> data.targetUuid()?.let { setRole(group, it, group.inheritedRoleOf(it)?.uuid?.toString()) }
             REVOKE -> data.targetUuid()?.let { revokeInvite(group, it) }
+            MapOptOutRow.TOGGLE -> refresh(MapOptOutRow.toggle(playerRef, groupsService, group))
         }
     }
 

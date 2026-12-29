@@ -62,6 +62,11 @@ ui.detail.roles=Roles
 ui.detail.newsubgroup=New Subgroup
 ui.detail.inherited=Inherited
 ui.detail.overridden=Overridden
+ui.detail.hideonmap=Hide Me on the Map
+ui.detail.hideonmap.description=Members of this group and its subgroups can't see you on the map or compass, unless you share another group, such as its parent.
+ui.detail.hideonmap.parent=You're hidden from "{name}", which covers its subgroups.
+ui.detail.hideonmap.hidden=You're now hidden from "{name}" on the map.
+ui.detail.hideonmap.shown="{name}" can see you on the map again.
 
 ui.roles.title=Roles
 ui.roles.members={count} members

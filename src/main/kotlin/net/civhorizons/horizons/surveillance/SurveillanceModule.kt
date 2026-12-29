@@ -9,7 +9,6 @@ import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 import net.civhorizons.horizons.surveillance.data.SurveillanceBlockWriteDomain
 import net.civhorizons.horizons.surveillance.data.SurveillanceLoader
 import net.civhorizons.horizons.surveillance.data.SurveillanceLogWriteDomain
-import net.civhorizons.horizons.surveillance.data.SurveillanceMuteWriteDomain
 import net.civhorizons.horizons.surveillance.data.SurveillanceRepository
 import net.civhorizons.horizons.surveillance.system.EnsureSurveillanceSectionSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceBreakSystem
@@ -48,7 +47,6 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         val database = horizons.databaseModule
         val blockWrites = database.writer.register(SurveillanceBlockWriteDomain)
         val logWrites = database.writer.register(SurveillanceLogWriteDomain)
-        val muteWrites = database.writer.register(SurveillanceMuteWriteDomain)
         val repository = SurveillanceRepository(database.dataSource)
 
         loader = SurveillanceLoader(
@@ -67,14 +65,12 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             sectionType,
             blockWrites,
             logWrites,
-            muteWrites,
             repository,
             database.loaderExecutor,
             horizons.groupsModule.service,
             reinforcement.store,
             config,
         )
-        service.loadMutes(repository.loadMutes())
         reinforcement.hooks.addListener(service)
 
         val systemMetrics = horizons.metricsModule.systemMetrics

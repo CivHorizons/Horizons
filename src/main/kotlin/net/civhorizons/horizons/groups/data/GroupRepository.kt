@@ -10,6 +10,7 @@ import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupInviteData
 import net.civhorizons.horizons.groups.model.Group.GroupMembershipData
 import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import java.sql.Connection
 import java.sql.Timestamp
 import java.util.EnumMap
@@ -73,6 +74,22 @@ class GroupRepository(private val dataSource: DataSource) {
             )
         }
         groups
+    }
+
+    /**
+     * The settings of every player who has changed any, for each of their groups.
+     */
+    fun loadSettings(): Map<PlayerGroupSettings.Key, PlayerGroupSettings> = dataSource.connection.use { connection ->
+        val result = HashMap<PlayerGroupSettings.Key, PlayerGroupSettings>()
+        connection.query(
+            "SELECT player_id, group_id, alerts_muted, hidden_on_map FROM group_player_settings",
+        ) { row ->
+            result[PlayerGroupSettings.Key(row.uuid("player_id"), row.uuid("group_id"))] = PlayerGroupSettings(
+                alertsMuted = row.getBoolean("alerts_muted"),
+                hiddenOnMap = row.getBoolean("hidden_on_map"),
+            )
+        }
+        result
     }
 
     companion object {
@@ -235,6 +252,28 @@ object GroupInviteWriteDomain : WriteDomain<UUID, InviteRecord> {
                 record.acceptedAt?.let(::Timestamp), record.declinedAt?.let(::Timestamp),
                 record.revokedAt?.let(::Timestamp), record.revokedBy, record.supersededAt?.let(::Timestamp),
             )
+        }
+    }
+}
+
+/**
+ * Saves players' settings for their groups.
+ *
+ * Register it after [GroupWriteDomain], since settings reference groups.
+ */
+object PlayerGroupSettingsWriteDomain : WriteDomain<PlayerGroupSettings.Key, PlayerGroupSettings> {
+    override val name = "player group settings"
+
+    override fun flush(connection: Connection, batch: Map<PlayerGroupSettings.Key, PlayerGroupSettings>) {
+        connection.batch(
+            """
+            INSERT INTO group_player_settings (player_id, group_id, alerts_muted, hidden_on_map) VALUES (?, ?, ?, ?)
+            ON CONFLICT (player_id, group_id) DO UPDATE SET
+                alerts_muted = excluded.alerts_muted, hidden_on_map = excluded.hidden_on_map
+            """.trimIndent(),
+            batch.entries,
+        ) { (key, settings) ->
+            arrayOf<Any?>(key.player, key.group, settings.alertsMuted, settings.hiddenOnMap)
         }
     }
 }

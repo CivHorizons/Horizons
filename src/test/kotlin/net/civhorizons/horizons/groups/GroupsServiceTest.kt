@@ -5,11 +5,13 @@ import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
 import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.util.UUID
@@ -39,6 +41,7 @@ class GroupsServiceTest {
             GroupRepository(TestDatabase.dataSource),
             writer.register(GroupWriteDomain),
             writer.register(GroupInviteWriteDomain),
+            writer.register(PlayerGroupSettingsWriteDomain),
         )
     }
 
@@ -51,6 +54,7 @@ class GroupsServiceTest {
             GroupRepository(TestDatabase.dataSource),
             other.register(GroupWriteDomain),
             other.register(GroupInviteWriteDomain),
+            other.register(PlayerGroupSettingsWriteDomain),
         ).also { it.load() }
     }
 
@@ -413,6 +417,9 @@ class GroupsServiceTest {
         assertEquals(GroupActionResult.Success, service.acceptInvite(player, "Player", uuid))
     }
 
+    private fun setHidden(player: UUID, group: UUID, hidden: Boolean): GroupActionResult =
+        service.changeSettings(player, group) { it.copy(hiddenOnMap = hidden) }
+
     @Test
     fun `members of a group and guests of its subgroup see each other, but guests of siblings don't`() {
         val farmer = UUID.randomUUID()
@@ -436,5 +443,81 @@ class GroupsServiceTest {
 
         assertEquals(GroupActionResult.Success, service.deleteGroup(alice, icenia.uuid))
         assertTrue(isHidden(alice))
+    }
+
+    @Test
+    fun `hiding from a group covers its subgroups, but not its parent or other groups`() {
+        val icenia = created(create(alice, "Icenia"))
+        icenia.add(bob)
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val isHidden = MapVisibilityListener(service).hiddenFrom(alice)
+
+        // Alice still sees Bob through Icenia
+        assertEquals(GroupActionResult.Success, setHidden(bob, vault.uuid, true))
+        assertFalse(isHidden(bob))
+
+        assertEquals(GroupActionResult.Success, setHidden(bob, icenia.uuid, true))
+        assertTrue(isHidden(bob))
+        assertTrue(alice in service.getMembersSeenBy(bob))
+
+        val other = created(create(alice, "Other"))
+        other.add(bob)
+        assertFalse(isHidden(bob))
+    }
+
+    @Test
+    fun `hiding from a group is saved, and so is showing again`() {
+        val icenia = created(create(alice, "Icenia"))
+        icenia.add(bob)
+
+        setHidden(bob, icenia.uuid, true)
+        assertTrue(writer.flushOnce())
+        assertFalse(bob in reload().getMembersSeenBy(alice))
+
+        setHidden(bob, icenia.uuid, false)
+        assertTrue(writer.flushOnce())
+        assertTrue(bob in reload().getMembersSeenBy(alice))
+    }
+
+    @Test
+    fun `only members can hide from a group`() {
+        val icenia = created(create(alice, "Icenia"))
+
+        assertEquals(
+            GroupActionResult.Error.NOT_FOUND,
+            setHidden(bob, icenia.uuid, true),
+        )
+    }
+
+    @Test
+    fun `hiding from a parent stops counting once the player no longer belongs to it`() {
+        val icenia = created(create(alice, "Icenia"))
+        icenia.add(bob)
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        // A higher role of his own on the Vault, which he keeps when he's removed from Icenia
+        vault.membership[bob] = Group.GroupMembershipData(setOf(icenia.roles.first { it.name == "Admin" }.uuid), "Bob")
+        setHidden(bob, icenia.uuid, true)
+        assertFalse(bob in service.getMembersSeenBy(alice))
+
+        icenia.membership.remove(bob)
+        assertTrue(bob in service.getMembersSeenBy(alice))
+        setHidden(bob, vault.uuid, true)
+        assertFalse(bob in service.getMembersSeenBy(alice))
+        setHidden(bob, vault.uuid, false)
+        assertTrue(bob in service.getMembersSeenBy(alice))
+    }
+
+    @Test
+    fun `a player's settings for a group are their own, and changing one keeps the others`() {
+        val icenia = created(create(alice, "Icenia"))
+        icenia.add(bob)
+        service.changeSettings(bob, icenia.uuid) { it.copy(alertsMuted = true) }
+        assertTrue(writer.flushOnce())
+        setHidden(bob, icenia.uuid, true)
+        assertTrue(writer.flushOnce())
+
+        val loaded = reload()
+        assertEquals(PlayerGroupSettings(alertsMuted = true, hiddenOnMap = true), loaded.getSettings(bob, icenia.uuid))
+        assertEquals(PlayerGroupSettings(), loaded.getSettings(alice, icenia.uuid))
     }
 }

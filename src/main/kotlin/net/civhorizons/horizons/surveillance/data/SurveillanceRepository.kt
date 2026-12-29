@@ -7,7 +7,6 @@ import net.civhorizons.horizons.database.sql.uuid
 import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.horizons.surveillance.model.LogEntry
-import net.civhorizons.horizons.surveillance.model.Mute
 import net.civhorizons.horizons.surveillance.model.SurveillanceBlock
 import net.civhorizons.horizons.surveillance.model.SurveillanceChange
 import net.civhorizons.horizons.surveillance.model.SurveillanceKind
@@ -110,16 +109,6 @@ class SurveillanceRepository(private val dataSource: DataSource) {
                     z = row.getInt("z"),
                     detail = row.getString("detail"),
                 )
-            }
-        }
-        return result
-    }
-
-    fun loadMutes(): Set<Mute> {
-        val result = HashSet<Mute>()
-        dataSource.connection.use { connection ->
-            connection.query("SELECT player_id, group_id FROM surveillance_mute") { row ->
-                result += Mute(row.uuid("player_id"), row.uuid("group_id"))
             }
         }
         return result
@@ -235,24 +224,5 @@ object SurveillanceLogWriteDomain : WriteDomain<UUID, LogEntry> {
                 entry.x, entry.y, entry.z, entry.detail, entry.block,
             )
         }
-    }
-}
-
-/**
- * Saves mutes: true adds one, false removes it. Register it after
- * [net.civhorizons.horizons.groups.data.GroupWriteDomain], since mutes reference groups.
- */
-object SurveillanceMuteWriteDomain : WriteDomain<Mute, Boolean> {
-    override val name = "surveillance mutes"
-
-    override fun flush(connection: Connection, batch: Map<Mute, Boolean>) {
-        connection.batch(
-            "INSERT INTO surveillance_mute (player_id, group_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-            batch.filterValues { it }.keys,
-        ) { arrayOf<Any?>(it.player, it.group) }
-        connection.batch(
-            "DELETE FROM surveillance_mute WHERE player_id = ? AND group_id = ?",
-            batch.filterValues { !it }.keys,
-        ) { arrayOf<Any?>(it.player, it.group) }
     }
 }

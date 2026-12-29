@@ -7,6 +7,7 @@ import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
@@ -30,6 +31,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             GroupRepository(database.dataSource),
             database.writer.register(GroupWriteDomain),
             database.writer.register(GroupInviteWriteDomain),
+            database.writer.register(PlayerGroupSettingsWriteDomain),
             config.maxSubgroupDepth,
             config.maxTopLevelGroups,
         )

@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
@@ -16,7 +17,6 @@ import net.civhorizons.horizons.surveillance.data.ListedBlock
 import net.civhorizons.horizons.surveillance.data.SurveillanceRepository
 import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.horizons.surveillance.model.LogEntry
-import net.civhorizons.horizons.surveillance.model.Mute
 import net.civhorizons.horizons.surveillance.model.SurveillanceBlock
 import net.civhorizons.horizons.surveillance.model.SurveillanceChange
 import net.civhorizons.horizons.surveillance.model.SurveillanceKind
@@ -33,8 +33,8 @@ import java.util.concurrent.Executor
 /**
  * Sentries and Sentinels: which are where, what they see, and who hears about it. Shared by the surveillance systems.
  *
- * Blocks are read from loaded [SurveillanceSection]s and only touched on their world's thread. Mutes and alert
- * cooldowns span worlds, so they are concurrent.
+ * Blocks are read from loaded [SurveillanceSection]s and only touched on their world's thread. Alert cooldowns
+ * span worlds, so they are concurrent.
  */
 // Guard clauses read as the conditions for each effect
 @Suppress("TooManyFunctions", "ReturnCount")
@@ -42,15 +42,12 @@ class SurveillanceService(
     private val sectionType: ComponentType<ChunkStore, SurveillanceSection>,
     private val blockWrites: DatabaseWriter.Channel<BlockKey, SurveillanceChange>,
     private val logWrites: DatabaseWriter.Channel<UUID, LogEntry>,
-    private val muteWrites: DatabaseWriter.Channel<Mute, Boolean>,
     private val repository: SurveillanceRepository,
     private val executor: Executor,
     val groupsService: GroupsService,
     val reinforcements: ReinforcementStore,
     val config: SurveillanceConfig,
 ) : ReinforcementListener {
-
-    private val mutes: MutableSet<Mute> = ConcurrentHashMap.newKeySet()
 
     // When each player last set off an alert from each block
     private val lastAlerts = ConcurrentHashMap<AlertKey, Long>()
@@ -62,10 +59,6 @@ class SurveillanceService(
      */
     class Found(val key: BlockKey, val block: SurveillanceBlock) {
         val pos: BlockPos get() = key.pos
-    }
-
-    fun loadMutes(loaded: Set<Mute>) {
-        mutes.addAll(loaded)
     }
 
     /**
@@ -248,17 +241,14 @@ class SurveillanceService(
             .param("z", pos.z)
         // Everyone who belongs to the group, through a parent too, but not those only on its subgroups
         group.members
-            .filter { it != intruder.uuid && SurveillanceRules.hearsAlerts(group, it, mutes) }
+            .filter { it != intruder.uuid && SurveillanceRules.hearsAlerts(group, it, isMuted(it, group.uuid)) }
             .forEach { member -> Universe.get().getPlayer(member)?.sendMessage(message) }
     }
 
-    fun isMuted(player: UUID, group: UUID): Boolean = Mute(player, group) in mutes
+    fun isMuted(player: UUID, group: UUID): Boolean = groupsService.getSettings(player, group).alertsMuted
 
-    fun setMuted(player: UUID, group: UUID, muted: Boolean) {
-        val mute = Mute(player, group)
-        val changed = if (muted) mutes.add(mute) else mutes.remove(mute)
-        if (changed) muteWrites.enqueue(mute, muted)
-    }
+    fun setMuted(player: UUID, group: UUID, muted: Boolean): GroupActionResult =
+        groupsService.changeSettings(player, group) { it.copy(alertsMuted = muted) }
 
     /**
      * Forget a player who has left.
