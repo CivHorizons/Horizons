@@ -12,6 +12,7 @@ import net.civhorizons.horizons.aegis.AegisModule
 import net.civhorizons.horizons.chat.ChatModule
 import net.civhorizons.horizons.database.DatabaseModule
 import net.civhorizons.horizons.groups.GroupsModule
+import net.civhorizons.horizons.hud.HudModule
 import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.metrics.MetricsModule
 import net.civhorizons.horizons.player.PlayerModule
@@ -43,6 +44,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val aegisModule = add(AegisModule(this))
     val worldModule = add(WorldModule(this))
     val chatModule = add(ChatModule(this))
+    val hudModule = add(HudModule(this))
 
     // Last, so metrics can only be read once every module has registered theirs
     val metricsModule = add(MetricsModule(this))

@@ -2,6 +2,7 @@ package net.civhorizons.horizons
 
 import net.civhorizons.horizons.aegis.AegisSteps
 import net.civhorizons.horizons.groups.GroupSteps
+import net.civhorizons.horizons.hud.HudSteps
 import net.civhorizons.horizons.menu.MenuSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.surveillance.SurveillanceSteps
@@ -20,6 +21,7 @@ fun scenario(body: HorizonsScenarioContext.() -> Unit): ScenarioScript = puppetS
 class HorizonsScenarioContext(base: ScenarioContext) :
     ScenarioContext by base,
     GroupSteps,
+    HudSteps,
     MenuSteps,
     ReinforcementSteps,
     SurveillanceSteps,

@@ -19,6 +19,7 @@ import net.civhorizons.horizons.groups.GroupRoleScenarios
 import net.civhorizons.horizons.groups.MapVisibilityScenarios
 import net.civhorizons.horizons.groups.SubgroupPageScenarios
 import net.civhorizons.horizons.groups.SubgroupScenarios
+import net.civhorizons.horizons.hud.StatusHudScenarios
 import net.civhorizons.horizons.menu.MenuScenarios
 import net.civhorizons.horizons.player.WelcomeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
@@ -96,6 +97,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ChatScenarios())
         scenarios.suite(AnnouncementScenarios())
         scenarios.suite(MenuScenarios())
+        scenarios.suite(StatusHudScenarios())
 
         scenarios.suite(ForgottenTempleScenarios())
         scenarios.suite(TeleporterScenarios())
