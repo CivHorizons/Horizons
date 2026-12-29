@@ -16,10 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
 class Group(
     var uuid: UUID = UUID.randomUUID(),
     var name: String = "",
-    /**
-     * The group this is a subgroup of, or null for a top-level group.
-     */
-    val parent: UUID? = null,
+    parent: UUID? = null,
 
     roles: Array<GroupRole> = arrayOf(),
     var membership: MutableMap<UUID, GroupMembershipData> = ConcurrentHashMap(),
@@ -33,14 +30,22 @@ class Group(
 ) {
 
     /**
+     * The UUID of the group this is a subgroup of, or null for a top-level group.
+     */
+    @Volatile
+    var parent: UUID? = parent
+        private set
+
+    /**
      * The group this is a subgroup of. GroupsService links it when the group is loaded or added: until then a group
      * stands alone, as its own top-level group.
      */
+    @Volatile
     var parentGroup: Group? = null
         internal set
 
     /**
-     * This group, then its parents up to the top-level group. Parents are fixed when a group is created, so the
+     * This group, then its parents up to the top-level group. A group never moves below itself, so the
      * chain can't loop.
      */
     val lineage: Sequence<Group> get() = generateSequence(this) { it.parentGroup }
@@ -311,6 +316,26 @@ class Group(
         val allowed = parentGroup?.hasPermission(actor, GroupPermission.MANAGE_SUBGROUPS)
             ?: hasPermission(actor, GroupPermission.DELETE_GROUP)
         return if (allowed) GroupActionResult.Success else GroupActionResult.Error.NO_PERMISSION
+    }
+
+    /**
+     * Whether [actor] may move this group below [destination]. A group stays below its top-level group, and only an
+     * Owner of that one can move it: a role on part of the tree isn't enough.
+     */
+    fun canMoveTo(actor: UUID, destination: Group): GroupActionResult = when {
+        topLevel.roleOf(actor)?.kind != GroupRole.Kind.OWNER -> GroupActionResult.Error.NO_PERMISSION
+        this in destination.lineage -> GroupActionResult.Error.MOVED_INTO_ITSELF
+        destination.topLevel !== topLevel -> GroupActionResult.Error.OTHER_TOP_LEVEL
+        destination === parentGroup -> GroupActionResult.Error.ALREADY_THERE
+        else -> GroupActionResult.Success
+    }
+
+    /**
+     * Put this group below [destination], once [canMoveTo] allows it.
+     */
+    internal fun moveTo(destination: Group) {
+        parentGroup = destination
+        parent = destination.uuid
     }
 
     /**

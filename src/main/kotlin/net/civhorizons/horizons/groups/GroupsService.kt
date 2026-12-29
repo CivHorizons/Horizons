@@ -8,6 +8,7 @@ import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.groups.model.MovePreview
 import net.civhorizons.horizons.groups.model.PermissionRegistry
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import net.civhorizons.horizons.groups.model.RolePermission
@@ -152,12 +153,17 @@ class GroupsService(
         change: (PlayerGroupSettings) -> PlayerGroupSettings,
     ): GroupActionResult {
         val group = getMemberGroup(player, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        // Held so the group can't move meanwhile, which carries some settings over
+        synchronized(group.topLevel) { updateSettings(player, group, change) }
+        return GroupActionResult.Success
+    }
+
+    private fun updateSettings(player: UUID, group: Group, change: (PlayerGroupSettings) -> PlayerGroupSettings) {
         settings.compute(PlayerGroupSettings.Key(player, group.uuid)) { key, current ->
             // Queued in here, so two changes at once are saved in the order they were made
             change(current ?: PlayerGroupSettings()).also { settingsWrites.enqueue(key, it) }
         }
         changes.incrementAndGet()
-        return GroupActionResult.Success
     }
 
     /**
@@ -264,7 +270,7 @@ class GroupsService(
      * Add a new group and save it, if its parent is active and no sibling has its name.
      */
     internal fun addGroup(group: Group): CreateGroupResult = when {
-        group.parent != null && getActiveGroup(group.parent) == null ->
+        group.parent?.let { getActiveGroup(it) == null } == true ->
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
         group.parent != null && group.ownRoles.isNotEmpty() ->
             error("Subgroup ${group.name} has roles of its own: a tree's roles belong to its top-level group")
@@ -443,6 +449,115 @@ class GroupsService(
                         activeNames.remove(NameKey.of(subgroup), subgroup.uuid)
                         save(subgroup)
                     }
+            }
+        }
+    }
+
+    /**
+     * The groups [actor] could move [group] below. One may still have a subgroup of the same name.
+     */
+    fun moveDestinations(actor: UUID, group: Group): List<Group> {
+        val levelsBelow = levelsBelow(group)
+        return groups.values.filter {
+            !it.deleted && checkMove(actor, group, it, levelsBelow) == GroupActionResult.Success
+        }
+    }
+
+    /**
+     * What moving a group below [destinationUuid] would do, or why [actor] can't.
+     */
+    @Suppress("ReturnCount") // Guard clauses, one per reason to refuse
+    fun previewMove(actor: UUID, groupUuid: UUID, destinationUuid: UUID): MovePreview {
+        val group = getMemberGroup(actor, groupUuid)
+        val destination = getMemberGroup(actor, destinationUuid)
+        if (group == null || destination == null) return MovePreview.Failed(GroupActionResult.Error.NOT_FOUND)
+
+        val check = checkMove(actor, group, destination)
+        if (check is GroupActionResult.Error) return MovePreview.Failed(check)
+        if (isNameTaken(destination.uuid, group.name)) return MovePreview.Failed(GroupActionResult.Error.NAME_TAKEN)
+        val before = group.members
+        val after = destination.members + group.membership.keys
+        return MovePreview.Allowed(losing = (before - after).size, gaining = (after - before).size)
+    }
+
+    private fun checkMove(
+        actor: UUID,
+        group: Group,
+        destination: Group,
+        levelsBelow: Int = levelsBelow(group),
+    ): GroupActionResult {
+        val check = group.canMoveTo(actor, destination)
+        val tooDeep = destination.depth + 1 + levelsBelow > maxSubgroupDepth
+        return if (check == GroupActionResult.Success && tooDeep) GroupActionResult.Error.TOO_DEEP else check
+    }
+
+    // Empty if the group was deleted since it was looked up
+    private fun levelsBelow(group: Group): Int = withSubgroups(group).maxOfOrNull { it.depth - group.depth } ?: 0
+
+    /**
+     * [group] and the active groups below it, parents first.
+     */
+    private fun withSubgroups(group: Group): List<Group> =
+        groups.values.filter { !it.deleted && group in it.lineage }.sortedBy { it.depth }
+
+    /**
+     * Move a group below another one in its tree. Its own members, its subgroups and everything it owns go with it.
+     * Players who only belonged through its old parent lose it, and the new parent's members gain it. See
+     * [Group.canMoveTo].
+     */
+    fun moveGroup(actor: PlayerRef, groupUuid: UUID, destinationUuid: UUID): GroupActionResult =
+        moveGroup(actor.uuid, groupUuid, destinationUuid)
+
+    @Suppress("ReturnCount") // Guard clauses, one per reason to refuse
+    fun moveGroup(actor: UUID, groupUuid: UUID, destinationUuid: UUID): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val destination = getMemberGroup(actor, destinationUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) {
+            val check = checkMove(actor, group, destination)
+            val oldName = NameKey.of(group)
+            when {
+                // In the same tree, so holding the lock keeps it from being deleted after this
+                destination.deleted -> GroupActionResult.Error.NOT_FOUND
+                check != GroupActionResult.Success -> check
+                activeNames.putIfAbsent(oldName.copy(parent = destination.uuid), group.uuid) != null ->
+                    GroupActionResult.Error.NAME_TAKEN
+                else -> {
+                    val moving = withSubgroups(group)
+                    keepHiddenOnMap(moving, destination)
+                    group.moveTo(destination)
+                    activeNames.remove(oldName, group.uuid)
+                    moving.forEach(::dropWhatParentsGrant)
+                    GroupActionResult.Success
+                }
+            }
+        }
+    }
+
+    /**
+     * Hiding from a group covers its subgroups, so carry it over for players who chose it on a parent the [moving]
+     * groups are leaving, and still belong to them afterwards. They'd otherwise show up on the map without having
+     * changed anything.
+     */
+    private fun keepHiddenOnMap(moving: List<Group>, destination: Group) {
+        val staying = moving + destination.lineage
+        for (group in moving) {
+            group.members
+                .filter { player -> group.isDirectMember(player) || destination.isMember(player) }
+                .filter { player -> mapOptOutSource(player, group).let { it != null && it !in staying } }
+                .forEach { player -> updateSettings(player, group) { it.copy(hiddenOnMap = true) } }
+        }
+    }
+
+    /**
+     * Remove the memberships on [group] that add nothing to what its parents grant, and close the invites of players
+     * who belong through them. Call while holding the group's lock.
+     */
+    private fun dropWhatParentsGrant(group: Group) {
+        val dropped = group.membership.keys.toList().filter(group::dropRedundantMembership)
+        if (dropped.isNotEmpty()) save(group)
+        group.invites.keys.filter(group::isMember).forEach { player ->
+            closeInvite(group, player, { group.supersedeInvite(player) }) {
+                it.copy(supersededAt = System.currentTimeMillis())
             }
         }
     }

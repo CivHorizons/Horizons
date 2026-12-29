@@ -15,6 +15,7 @@ import net.civhorizons.horizons.chat.AnnouncementScenarios
 import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
+import net.civhorizons.horizons.groups.GroupMoveScenarios
 import net.civhorizons.horizons.groups.GroupRoleScenarios
 import net.civhorizons.horizons.groups.MapVisibilityScenarios
 import net.civhorizons.horizons.groups.SubgroupPageScenarios
@@ -57,6 +58,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(GroupLifecycleScenarios())
         scenarios.suite(GroupInviteScenarios())
         scenarios.suite(GroupRoleScenarios())
+        scenarios.suite(GroupMoveScenarios())
         scenarios.suite(SubgroupScenarios())
         scenarios.suite(SubgroupPageScenarios())
         scenarios.suite(MapVisibilityScenarios())

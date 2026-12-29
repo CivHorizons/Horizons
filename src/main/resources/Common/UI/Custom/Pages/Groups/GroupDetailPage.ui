@@ -39,13 +39,17 @@ Group {
     }
   }
 
-  // Two rows, as four buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
+  // Two rows, as five buttons don't fit across the pane. Spacer groups keep them apart: anchor margins don't
   Group #ManageButtons {
     LayoutMode: Top;
     Anchor: (Top: 12);
 
     Group {
       LayoutMode: Left;
+
+      $C.@SecondaryTextButton #MoveButton {
+        @Text = "";
+      }
 
       Group {
         FlexWeight: 1;
