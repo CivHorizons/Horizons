@@ -4,7 +4,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * What each online player is doing with reinforcements. Kept in memory only and forgotten when they leave.
+ * What each player is doing with reinforcements. Kept in memory only, so it survives reconnecting but not a restart.
  */
 class ReinforcementPlayerState {
 
@@ -40,8 +40,4 @@ class ReinforcementPlayerState {
 
     fun update(player: UUID, change: (State) -> State): State =
         states.compute(player) { _, old -> change(old ?: State()) }!!
-
-    fun forget(player: UUID) {
-        states.remove(player)
-    }
 }

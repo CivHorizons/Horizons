@@ -114,7 +114,6 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.entityStoreRegistry.registerSystem(infoSparkles)
 
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
-            service.players.forget(it.playerRef.uuid)
             infoSparkles.forget(it.playerRef.uuid)
         }
 

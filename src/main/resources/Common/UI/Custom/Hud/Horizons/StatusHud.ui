@@ -1,0 +1,128 @@
+@Outlined = LabelStyle(OutlineColor: #000000(0.8));
+@Panel = PatchStyle(TexturePath: "Panel.png", Border: 4);
+@BypassColor = #ffcc66;
+@GroupColor = #8cc8ff;
+
+@BypassChip = Group {
+  LayoutMode: Left;
+  Background: @Panel;
+  Padding: (Horizontal: 10);
+
+  Group {
+    LayoutMode: Middle;
+    Anchor: (Width: 16, Right: 8);
+
+    Group {
+      Anchor: (Width: 16, Height: 16);
+      Background: "Lock.png";
+    }
+  }
+
+  Label #Text {
+    Style: (FontSize: 15, TextColor: @BypassColor, VerticalAlignment: Center);
+  }
+};
+
+Group {
+  // Centered like the hotbar, with its left edge where the off-hand slot ends, so it stays with them at any width
+  Group {
+    Anchor: (Bottom: 120, Width: 754, Height: 74);
+
+    Group {
+      Anchor: (Left: -600, Width: 600, Height: 74);
+
+      Group #Reinforcement {
+        Visible: false;
+
+        Group {
+          Anchor: (Right: 0, Width: 74, Height: 74);
+          Background: "Slot.png";
+
+          ItemIcon #Icon {
+            Anchor: (Width: 58, Height: 58);
+          }
+
+          // Dims the icon of a material that has run out
+          Group #OutOverlay {
+            Anchor: (Full: 3);
+            Background: #1f2a3d(0.6);
+          }
+
+          Group #InfoIcon {
+            Anchor: (Width: 48, Height: 48);
+            Background: "Info.png";
+          }
+
+          Group #NoMaterialIcon {
+            Anchor: (Width: 48, Height: 48);
+            Background: "NoMaterial.png";
+          }
+
+          Label #Count {
+            Anchor: (Right: 7, Bottom: 4, Width: 60, Height: 20);
+            Style: (...@Outlined, FontSize: 16, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: End);
+          }
+        }
+
+        Label #Mode {
+          Anchor: (Right: 84, Bottom: 19, Width: 480, Height: 20);
+          Style: (...@Outlined, FontSize: 16, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center);
+        }
+
+        Label #Group {
+          Anchor: (Right: 84, Bottom: 0, Width: 480, Height: 20);
+          Style: (...@Outlined, FontSize: 15, TextColor: @GroupColor, HorizontalAlignment: End, VerticalAlignment: Center);
+        }
+
+        Group {
+          LayoutMode: Right;
+          Anchor: (Right: 84, Top: 0, Width: 480, Height: 30);
+
+          @BypassChip #BypassInMode {}
+        }
+      }
+
+      // Where the slot would be, when there is no mode to show
+      Group {
+        LayoutMode: Right;
+        Anchor: (Right: 0, Bottom: 0, Width: 480, Height: 30);
+
+        @BypassChip #BypassAlone {
+          Visible: false;
+        }
+      }
+    }
+  }
+
+  // Between the chat box, open or closed, and the status effects
+  Group {
+    LayoutMode: Left;
+    Anchor: (Left: 48, Bottom: 218, Width: 500, Height: 30);
+
+    Group #Chat {
+      Visible: false;
+      LayoutMode: Left;
+      Background: @Panel;
+      Padding: (Horizontal: 10);
+
+      Group {
+        LayoutMode: Middle;
+        Anchor: (Width: 16, Right: 8);
+
+        Group {
+          Anchor: (Width: 16, Height: 16);
+          Background: "Chat.png";
+        }
+      }
+
+      Label #ChatLabel {
+        Anchor: (Right: 7);
+        Style: (FontSize: 15, TextColor: #96a9be, VerticalAlignment: Center);
+      }
+
+      Label #ChatGroup {
+        Style: (FontSize: 15, TextColor: @GroupColor, VerticalAlignment: Center);
+      }
+    }
+  }
+}

@@ -68,6 +68,20 @@ class ChatScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a player who lost the group they were chatting to is told on joining`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val member = puppet("Member", RIGHT)
+        val group = owner.createGroup("Chat", member)
+        member.command("c ${group.name}")
+        member.expectChat(FOCUSED)
+
+        owner.removeMember(group, member)
+        member.expectNoChat(LOST)
+        member.rejoin()
+        member.expectChat(LOST)
+    }
+
+    @Scenario
     fun `group chat to a group you're not in is refused`() = scenario {
         val owner = puppet("Owner", LEFT)
         val stranger = puppet("Stranger", RIGHT)
@@ -101,6 +115,7 @@ class ChatScenarios : ScenarioSuite {
 
         const val FOCUSED = "horizons-chat.group.focused"
         const val UNFOCUSED = "horizons-chat.group.unfocused"
+        const val LOST = "horizons-chat.group.lost"
         const val NOT_FOUND = "horizons-chat.group.notfound"
     }
 }

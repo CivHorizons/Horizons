@@ -17,6 +17,7 @@ class ChatService(val groupsService: GroupsService) {
 
     /**
      * The group each player's normal chat goes to, keyed by player UUID. Players without an entry use local chat.
+     * Kept when they leave, so it's the same when they reconnect.
      */
     private val focus = ConcurrentHashMap<UUID, UUID>()
 
@@ -28,6 +29,21 @@ class ChatService(val groupsService: GroupsService) {
      * Returns true if the player was focused on a group.
      */
     fun unfocus(player: PlayerRef): Boolean = focus.remove(player.uuid) != null
+
+    /**
+     * The group the player's chat goes to, or null if it's local.
+     */
+    fun focusedGroup(player: UUID): Group? = focus[player]?.let { groupsService.getMemberGroup(player, it) }
+
+    /**
+     * Return the player's chat to local, and tell them, if they can no longer chat to the group it goes to.
+     */
+    fun dropLostFocus(player: PlayerRef) {
+        val group = focus[player.uuid] ?: return
+        if (groupsService.getMemberGroup(player, group) != null) return
+        focus.remove(player.uuid, group)
+        player.sendMessage(chatTranslation("group.lost"))
+    }
 
     /**
      * Send one message to the group, without changing the sender's focus.
