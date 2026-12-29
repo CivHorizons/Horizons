@@ -16,6 +16,7 @@ import net.civhorizons.horizons.aegis.VaultScenarios
 import net.civhorizons.horizons.chat.AnnouncementScenarios
 import net.civhorizons.horizons.chat.ChatScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
+import net.civhorizons.horizons.groups.GroupLeaveScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
 import net.civhorizons.horizons.groups.GroupMoveScenarios
 import net.civhorizons.horizons.groups.GroupRoleScenarios
@@ -63,6 +64,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(GroupInviteScenarios())
         scenarios.suite(GroupRoleScenarios())
         scenarios.suite(GroupMoveScenarios())
+        scenarios.suite(GroupLeaveScenarios())
         scenarios.suite(SubgroupScenarios())
         scenarios.suite(SubgroupPageScenarios())
         scenarios.suite(MapVisibilityScenarios())

@@ -248,6 +248,35 @@ class Group(
     }
 
     /**
+     * The group [player] has to leave to be out of this one: the highest in the lineage they have a membership on, as
+     * leaving it covers everything below. Null if they aren't a member.
+     */
+    fun groupToLeave(player: UUID): Group? = lineage.lastOrNull { it.isDirectMember(player) }
+
+    /**
+     * Whether [player] may leave this group. They can't while they also belong through a parent, or while they're the
+     * last Owner of a top-level group. A subgroup can lose its own last Owner, since the top-level group's own it too.
+     */
+    fun canLeave(player: UUID): GroupActionResult {
+        val toLeave = groupToLeave(player) ?: return GroupActionResult.Error.NOT_MEMBER
+        return when {
+            toLeave !== this -> GroupActionResult.Error.MEMBER_THROUGH_PARENT
+            isTopLevel && isOnlyOwner(player) -> GroupActionResult.Error.LAST_OWNER
+            else -> GroupActionResult.Success
+        }
+    }
+
+    private fun isOnlyOwner(player: UUID): Boolean =
+        membership.keys.filter { directRoleOf(it)?.kind == GroupRole.Kind.OWNER } == listOf(player)
+
+    /**
+     * End [player]'s own membership on this group. Those on the groups below it are ended by GroupsService.
+     */
+    fun leave(player: UUID): GroupActionResult = canLeave(player).also {
+        if (it == GroupActionResult.Success) membership.remove(player)
+    }
+
+    /**
      * Give [target] [role] on this group. A member who belongs through a parent gets a membership here, holding a role
      * above the one they inherit. Setting someone back to the role they inherit removes their membership here.
      */

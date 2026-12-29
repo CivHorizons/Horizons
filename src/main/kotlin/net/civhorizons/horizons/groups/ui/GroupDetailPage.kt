@@ -58,6 +58,7 @@ class GroupDetailPage(
         buildMembers(group, commands, events)
         buildInvites(group, canInvite, commands, events)
         MapOptOutRow.build(playerRef, groupsService, group, commands, events)
+        LeaveControls.build(playerRef, group, commands, events)
 
         commands.set("#NewSubgroupButton.Visible", canCreateSubgroup)
         if (canCreateSubgroup) {
@@ -209,6 +210,10 @@ class GroupDetailPage(
             NEW_SUBGROUP -> navigate(ref, store, GroupCreatePage(playerRef, parent = selectedGroup))
             MOVE -> navigate(ref, store, GroupMovePage(playerRef, selectedGroup))
             DELETE -> confirmDelete(ref, store, group)
+            LeaveControls.LEAVE -> when (val check = group.canLeave(playerRef.uuid)) {
+                GroupActionResult.Success -> navigate(ref, store, GroupLeavePage(playerRef, selectedGroup))
+                is GroupActionResult.Error -> refresh(check.toMessage())
+            }
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
             RESET -> data.targetUuid()?.let { setRole(group, it, group.inheritedRoleOf(it)?.uuid?.toString()) }
