@@ -2,7 +2,13 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
+import net.civhorizons.horizons.groups.data.GroupRepository
+import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.model.CreateGroupResult
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.metrics.testMetrics
 import org.junit.jupiter.api.Tag
 import java.util.UUID

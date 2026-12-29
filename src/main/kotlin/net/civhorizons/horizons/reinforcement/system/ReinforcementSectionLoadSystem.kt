@@ -2,9 +2,9 @@ package net.civhorizons.horizons.reinforcement.system
 
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.SectionLoadSystem
-import net.civhorizons.horizons.reinforcement.ReinforcementLoader
+import net.civhorizons.horizons.database.section.SectionLoadSystem
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.data.ReinforcementLoader
 
 /**
  * Asks the [ReinforcementLoader] for the reinforcements of each main grid section as it loads.

@@ -11,6 +11,7 @@ import net.civhorizons.horizons.aegis.AegisScenarioValues.FRONTIER_BLOCK
 import net.civhorizons.horizons.aegis.AegisScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STOPPED_REINFORCE
+import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE

@@ -3,6 +3,7 @@ package net.civhorizons.horizons.surveillance
 import com.hypixel.hytale.codec.Codec
 import com.hypixel.hytale.codec.KeyedCodec
 import com.hypixel.hytale.codec.builder.BuilderCodec
+import net.civhorizons.horizons.surveillance.model.SurveillanceKind
 
 class SurveillanceConfig(
     // How far, in blocks, a Sentry sees in each direction. It watches a cube 2r+1 blocks across.

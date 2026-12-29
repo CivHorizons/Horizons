@@ -11,15 +11,15 @@ import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
-import net.civhorizons.horizons.surveillance.SurveillanceKind
-import net.civhorizons.horizons.surveillance.SurveillanceRules
 import net.civhorizons.horizons.surveillance.SurveillanceService
-import net.civhorizons.horizons.surveillance.displayName
-import net.civhorizons.horizons.surveillance.surveillanceTranslation
+import net.civhorizons.horizons.surveillance.model.SurveillanceKind
+import net.civhorizons.horizons.surveillance.model.SurveillanceRules
 import net.civhorizons.horizons.surveillance.ui.SurveillancePage
+import net.civhorizons.horizons.surveillance.ui.displayName
+import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
 
 /**
  * Using a Sentry or Sentinel opens its page, for members who can read its log or manage it. Runs after

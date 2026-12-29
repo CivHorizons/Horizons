@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil.ConnectedBlockResult
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
 import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.footprintAt
 import org.joml.Vector3i

@@ -2,6 +2,7 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.groups.GroupScenarioValues.PAGE_SETTLE
 import net.civhorizons.horizons.groups.GroupScenarioValues.tooManyGroups
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite

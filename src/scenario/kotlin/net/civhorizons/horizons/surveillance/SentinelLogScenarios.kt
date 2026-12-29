@@ -13,6 +13,7 @@ import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.OWNER_SP
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTINEL
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTINEL_EDGE
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
+import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios

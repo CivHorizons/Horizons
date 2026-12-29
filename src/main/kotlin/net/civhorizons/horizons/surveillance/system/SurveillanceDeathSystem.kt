@@ -11,9 +11,9 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.surveillance.LogAction
-import net.civhorizons.horizons.surveillance.LogDetail
 import net.civhorizons.horizons.surveillance.SurveillanceService
+import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.ui.LogDetail
 import kotlin.math.floor
 
 /**

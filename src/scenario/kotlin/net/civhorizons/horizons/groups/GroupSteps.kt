@@ -1,8 +1,11 @@
 package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.Group.GroupRole
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.CreateGroupResult
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.ScenarioContext

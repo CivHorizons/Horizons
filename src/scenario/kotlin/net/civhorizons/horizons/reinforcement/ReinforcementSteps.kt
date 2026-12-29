@@ -27,9 +27,10 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.util.FillerBlockUtil
 import net.civhorizons.horizons.ClientInteraction
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.util.sectionAt
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos

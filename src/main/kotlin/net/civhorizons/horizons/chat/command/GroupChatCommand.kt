@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.chat.GroupChat
 import net.civhorizons.horizons.chat.GroupChat.Target
-import net.civhorizons.horizons.chat.chatTranslation
+import net.civhorizons.horizons.chat.ui.chatTranslation
 import net.civhorizons.horizons.groups.command.GroupArgType
 
 /**

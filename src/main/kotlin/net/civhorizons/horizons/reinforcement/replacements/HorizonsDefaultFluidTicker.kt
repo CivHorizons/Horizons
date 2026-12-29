@@ -10,10 +10,10 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.Protection
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.hook.FlowGuard
+import net.civhorizons.horizons.reinforcement.model.Protection
 import org.joml.Vector2i
 import org.joml.Vector3i
 

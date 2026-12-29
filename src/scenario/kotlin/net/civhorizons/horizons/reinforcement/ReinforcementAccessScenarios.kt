@@ -3,8 +3,8 @@ package net.civhorizons.horizons.reinforcement
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
 import net.civhorizons.horizons.ScenarioItems.STONE
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK

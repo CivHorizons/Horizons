@@ -1,6 +1,6 @@
 package net.civhorizons.horizons.database.metrics
 
-import net.civhorizons.horizons.database.SectionLoader
+import net.civhorizons.horizons.database.section.SectionLoader
 import net.civhorizons.horizons.metrics.MetricsAPI
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit

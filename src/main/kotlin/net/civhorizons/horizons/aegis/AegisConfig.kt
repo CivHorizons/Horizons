@@ -4,6 +4,8 @@ import com.hypixel.hytale.codec.Codec
 import com.hypixel.hytale.codec.KeyedCodec
 import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.codec.codecs.map.EnumMapCodec
+import net.civhorizons.horizons.aegis.model.AegisAction
+import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig
 import java.util.EnumMap
 

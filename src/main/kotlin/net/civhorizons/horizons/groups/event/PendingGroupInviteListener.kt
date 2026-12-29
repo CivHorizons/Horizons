@@ -2,7 +2,7 @@ package net.civhorizons.horizons.groups.event
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.groups.groupsTranslation
+import net.civhorizons.horizons.groups.ui.groupsTranslation
 import net.civhorizons.horizons.util.onWorldThread
 
 /**

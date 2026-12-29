@@ -25,9 +25,9 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.util.replace
 import net.civhorizons.horizons.world.command.PregenerateCommand
+import net.civhorizons.horizons.world.event.BlockChangeEvent
 import net.civhorizons.horizons.world.event.RandomSpawnListener
 import net.civhorizons.horizons.world.event.UncraftableItemsListener
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent
 import net.civhorizons.horizons.world.metrics.PregenerationMetrics
 import net.civhorizons.horizons.world.pregeneration.PregenerationService
 import net.civhorizons.horizons.world.pregeneration.PregenerationSystem
@@ -46,6 +46,7 @@ import net.civhorizons.horizons.world.shape.ShapePlaceSystem
 import net.civhorizons.horizons.world.spawn.RandomSpawnProvider
 import net.civhorizons.horizons.world.system.WorldBorderSystem
 import net.civhorizons.horizons.world.system.WorldBorderVisualSystem
+import net.civhorizons.horizons.world.worldgen.DefaultWorldGenProvider
 
 class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
 

@@ -19,12 +19,17 @@ import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.Roo
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
-import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.menu.ui.MenuTab
 import net.civhorizons.horizons.reinforcement.bench.BenchUpgradeSystem
 import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
 import net.civhorizons.horizons.reinforcement.command.ReinforceCommand
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.data.ReinforcementLoader
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
+import net.civhorizons.horizons.reinforcement.data.ReinforcementRepository
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockPhysicsSystems
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockStateFarmingStageData
@@ -47,6 +52,7 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.replace
 
 class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {

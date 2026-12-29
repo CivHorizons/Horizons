@@ -6,8 +6,8 @@ import com.hypixel.hytale.server.core.asset.type.fluid.Fluid
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
-import net.civhorizons.horizons.reinforcement.Protection
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.model.Protection
 
 /**
  * The game's behaviour for fire, which is a fluid inside the block it burns. It goes out on a reinforced block, without

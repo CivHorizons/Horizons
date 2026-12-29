@@ -3,9 +3,8 @@ package net.civhorizons.horizons.groups.ui
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import net.civhorizons.horizons.groups.Group
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.groups.groupsTranslation
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.menu.ui.bindAction
 import java.util.UUID
 

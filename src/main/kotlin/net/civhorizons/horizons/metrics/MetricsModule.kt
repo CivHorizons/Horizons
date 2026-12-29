@@ -4,6 +4,10 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.metrics.server.MetricsEndpoint
+import net.civhorizons.horizons.metrics.server.ServerMetrics
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TickTimeSystem
 
 /**
  * Prometheus Metrics Module

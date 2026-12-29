@@ -9,14 +9,14 @@ import com.hypixel.hytale.component.dependency.SystemDependency
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisAction
 import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.aegis.aegisTranslation
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.aegis.model.AegisAction
+import net.civhorizons.horizons.aegis.ui.aegisTranslation
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementChangeSystem
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.event.BlockChangeEvent
+import net.civhorizons.horizons.world.event.BlockChangeEvent.Cause
 
 /**
  * Aegis fields that stop placing stop what amounts to it as well: filling up a half block, and moving fluids with a

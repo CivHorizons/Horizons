@@ -1,7 +1,9 @@
 package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.groups.Group.GroupRole
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals

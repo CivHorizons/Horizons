@@ -17,9 +17,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.command.GroupArgType
 import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.itemName
 
 /**

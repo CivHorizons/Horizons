@@ -1,17 +1,17 @@
 package net.civhorizons.horizons.database
 
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.Group.GroupInviteData
-import net.civhorizons.horizons.groups.GroupInviteWriteDomain
-import net.civhorizons.horizons.groups.GroupRepository
-import net.civhorizons.horizons.groups.GroupWriteDomain
-import net.civhorizons.horizons.groups.InviteRecord
+import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
+import net.civhorizons.horizons.groups.data.GroupRepository
+import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.data.InviteRecord
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupInviteData
 import net.civhorizons.horizons.metrics.readOverHttp
 import net.civhorizons.horizons.metrics.testMetrics
-import net.civhorizons.horizons.reinforcement.ReinforcementChange
-import net.civhorizons.horizons.reinforcement.ReinforcementRepository
-import net.civhorizons.horizons.reinforcement.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.data.ReinforcementChange
+import net.civhorizons.horizons.reinforcement.data.ReinforcementRepository
+import net.civhorizons.horizons.reinforcement.data.ReinforcementWriteDomain
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.SectionPos
 import org.junit.jupiter.api.Tag

@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.reinforcement.hook
 
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 
 /**
  * Told when a block gains, changes or loses its reinforcement. Called on the world thread, after the change.

@@ -4,8 +4,9 @@ import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
+import net.civhorizons.horizons.chat.ui.chatTranslation
 import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 

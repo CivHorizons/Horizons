@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.player
 
 import net.civhorizons.horizons.database.DatabaseWriter
+import net.civhorizons.horizons.player.data.HorizonsPlayer
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 

@@ -7,12 +7,12 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName

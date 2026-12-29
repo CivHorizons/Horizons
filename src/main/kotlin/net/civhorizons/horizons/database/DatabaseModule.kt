@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariDataSource
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
+import net.civhorizons.horizons.database.sql.Postgres
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory

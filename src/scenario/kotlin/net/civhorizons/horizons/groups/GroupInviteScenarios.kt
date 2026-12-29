@@ -3,6 +3,8 @@ package net.civhorizons.horizons.groups
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_PENDING
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_RECEIVED
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_WAIT
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite

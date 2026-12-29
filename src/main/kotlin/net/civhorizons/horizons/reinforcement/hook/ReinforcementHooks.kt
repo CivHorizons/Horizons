@@ -2,8 +2,8 @@ package net.civhorizons.horizons.reinforcement.hook
 
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import org.joml.Vector3i
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList

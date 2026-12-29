@@ -6,7 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet
-import net.civhorizons.horizons.reinforcement.Protection
+import net.civhorizons.horizons.reinforcement.model.Protection
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 
@@ -15,8 +15,8 @@ import java.util.UUID
  *
  * Postgres holds the reinforcements; this is the live copy for a loaded section. It's never saved with the chunk.
  * Each section starts [State.LOADING] and becomes [State.READY] once
- * [net.civhorizons.horizons.reinforcement.ReinforcementLoader] has filled it. While loading, nothing is known about
- * its blocks, so every block in it must be treated as protected.
+ * [net.civhorizons.horizons.reinforcement.data.ReinforcementLoader] has filled it. While loading, nothing is known
+ * about its blocks, so every block in it must be treated as protected.
  *
  * Added to sections by [net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem].
  *

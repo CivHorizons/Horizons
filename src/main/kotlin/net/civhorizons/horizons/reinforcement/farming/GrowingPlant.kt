@@ -11,8 +11,8 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.Protection
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.model.Protection
 import net.civhorizons.horizons.util.blockTypeAt
 import net.civhorizons.horizons.util.spaceGained
 import net.civhorizons.horizons.util.worldPosition

@@ -4,7 +4,7 @@ import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarm
 import com.hypixel.hytale.component.ComponentAccessor
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.farming.GrowingPlant
 
 /**

@@ -7,14 +7,12 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Kind
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
-import net.civhorizons.horizons.groups.GroupActionResult
-import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.Group.GroupRole.Kind
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
-import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
 /**

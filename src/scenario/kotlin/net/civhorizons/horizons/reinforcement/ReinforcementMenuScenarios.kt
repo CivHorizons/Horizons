@@ -1,8 +1,8 @@
 package net.civhorizons.horizons.reinforcement
 
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite

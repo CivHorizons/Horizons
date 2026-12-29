@@ -15,13 +15,13 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.reinforcement.ReinforcementEffects
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.ReinforcementEffects
 import org.joml.Vector3d
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

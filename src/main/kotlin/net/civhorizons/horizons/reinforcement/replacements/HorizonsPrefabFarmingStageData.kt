@@ -15,7 +15,7 @@ import com.hypixel.hytale.server.core.prefab.selection.buffer.PrefabBufferCall
 import com.hypixel.hytale.server.core.prefab.selection.buffer.PrefabBufferUtil
 import com.hypixel.hytale.server.core.prefab.selection.buffer.impl.IPrefabBuffer
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.farming.GrowingPlant
 import net.civhorizons.horizons.util.blockTypeAt
 import org.joml.Vector3i

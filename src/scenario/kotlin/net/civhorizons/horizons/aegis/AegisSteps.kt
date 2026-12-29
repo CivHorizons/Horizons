@@ -8,8 +8,10 @@ import net.civhorizons.horizons.aegis.AegisScenarioValues.PEDESTAL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.VAULT_BLOCK
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.aegis.model.Aegis
+import net.civhorizons.horizons.aegis.model.AegisRules
 import net.civhorizons.horizons.groups.GroupSteps
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.FaceShape

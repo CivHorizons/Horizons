@@ -9,9 +9,9 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.ser
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
-import net.civhorizons.horizons.world.interaction.refuseIfStopped
+import net.civhorizons.horizons.world.event.BlockChangeEvent
+import net.civhorizons.horizons.world.event.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.event.refuseIfStopped
 import org.joml.Vector3i
 
 /**

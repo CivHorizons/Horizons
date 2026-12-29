@@ -11,14 +11,14 @@ import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisKind
-import net.civhorizons.horizons.aegis.AegisRules
 import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.aegis.aegisTranslation
-import net.civhorizons.horizons.aegis.displayName
+import net.civhorizons.horizons.aegis.model.AegisKind
+import net.civhorizons.horizons.aegis.model.AegisRules
 import net.civhorizons.horizons.aegis.ui.AegisPage
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.aegis.ui.aegisTranslation
+import net.civhorizons.horizons.aegis.ui.displayName
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
 import net.civhorizons.horizons.world.shape.baseBlockId
 

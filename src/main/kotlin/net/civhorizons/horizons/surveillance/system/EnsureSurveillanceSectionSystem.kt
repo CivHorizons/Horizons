@@ -2,7 +2,7 @@ package net.civhorizons.horizons.surveillance.system
 
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.EnsureSectionSystem
+import net.civhorizons.horizons.database.section.EnsureSectionSystem
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 
 /**

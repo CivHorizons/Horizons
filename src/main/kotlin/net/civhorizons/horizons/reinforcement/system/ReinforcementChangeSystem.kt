@@ -7,11 +7,11 @@ import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent
-import net.civhorizons.horizons.world.interaction.BlockChangeEvent.Cause
+import net.civhorizons.horizons.world.event.BlockChangeEvent
+import net.civhorizons.horizons.world.event.BlockChangeEvent.Cause
 
 /**
  * Reinforced blocks only change for players who could break them in one go, and are only tended by those who could use

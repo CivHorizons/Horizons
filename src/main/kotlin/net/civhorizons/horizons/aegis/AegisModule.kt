@@ -2,12 +2,18 @@ package net.civhorizons.horizons.aegis
 
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.aegis.data.AegisIndex
+import net.civhorizons.horizons.aegis.data.AegisRepository
+import net.civhorizons.horizons.aegis.data.AegisWriteDomain
+import net.civhorizons.horizons.aegis.model.Aegis
+import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.aegis.system.AegisChangeSystem
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
-import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.aegis.ui.aegisTranslation
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
+import net.civhorizons.horizons.menu.ui.MenuTab
 
 /**
  * Aegis: reinforced blocks whose fields stop non-members building or claiming around them.

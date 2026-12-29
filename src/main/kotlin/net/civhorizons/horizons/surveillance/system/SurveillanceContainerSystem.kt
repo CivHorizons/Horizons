@@ -9,11 +9,11 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
-import net.civhorizons.horizons.surveillance.LogAction
-import net.civhorizons.horizons.surveillance.LogDetail
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.surveillance.SurveillanceService
+import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.ui.LogDetail
 
 /**
  * Sentinels log the containers players open near them: chests, barrels, and anything else holding items.

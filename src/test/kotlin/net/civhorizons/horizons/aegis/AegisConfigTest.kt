@@ -1,6 +1,8 @@
 package net.civhorizons.horizons.aegis
 
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
+import net.civhorizons.horizons.aegis.model.AegisAction
+import net.civhorizons.horizons.aegis.model.AegisKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

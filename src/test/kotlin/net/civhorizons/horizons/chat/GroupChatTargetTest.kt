@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.chat
 
 import net.civhorizons.horizons.chat.GroupChat.Target
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals

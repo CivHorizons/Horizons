@@ -8,11 +8,9 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.GroupActionResult
 import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.groups.GroupsModule
-import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.toMessage
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import java.util.UUID
