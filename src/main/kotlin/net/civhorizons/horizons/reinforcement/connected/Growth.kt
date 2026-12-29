@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementGuard
 import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.notifyRefusal
 import net.civhorizons.horizons.util.resend
 import org.joml.Vector3i
 import java.util.Optional
@@ -35,7 +36,7 @@ internal fun ReinforcementService.guardGrowth(
             joining?.carryOver()
             return change
         }
-        builder?.sendMessage(refusal)
+        builder?.notifyRefusal(refusal)
     }
 
     // The player who caused it may already see it

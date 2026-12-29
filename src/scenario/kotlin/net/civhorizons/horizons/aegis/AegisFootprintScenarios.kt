@@ -31,7 +31,7 @@ class AegisFootprintScenarios : ScenarioSuite {
         stranger.tryPlace(BED, EDGE)
         expectBlock(EDGE, null)
         expectBlock(REACHED, null)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegisStrength(BLOCK, aegis.config.citadel.strength - 1f)
     }
 
@@ -45,7 +45,7 @@ class AegisFootprintScenarios : ScenarioSuite {
         stranger.tryPlace(DOOR, BELOW)
         expectBlock(BELOW, null)
         expectBlock(BELOW.offset(dy = 1), null)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegisStrength(BLOCK, aegis.config.citadel.strength - 1f)
     }
 
@@ -57,7 +57,7 @@ class AegisFootprintScenarios : ScenarioSuite {
 
         member.place(BED, EDGE)
         expectBlock(REACHED, BED)
-        member.expectNoChat(STOPPED_PLACE)
+        member.expectNoNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = false)
     }
 
@@ -69,7 +69,7 @@ class AegisFootprintScenarios : ScenarioSuite {
 
         stranger.place(BED, PAST_EDGE)
         expectBlock(PAST_EDGE.offset(dx = 1), BED)
-        stranger.expectNoChat(STOPPED_PLACE)
+        stranger.expectNoNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = false)
     }
 

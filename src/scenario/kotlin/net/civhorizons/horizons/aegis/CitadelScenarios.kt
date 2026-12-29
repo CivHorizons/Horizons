@@ -48,7 +48,7 @@ class CitadelScenarios : ScenarioSuite {
         owner.placeReinforcedAegis(CITADEL, BLOCK, group)
 
         check(!stranger.tryPlace(STONE, INSIDE)) { "The stranger built inside the field" }
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = true)
     }
 
@@ -74,7 +74,7 @@ class CitadelScenarios : ScenarioSuite {
         owner.placeReinforcedAegis(CITADEL, BLOCK, group)
 
         member.place(STONE, INSIDE)
-        member.expectNoChat(STOPPED_PLACE)
+        member.expectNoNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = false)
     }
 

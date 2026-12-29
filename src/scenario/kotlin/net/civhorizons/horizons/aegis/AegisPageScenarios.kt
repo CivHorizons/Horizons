@@ -38,7 +38,7 @@ class AegisPageScenarios : ScenarioSuite {
         page.expectTextContaining("#StateLabel", "still growing")
 
         member.use(BLOCK)
-        member.expectChat(USE_NOT_YOURS)
+        member.expectNotification(USE_NOT_YOURS)
         member.expectNoPage()
     }
 

@@ -91,7 +91,7 @@ class SurveillancePageScenarios : ScenarioSuite {
         owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, SurveillancePermission.READ_LOGS, granted = false)
 
         member.use(BLOCK)
-        member.expectChat(USE_NOT_YOURS)
+        member.expectNotification(USE_NOT_YOURS)
         member.expectNoPage()
     }
 

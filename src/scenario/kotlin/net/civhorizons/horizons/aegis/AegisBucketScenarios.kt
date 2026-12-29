@@ -40,7 +40,7 @@ class AegisBucketScenarios : ScenarioSuite {
         stranger.interact(InteractionType.Secondary, BASIN)
         expectFluid(INSIDE, null)
         stranger.expectHolding(WATER_BUCKET)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = true)
     }
 
@@ -56,7 +56,7 @@ class AegisBucketScenarios : ScenarioSuite {
         stranger.interact(InteractionType.Secondary, LEDGE)
         expectFluid(LEDGE.offset(dy = 1), null)
         stranger.expectHolding(WATER_BUCKET)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = true)
     }
 

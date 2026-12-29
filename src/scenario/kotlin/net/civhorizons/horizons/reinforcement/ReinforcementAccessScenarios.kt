@@ -1,7 +1,12 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.protocol.packets.world.ServerSetBlock
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.ScenarioItems.DOOR
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
@@ -15,6 +20,9 @@ import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Who may open a reinforced container.
@@ -71,19 +79,58 @@ class ReinforcementAccessScenarios : ScenarioSuite {
         expectLocked(owner)
 
         owner.breakBlock(NEXT_BLOCK)
-        owner.expectChat(BREAK_REINFORCED)
+        owner.expectNotification(BREAK_REINFORCED)
         expectBlock(NEXT_BLOCK, STONE)
+    }
+
+    @Scenario
+    fun `a locked chest and door shake for whoever tries them, without changing`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        val shown = shownBlocks(stranger)
+
+        for (item in listOf(CHEST, DOOR)) {
+            owner.placeReinforced(item, BLOCK, group)
+            pause(300.milliseconds)
+            shown.clear()
+            expectLocked(stranger)
+            eventually("${stranger.name} sees $item shake, then stop", explain = { "They were shown $shown" }) {
+                shown.toList() == listOf("*${item}_Horizons_Rattle", item)
+            }
+            expectIntact(BLOCK, item, group)
+            removeReinforcement(BLOCK)
+            owner.breakBlock(BLOCK)
+            // The limit on repeats
+            pause(1.seconds)
+        }
+    }
+
+    /**
+     * The blocks [actor] is sent one at a time, from now on.
+     */
+    private fun HorizonsScenarioContext.shownBlocks(actor: Actor): MutableList<String> {
+        val shown = CopyOnWriteArrayList<String>()
+        val watcher = PacketAdapters.registerOutbound(
+            PlayerPacketWatcher { player, packet ->
+                if (player.uuid == actor.uuid && packet is ServerSetBlock) {
+                    shown += BlockType.getAssetMap().getAsset(packet.blockId)?.id.toString()
+                }
+            },
+        )
+        onCleanUp { PacketAdapters.deregisterOutbound(watcher) }
+        return shown
     }
 
     private fun HorizonsScenarioContext.expectLocked(actor: Actor) {
         val opened = actor.use(BLOCK)
-        actor.expectChat(USE_LOCKED)
+        actor.expectNotification(USE_LOCKED)
         expect("${actor.name} couldn't open it") { if (opened) fail("It did") }
     }
 
     private fun HorizonsScenarioContext.expectOpens(actor: Actor) {
         val opened = actor.use(BLOCK)
-        actor.expectNoChat(USE_LOCKED)
+        actor.expectNoNotification(USE_LOCKED)
         expect("${actor.name} opened it") { if (!opened) fail("It was refused") }
     }
 }

@@ -20,6 +20,7 @@ import net.civhorizons.horizons.aegis.ui.displayName
 import net.civhorizons.horizons.metrics.system.SystemMetrics
 import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
+import net.civhorizons.horizons.util.notifyRefusal
 import net.civhorizons.horizons.world.shape.baseBlockId
 
 /**
@@ -50,7 +51,7 @@ class AegisUseSystem(
         val kind = AegisKind.ofBlock(baseBlockId(location.blockType?.id)) ?: return
         event.isCancelled = true
 
-        fun reply(key: String) = playerRef.sendMessage(aegisTranslation(key).param("kind", kind.displayName()))
+        fun reply(key: String) = playerRef.notifyRefusal(aegisTranslation(key).param("kind", kind.displayName()))
 
         val key = location.key
         val aegis = service.at(key) ?: return reply("use.inactive")

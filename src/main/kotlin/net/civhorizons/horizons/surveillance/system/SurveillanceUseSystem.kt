@@ -20,6 +20,7 @@ import net.civhorizons.horizons.surveillance.model.SurveillanceRules
 import net.civhorizons.horizons.surveillance.ui.SurveillancePage
 import net.civhorizons.horizons.surveillance.ui.displayName
 import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
+import net.civhorizons.horizons.util.notifyRefusal
 
 /**
  * Using a Sentry or Sentinel opens its page, for members who can read its log or manage it. Runs after
@@ -49,7 +50,8 @@ class SurveillanceUseSystem(
         val kind = SurveillanceKind.ofBlock(location.blockType?.id) ?: return
         event.isCancelled = true
 
-        fun reply(key: String) = playerRef.sendMessage(surveillanceTranslation(key).param("kind", kind.displayName()))
+        fun reply(key: String) =
+            playerRef.notifyRefusal(surveillanceTranslation(key).param("kind", kind.displayName()))
 
         if (service.isLoading(location)) return reply("use.loading")
         val found = service.at(location) ?: return reply("use.inactive")

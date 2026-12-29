@@ -47,7 +47,7 @@ class AegisChangeSystem(
             Cause.TRANSFORM, Cause.CARRY, Cause.TEND -> return
         }
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val stopped = service.stop(event.chunkGrid, event.targetBlock, playerRef.uuid, AegisAction.PLACE) ?: return
-        event.refuse(aegisTranslation(reason).param("group", stopped.group.path))
+        if (!service.stops(event.chunkGrid, event.targetBlock, playerRef.uuid, AegisAction.PLACE)) return
+        event.refuse(aegisTranslation(reason))
     }
 }

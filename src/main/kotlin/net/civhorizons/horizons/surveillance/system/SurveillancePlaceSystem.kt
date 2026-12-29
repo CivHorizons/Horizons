@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.dependency.Dependency
 import com.hypixel.hytale.component.dependency.Order
 import com.hypixel.hytale.component.dependency.SystemDependency
 import com.hypixel.hytale.component.query.Query
+import com.hypixel.hytale.protocol.packets.interface_.NotificationStyle
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
@@ -19,6 +20,7 @@ import net.civhorizons.horizons.surveillance.model.LogDetail
 import net.civhorizons.horizons.surveillance.model.SurveillanceKind
 import net.civhorizons.horizons.surveillance.ui.displayName
 import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
+import net.civhorizons.horizons.util.notify
 import org.joml.Vector3i
 
 /**
@@ -58,7 +60,10 @@ class SurveillancePlaceSystem(
         event.chunkGrid.world.execute {
             val location = service.reinforcements.locate(event.chunkGrid, position) ?: return@execute
             if (SurveillanceKind.ofBlock(location.blockType?.id) == kind && service.at(location) == null) {
-                playerRef.sendMessage(surveillanceTranslation("place.inactive").param("kind", kind.displayName()))
+                playerRef.notify(
+                    surveillanceTranslation("place.inactive").param("kind", kind.displayName()),
+                    NotificationStyle.Warning,
+                )
             }
         }
     }

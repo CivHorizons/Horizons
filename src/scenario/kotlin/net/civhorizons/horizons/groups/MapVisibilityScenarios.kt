@@ -1,6 +1,5 @@
 package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupPermission
 import net.civhorizons.horizons.scenario
@@ -10,7 +9,7 @@ import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
 
 /**
- * Who a player sees on the map and compass, by the markers the server sent them.
+ * Who a player sees on the map and compass.
  */
 @Scenarios
 class MapVisibilityScenarios : ScenarioSuite {
@@ -124,16 +123,11 @@ class MapVisibilityScenarios : ScenarioSuite {
             .expectTextContaining("#MapOptOut[0] #Description", "which covers its subgroups")
     }
 
-    private fun Actor.sees(other: Actor): Boolean =
-        "Player-${other.uuid}" in playerRef.worldMapTracker.sentMarkers
+    private fun expectSees(viewer: Actor, other: Actor) {
+        viewer.expectMarker("Player-${other.uuid}")
+    }
 
-    private fun HorizonsScenarioContext.expectSees(viewer: Actor, other: Actor) =
-        eventually("${viewer.name} sees ${other.name} on the map", explain = { "They don't" }) { viewer.sees(other) }
-
-    private fun HorizonsScenarioContext.expectHidden(viewer: Actor, other: Actor) =
-        eventually("${viewer.name} doesn't see ${other.name} on the map", explain = { "They do" }) {
-            !viewer.sees(other)
-        }
+    private fun expectHidden(viewer: Actor, other: Actor) = viewer.expectNoMarker("Player-${other.uuid}")
 
     private companion object {
         const val HIDE_CHECKBOX = "#MapOptOut[0] #CheckBox"

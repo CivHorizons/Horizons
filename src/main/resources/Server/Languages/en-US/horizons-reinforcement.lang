@@ -12,10 +12,6 @@ mode.none=Reinforcement mode off.
 bypass.on=Bypass on: you break your groups' reinforced blocks instantly.
 bypass.off=Bypass off: your groups' reinforced blocks resist you like anyone else.
 
-info.none=This block is not reinforced.
-info.reinforced=Reinforced to "{group}" with {material}: {health}/{max} strength left.
-
-reinforce.done=Reinforced with {material} to "{group}".
 reinforce.notreinforceable=That block can't be reinforced.
 reinforce.alreadyreinforced=That block is already reinforced to a group you can't reinforce to.
 fortify.outofmaterial=You're out of {material}. Fortify mode needs one per block.
@@ -50,7 +46,7 @@ ui.mode.fortify.description=Every block you place is reinforced to your group, u
 ui.mode.reinforce.name=Reinforce
 ui.mode.reinforce.description=Hit a block while holding a material to reinforce it, or to upgrade one already reinforced. Shortcut: /rr
 ui.mode.info.name=Info
-ui.mode.info.description=Hit a block to see who it's reinforced to and how much strength is left. Shortcut: /ri
+ui.mode.info.description=Hit a block to see how much strength is left, and which group it's reinforced to if you're in it. Shortcut: /ri
 
 command.group.usage=The name of a group you can reinforce to
 command.group.description=The group new reinforcements go to

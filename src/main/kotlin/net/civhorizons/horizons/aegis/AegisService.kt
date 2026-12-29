@@ -39,13 +39,6 @@ class AegisService(
 ) : ReinforcementListener, ReinforcementGuard, FlowGuard {
 
     /**
-     * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
-     *
-     * @param wentDown true if stopping it brought the field down
-     */
-    class Stopped(val key: BlockKey, val aegis: Aegis, val group: Group, val wentDown: Boolean)
-
-    /**
      * Add the Aegis read from the database at startup.
      */
     fun load(loaded: Map<BlockKey, Aegis>) {
@@ -79,21 +72,24 @@ class AegisService(
     }
 
     /**
-     * The same as [stop] for a block covering all of [footprint], as the message telling [player] why. Only the first
+     * The same as [stops] for a block covering all of [footprint], as the message telling [player] why. Only the first
      * field it reaches into wears down.
      */
     fun refusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID?, action: AegisAction): Message? =
-        footprint.firstNotNullOfOrNull { stop(grid, it, player, action) }
-            ?.let { aegisTranslation("stopped.${action.name.lowercase()}").param("group", it.group.path) }
+        if (footprint.any { stops(grid, it, player, action) }) {
+            // Only outsiders are stopped, so it doesn't name the group
+            aegisTranslation("stopped.${action.name.lowercase()}")
+        } else {
+            null
+        }
 
     /**
-     * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
+     * Whether a field stops [player] doing [action] at [position]. If one does, it wears down.
      *
      * When several fields would, the nearest pays, unless it is cooling down: then the next nearest does. If all of
      * them are, the attempt is still stopped, and none pays.
      */
-    @Suppress("ReturnCount")
-    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID?, action: AegisAction): Stopped? {
+    fun stops(grid: ChunkGrid, position: Vector3i, player: UUID?, action: AegisAction): Boolean {
         val world = grid.world.worldConfig.uuid
         val config = config
         val now = System.currentTimeMillis()
@@ -110,13 +106,10 @@ class AegisService(
         gone.forEach { remove(it.entry.key) }
 
         val payer = candidates.firstOrNull { !AegisRules.coolingDown(it.entry.aegis, it.type, now) }
-            ?: return candidates.firstOrNull()?.let {
-                Stopped(it.entry.key, it.entry.aegis, it.group, wentDown = false)
-            }
-        val aegis = payer.entry.aegis
-        val wentDown = AegisRules.wear(aegis, payer.type, action, now)
-        save(payer.entry.key, aegis)
-        return Stopped(payer.entry.key, aegis, payer.group, wentDown)
+            ?: return candidates.isNotEmpty()
+        AegisRules.wear(payer.entry.aegis, payer.type, action, now)
+        save(payer.entry.key, payer.entry.aegis)
+        return true
     }
 
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)

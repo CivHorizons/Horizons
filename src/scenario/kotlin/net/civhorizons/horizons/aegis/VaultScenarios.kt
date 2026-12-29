@@ -31,7 +31,7 @@ class VaultScenarios : ScenarioSuite {
         owner.placeReinforcedAegis(VAULT, VAULT_BLOCK, group)
 
         check(!stranger.tryPlace(STONE, VAULT_NEAR)) { "The stranger built beside the Vault" }
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectAegis(VAULT_BLOCK, worn = true)
     }
 
@@ -45,7 +45,7 @@ class VaultScenarios : ScenarioSuite {
         stranger.breakBlock(VAULT_GROUND)
         expectBlock(VAULT_GROUND, null)
         check(!stranger.tryPlace(STONE, VAULT_GROUND)) { "The stranger built under the Vault" }
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
     }
 
     @Scenario
@@ -69,7 +69,7 @@ class VaultScenarios : ScenarioSuite {
         owner.placeReinforcedAegis(VAULT, VAULT_BLOCK, group)
 
         member.place(STONE, VAULT_NEAR)
-        member.expectNoChat(STOPPED_PLACE)
+        member.expectNoNotification(STOPPED_PLACE)
         expectAegis(VAULT_BLOCK, worn = false)
     }
 

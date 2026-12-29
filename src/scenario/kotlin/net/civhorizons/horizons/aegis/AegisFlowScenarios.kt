@@ -81,7 +81,7 @@ class AegisFlowScenarios : ScenarioSuite {
         // The last attempt a field stops brings it down
         setAegisStrength(VAULT_BLOCK, 0.5f)
         stranger.tryPlace(STONE, INSIDE_EDGE)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
 
         setFluid(SPRING, WATER_SOURCE)
         expectWet(INSIDE_EDGE)

@@ -96,7 +96,7 @@ class SentinelLogScenarios : ScenarioSuite {
 
         stranger.walk(NEAR)
         stranger.breakBlock(STONE_SPOT)
-        stranger.expectChat(BREAK_REINFORCED)
+        stranger.expectNotification(BREAK_REINFORCED)
 
         expectLogged(BLOCK, stranger, LogAction.ENTER)
         expectNotLogged(BLOCK, stranger, LogAction.BREAK)

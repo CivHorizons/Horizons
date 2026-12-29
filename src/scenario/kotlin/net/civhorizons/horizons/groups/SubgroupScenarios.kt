@@ -56,7 +56,10 @@ class SubgroupScenarios : ScenarioSuite {
             if (chest in opens) {
                 expect("${actor.name} opened the chest at $chest") { if (!opened) fail("It was refused") }
             } else {
-                actor.expectChat(USE_LOCKED)
+                // Quick repeats aren't sent again, so this looks at everything since they joined
+                eventually("${actor.name} is told it's locked", explain = { "Sent: ${actor.notifications}" }) {
+                    actor.notifications.any { it.key == USE_LOCKED }
+                }
                 expect("${actor.name} couldn't open the chest at $chest") { if (opened) fail("It did") }
             }
         }
