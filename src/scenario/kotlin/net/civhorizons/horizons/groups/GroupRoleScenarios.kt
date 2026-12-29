@@ -72,7 +72,7 @@ class GroupRoleScenarios : ScenarioSuite {
         detail.selectorFor(member.uuid.toString(), "#MemberList[", "#RoleDropdown")
         detail.expectNothingBoundTo(owner.uuid.toString())
         detail.expectNothingBoundTo(otherAdmin.uuid.toString())
-        expect("removing the other admin through the API is refused") {
+        expect("removing the other admin through the service is refused") {
             val result = groups.removeMember(admin.playerRef, group.uuid, otherAdmin.uuid)
             if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
         }
@@ -158,7 +158,7 @@ class GroupRoleScenarios : ScenarioSuite {
             val up = roles.boundTo(guard.uuid.toString()).filter { it.endsWith("#UpButton") }
             if (up.isNotEmpty()) fail("It can click $up")
         }
-        expect("moving Guard up through the API is refused") {
+        expect("moving Guard up through the service is refused") {
             val result = groups.moveRole(admin.playerRef, group.uuid, guard.uuid, up = true)
             if (result != GroupActionResult.Error.NO_PERMISSION) fail("It returned $result")
             if (guardRank() <= adminRank()) fail("Guard is at rank ${guardRank()}, Admin at ${adminRank()}")

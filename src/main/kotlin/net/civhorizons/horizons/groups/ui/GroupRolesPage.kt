@@ -18,7 +18,7 @@ import java.util.UUID
 /**
  * A group's roles in rank order, highest first. Custom roles can be created, reordered, and deleted,
  * and any role below the viewer's own can be opened for editing.
- * Controls are only shown for roles below the viewer's own; the API re-checks on every action.
+ * Controls are only shown for roles below the viewer's own; the service re-checks on every action.
  */
 class GroupRolesPage(
     playerRef: PlayerRef,

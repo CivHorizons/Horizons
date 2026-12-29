@@ -82,7 +82,8 @@ class GroupRoleEditPage(
             commands.set("$row #Description.Text", groupsTranslation("permission.$key.description"))
             commands.set("$row #CheckBox.Value", granted)
             commands.set("$row #CheckBox.Disabled", !editable)
-            // Bound even when disabled: if the client toggles anyway, the API rejects it and the refresh snaps it back
+            // Bound even when disabled: if the client toggles anyway, the service rejects it and the refresh snaps it
+            // back
             events.bindValueChanged("$row #CheckBox", TOGGLE, permission.name)
         }
     }

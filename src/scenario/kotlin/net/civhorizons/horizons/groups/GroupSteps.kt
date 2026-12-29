@@ -13,7 +13,8 @@ import net.civhorizons.puppet.scenario.ScenarioContext
 /**
  * Scenario steps for groups.
  *
- * The setup steps change groups directly, through the groups API, as the menu would. The menu steps click through it.
+ * The setup steps change groups directly, through the groups service, as the menu would. The menu steps click through
+ * it.
  */
 @Suppress("TooManyFunctions")
 interface GroupSteps : ScenarioContext {

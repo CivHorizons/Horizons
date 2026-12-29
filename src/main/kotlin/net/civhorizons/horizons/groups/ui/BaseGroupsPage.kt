@@ -21,7 +21,7 @@ import java.util.UUID
  * Every Groups page shares one layout: the sidebar (the player's groups, their invites, and Create) on the left,
  * built and handled here, and the page itself on the right, appended with [appendMain].
  *
- * Pages hold identifiers only and re-read groups from the API on every build and event,
+ * Pages hold identifiers only and re-read groups from the service on every build and event,
  * so the server always validates against current data.
  */
 abstract class BaseGroupsPage(

@@ -42,7 +42,7 @@ class GroupsServiceTest {
     }
 
     /**
-     * A fresh API loaded from the database.
+     * A fresh service loaded from the database.
      */
     private fun reload(): GroupsService {
         val other = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)

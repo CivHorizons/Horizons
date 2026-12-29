@@ -21,7 +21,7 @@ import java.util.UUID
 /**
  * One group: everyone who belongs to it and their roles, pending invites, and management actions. Its subgroups are
  * listed in the sidebar.
- * Each control is only shown to members whose role allows it; the API re-checks on every action.
+ * Each control is only shown to members whose role allows it; the service re-checks on every action.
  */
 class GroupDetailPage(
     playerRef: PlayerRef,
