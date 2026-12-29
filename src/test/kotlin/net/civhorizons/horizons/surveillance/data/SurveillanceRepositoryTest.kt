@@ -2,9 +2,9 @@ package net.civhorizons.horizons.surveillance.data
 
 import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.logger.HytaleLogger
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.metrics.testMetrics

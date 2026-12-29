@@ -8,8 +8,8 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.GroupsAPI
 import net.civhorizons.horizons.groups.GroupsModule
+import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
@@ -29,7 +29,7 @@ abstract class BaseGroupsPage(
     status: Message? = null,
 ) : BaseMenuPage(playerRef, GroupsModule.MENU_TAB, status) {
 
-    protected val groupsApi: GroupsAPI get() = Horizons.instance.groupsModule.api
+    protected val groupsService: GroupsService get() = Horizons.instance.groupsModule.service
 
     /**
      * The group this page is about, marked in the sidebar.
@@ -43,7 +43,7 @@ abstract class BaseGroupsPage(
         store: Store<EntityStore>,
     ) {
         appendBody(commands, LAYOUT)
-        GroupsSidebar.build(playerRef, groupsApi, selectedGroup, commands, events)
+        GroupsSidebar.build(playerRef, groupsService, selectedGroup, commands, events)
         buildMain(ref, commands, events, store)
     }
 
@@ -75,8 +75,8 @@ abstract class BaseGroupsPage(
 
     // Joining opens the group straight away
     private fun acceptInvite(ref: Ref<EntityStore>, store: Store<EntityStore>, groupUuid: UUID) {
-        val name = groupsApi.getGroup(groupUuid)?.path.orEmpty()
-        when (val result = groupsApi.acceptInvite(playerRef, groupUuid)) {
+        val name = groupsService.getGroup(groupUuid)?.path.orEmpty()
+        when (val result = groupsService.acceptInvite(playerRef, groupUuid)) {
             GroupActionResult.Success -> {
                 val joined = groupsTranslation("ui.list.accepted").param("name", name)
                 navigate(ref, store, GroupDetailPage(playerRef, groupUuid, joined))
@@ -86,8 +86,8 @@ abstract class BaseGroupsPage(
     }
 
     private fun declineInvite(groupUuid: UUID) {
-        val name = groupsApi.getGroup(groupUuid)?.path.orEmpty()
-        val result = groupsApi.declineInvite(playerRef, groupUuid)
+        val name = groupsService.getGroup(groupUuid)?.path.orEmpty()
+        val result = groupsService.declineInvite(playerRef, groupUuid)
         refresh(result.toMessage { groupsTranslation("ui.list.declined").param("name", name) })
     }
 

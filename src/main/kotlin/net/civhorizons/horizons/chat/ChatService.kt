@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import net.civhorizons.horizons.chat.ui.chatTranslation
-import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Sends chat to every online member of a group, and tracks which group each player's chat is focused on.
  */
-class GroupChat(val groupsApi: GroupsAPI) {
+class ChatService(val groupsService: GroupsService) {
 
     /**
      * The group each player's normal chat goes to, keyed by player UUID. Players without an entry use local chat.
@@ -45,7 +45,7 @@ class GroupChat(val groupsApi: GroupsAPI) {
     fun onPlayerChat(event: PlayerChatEvent): Boolean {
         val sender = event.sender
         val groupUuid = focus[sender.uuid] ?: return false
-        val group = groupsApi.getMemberGroup(sender, groupUuid)
+        val group = groupsService.getMemberGroup(sender, groupUuid)
         if (group == null) {
             // They left the group, or it was deleted, since focusing on it
             focus.remove(sender.uuid, groupUuid)

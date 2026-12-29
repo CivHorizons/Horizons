@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.groups.data
 
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupInviteData
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission

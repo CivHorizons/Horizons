@@ -142,7 +142,7 @@ class ReinforcementPage(playerRef: PlayerRef, status: Message? = null) :
         val state = service.players[playerRef.uuid]
         val needsGroup = mode == Mode.FORTIFY || mode == Mode.REINFORCE
         val error = when {
-            needsGroup && state.group?.let(service.groupsApi::getActiveGroup) == null -> "error.nogroup"
+            needsGroup && state.group?.let(service.groupsService::getActiveGroup) == null -> "error.nogroup"
             mode == Mode.FORTIFY && service.config.material(state.fortifyMaterial) == null -> "error.nomaterial"
             else -> null
         }

@@ -17,29 +17,29 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     val config: GroupsConfig by configFile("Config/Groups", GroupsConfig.CODEC)
 
-    lateinit var api: GroupsAPI
+    lateinit var service: GroupsService
         private set
 
     override fun setup() {
         // Groups belong to the universe, not a world. Registered first on the writer, since invites and
         // reinforcements reference them.
         val database = horizons.databaseModule
-        api = GroupsAPI(
+        service = GroupsService(
             GroupRepository(database.dataSource),
             database.writer.register(GroupWriteDomain),
             database.writer.register(GroupInviteWriteDomain),
             config.maxSubgroupDepth,
             config.maxTopLevelGroups,
         )
-        api.load()
-        val deleted = api.getGroups().values.count { it.deleted }
-        LOGGER.atInfo().log("${api.getGroups().size} groups loaded from the database, $deleted of them deleted")
+        service.load()
+        val deleted = service.getGroups().values.count { it.deleted }
+        LOGGER.atInfo().log("${service.getGroups().size} groups loaded from the database, $deleted of them deleted")
 
-        val usernameRefreshListener = GroupUsernameRefreshListener(api)
+        val usernameRefreshListener = GroupUsernameRefreshListener(service)
         horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) {
             usernameRefreshListener.onPlayerReady(it)
         }
-        val pendingInviteListener = PendingGroupInviteListener(api)
+        val pendingInviteListener = PendingGroupInviteListener(service)
         horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) {
             pendingInviteListener.onPlayerReady(it)
         }

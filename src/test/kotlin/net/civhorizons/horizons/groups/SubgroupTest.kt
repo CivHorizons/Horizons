@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class SubgroupTest : GroupFixture() {
 
     /**
-     * A subgroup of [top], linked as GroupsAPI would.
+     * A subgroup of [top], linked as GroupsService would.
      */
     private fun subgroup(parent: Group, name: String = "Vault"): Group =
         Group(name = name, parent = parent.uuid).also { it.parentGroup = parent }

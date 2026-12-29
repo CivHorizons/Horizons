@@ -142,7 +142,7 @@ class ReinforcementDamageSystem(
         @Suppress("ReturnCount")
         private fun reinforceNew(materialId: String, material: MaterialConfig) {
             val groupUuid = state.group
-            val group = groupUuid?.let(service.groupsApi::getActiveGroup)
+            val group = groupUuid?.let(service.groupsService::getActiveGroup)
             if (groupUuid == null || group == null) {
                 playerRef.sendMessage(reinforcementTranslation("error.nogroup"))
                 return
@@ -171,7 +171,7 @@ class ReinforcementDamageSystem(
         // Upgrading, downgrading, or topping up a block already reinforced to a group the player can reinforce to
         @Suppress("ReturnCount")
         private fun replace(existing: BlockReinforcement, materialId: String, material: MaterialConfig) {
-            val group = service.groupsApi.getGroup(existing.group)
+            val group = service.groupsService.getGroup(existing.group)
             if (!ReinforcementRules.canReinforce(group, playerRef.uuid)) {
                 playerRef.sendMessage(reinforcementTranslation("reinforce.alreadyreinforced"))
                 return

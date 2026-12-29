@@ -3,8 +3,8 @@ package net.civhorizons.horizons.aegis.data
 import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.aegis.model.AegisChange
 import net.civhorizons.horizons.aegis.model.AegisKind
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.metrics.testMetrics

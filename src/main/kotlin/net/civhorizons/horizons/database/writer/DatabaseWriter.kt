@@ -1,7 +1,8 @@
-package net.civhorizons.horizons.database
+package net.civhorizons.horizons.database.writer
 
+import net.civhorizons.horizons.database.DatabaseConfig
 import net.civhorizons.horizons.database.metrics.WriterMetrics
-import net.civhorizons.horizons.metrics.MetricsAPI
+import net.civhorizons.horizons.metrics.MetricsService
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.concurrent.ConcurrentHashMap
@@ -42,7 +43,7 @@ interface WriteDomain<K : Any, V : Any> {
 class DatabaseWriter(
     private val dataSource: DataSource,
     private val intervalMs: Long,
-    metricsApi: MetricsAPI,
+    metricsService: MetricsService,
     private val logSevere: (message: String, cause: Throwable?) -> Unit,
 ) : AutoCloseable {
 
@@ -118,7 +119,7 @@ class DatabaseWriter(
     private var consecutiveFailures = 0
     private var nextAttemptAt = 0L
 
-    private val metrics = WriterMetrics(metricsApi) { channels.associate { it.domain.name to it.pendingCount } }
+    private val metrics = WriterMetrics(metricsService) { channels.associate { it.domain.name to it.pendingCount } }
 
     val pendingCount: Int get() = channels.sumOf { it.pendingCount }
 

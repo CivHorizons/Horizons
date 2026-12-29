@@ -1,10 +1,10 @@
 package net.civhorizons.horizons.reinforcement.data
 
-import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.sql.batch
 import net.civhorizons.horizons.database.sql.bind
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.sql.uuid
+import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.BlockPos

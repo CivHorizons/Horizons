@@ -13,8 +13,8 @@ class SystemMetricsTest {
 
     @Test
     fun `times are kept apart by world and system, nested or not`() {
-        val metricsApi = testMetrics()
-        val metrics = SystemMetrics(metricsApi)
+        val metricsService = testMetrics()
+        val metrics = SystemMetrics(metricsService)
         val border = BorderSystem()
 
         metrics.record(border, "default", 2_000_000)
@@ -22,7 +22,7 @@ class SystemMetricsTest {
         metrics.record(border, "temporary", 1_000_000)
         metrics.record(BreakSystem(), "default", 4_000_000)
 
-        val served = metricsApi.readOverHttp()
+        val served = metricsService.readOverHttp()
         assertContains(served, """horizons_system_seconds_count{system="BorderSystem",world="default"} 2""")
         assertContains(served, """horizons_system_seconds_sum{system="BorderSystem",world="default"} 0.005""")
         assertContains(served, """horizons_system_seconds_count{system="BorderSystem",world="temporary"} 1""")

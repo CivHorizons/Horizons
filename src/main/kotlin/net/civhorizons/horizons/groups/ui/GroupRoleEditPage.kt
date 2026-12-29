@@ -37,7 +37,7 @@ class GroupRoleEditPage(
         commands.set("#BackButton.Text", groupsTranslation("ui.common.back"))
         events.bindAction("#BackButton", BACK)
 
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         val role = group?.findRole(roleUuid)
         if (group == null || role == null) {
             commands.set("#Body.Visible", false)
@@ -88,7 +88,7 @@ class GroupRoleEditPage(
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
@@ -108,14 +108,14 @@ class GroupRoleEditPage(
     }
 
     private fun rename(name: String) {
-        val result = groupsApi.renameRole(playerRef, selectedGroup, roleUuid, name)
+        val result = groupsService.renameRole(playerRef, selectedGroup, roleUuid, name)
         refresh(result.toMessage { groupsTranslation("ui.roleedit.renamed").param("role", name.trim()) })
     }
 
     private fun toggle(role: GroupRole, permission: Permission) {
         // Flip the stored value rather than trusting the client's checkbox state
         val granted = role.permissions[permission] != true
-        val result = groupsApi.setRolePermission(playerRef, selectedGroup, roleUuid, permission, granted)
+        val result = groupsService.setRolePermission(playerRef, selectedGroup, roleUuid, permission, granted)
         // Refresh either way so a rejected toggle snaps the checkbox back
         refresh((result as? GroupActionResult.Error)?.toMessage())
     }

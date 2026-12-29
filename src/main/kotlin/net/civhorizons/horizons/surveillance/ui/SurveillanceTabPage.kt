@@ -155,7 +155,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
     private fun readableGroups(): List<Group> = playerGroups()
         .filter { SurveillanceRules.canOpen(it, playerRef.uuid) }
 
-    private fun playerGroups(): List<Group> = service.groupsApi.getGroups(playerRef.uuid).values
+    private fun playerGroups(): List<Group> = service.groupsService.getGroups(playerRef.uuid).values
         .filter { !it.deleted }
         .sortedBy { it.path.lowercase() }
 

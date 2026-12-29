@@ -1,17 +1,17 @@
 package net.civhorizons.horizons.metrics.server
 
 import io.prometheus.metrics.exporter.httpserver.HTTPServer
-import net.civhorizons.horizons.metrics.MetricsAPI
+import net.civhorizons.horizons.metrics.MetricsService
 
 /**
- * Serves Prometheus [MetricsAPI] over HTTP at `/metrics
+ * Serves Prometheus [MetricsService] over HTTP at `/metrics
  */
-class MetricsEndpoint(metricsApi: MetricsAPI, address: String, port: Int) : AutoCloseable {
+class MetricsEndpoint(metricsService: MetricsService, address: String, port: Int) : AutoCloseable {
 
     private val server: HTTPServer = HTTPServer.builder()
         .hostname(address)
         .port(port)
-        .registry(metricsApi.registry)
+        .registry(metricsService.registry)
         .buildAndStart()
 
     val port: Int get() = server.port

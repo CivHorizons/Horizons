@@ -1,5 +1,6 @@
-package net.civhorizons.horizons.database
+package net.civhorizons.horizons.database.writer
 
+import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain

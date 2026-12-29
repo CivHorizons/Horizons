@@ -7,7 +7,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A group, shared by every world in the universe. Worlds tick on their own threads, so GroupsAPI serializes
+ * A group, shared by every world in the universe. Worlds tick on their own threads, so GroupsService serializes
  * changes per tree of groups, and the maps are concurrent so pages can read while another world writes.
  *
  * A top-level group holds the roles of its whole tree: subgroups share them and hold none of their own.
@@ -34,7 +34,7 @@ class Group(
 ) {
 
     /**
-     * The group this is a subgroup of. GroupsAPI links it when the group is loaded or added: until then a group
+     * The group this is a subgroup of. GroupsService links it when the group is loaded or added: until then a group
      * stands alone, as its own top-level group.
      */
     var parentGroup: Group? = null

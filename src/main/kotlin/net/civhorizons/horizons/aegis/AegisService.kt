@@ -10,8 +10,8 @@ import net.civhorizons.horizons.aegis.model.AegisChange
 import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.aegis.model.AegisRules
 import net.civhorizons.horizons.aegis.ui.aegisTranslation
-import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
@@ -33,7 +33,7 @@ import java.util.UUID
 class AegisService(
     private val index: AegisIndex,
     private val writes: DatabaseWriter.Channel<BlockKey, AegisChange>,
-    val groupsApi: GroupsAPI,
+    val groupsService: GroupsService,
     val reinforcements: ReinforcementStore,
     val config: AegisConfig,
 ) : ReinforcementListener, ReinforcementGuard, FlowGuard {
@@ -63,7 +63,7 @@ class AegisService(
      */
     fun find(key: BlockKey, id: UUID): Aegis? = at(key)?.takeIf { it.id == id }
 
-    fun group(aegis: Aegis): Group? = groupsApi.getGroup(aegis.group)?.takeUnless { it.deleted }
+    fun group(aegis: Aegis): Group? = groupsService.getGroup(aegis.group)?.takeUnless { it.deleted }
 
     /**
      * Every Aegis of [groups], in every world. Only change one on its own world's thread.
@@ -101,7 +101,7 @@ class AegisService(
         val (gone, candidates) = index.near(world, x, z).mapNotNull { entry ->
             val type = config.type(entry.aegis.kind)
             if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
-            val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
+            val group = groupsService.getGroup(entry.aegis.group) ?: return@mapNotNull null
             if (!AegisRules.isUp(entry.aegis, type, group, now)) return@mapNotNull null
             if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
             Candidate(entry, type, group)
@@ -182,7 +182,9 @@ class AegisService(
             AegisAction.PLACE in type.stops &&
                 AegisRules.contains(center, type, to.x, to.y, to.z) &&
                 !AegisRules.contains(center, type, from.x, from.y, from.z) &&
-                AegisRules.isUp(entry.aegis, type, groupsApi.getGroup(entry.aegis.group), System.currentTimeMillis())
+                AegisRules.isUp(
+                    entry.aegis, type, groupsService.getGroup(entry.aegis.group), System.currentTimeMillis(),
+                )
         }
     }
 

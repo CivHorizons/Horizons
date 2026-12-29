@@ -3,7 +3,7 @@ package net.civhorizons.horizons.groups.ui
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.menu.ui.bindAction
 import java.util.UUID
@@ -22,7 +22,7 @@ internal object GroupsSidebar {
 
     fun build(
         playerRef: PlayerRef,
-        groupsApi: GroupsAPI,
+        groupsService: GroupsService,
         selected: UUID?,
         commands: UICommandBuilder,
         events: UIEventBuilder,
@@ -33,18 +33,18 @@ internal object GroupsSidebar {
         commands.set("#SidebarCreateButton.Text", groupsTranslation("ui.list.create"))
         events.bindAction("#SidebarCreateButton", CREATE)
 
-        buildGroups(playerRef, groupsApi, selected, commands, events)
-        buildInvites(playerRef, groupsApi, commands, events)
+        buildGroups(playerRef, groupsService, selected, commands, events)
+        buildInvites(playerRef, groupsService, commands, events)
     }
 
     private fun buildGroups(
         playerRef: PlayerRef,
-        groupsApi: GroupsAPI,
+        groupsService: GroupsService,
         selected: UUID?,
         commands: UICommandBuilder,
         events: UIEventBuilder,
     ) {
-        val groups = treeOrder(groupsApi.getGroups(playerRef).values)
+        val groups = treeOrder(groupsService.getGroups(playerRef).values)
         commands.set("#SidebarEmptyLabel.Visible", groups.isEmpty())
         val listed = groups.toSet()
 
@@ -69,11 +69,11 @@ internal object GroupsSidebar {
 
     private fun buildInvites(
         playerRef: PlayerRef,
-        groupsApi: GroupsAPI,
+        groupsService: GroupsService,
         commands: UICommandBuilder,
         events: UIEventBuilder,
     ) {
-        val invited = treeOrder(groupsApi.getInvitesFor(playerRef).values)
+        val invited = treeOrder(groupsService.getInvitesFor(playerRef).values)
         commands.set("#SidebarInvitesSection.Visible", invited.isNotEmpty())
 
         invited.forEachIndexed { i, group ->

@@ -36,7 +36,7 @@ class GroupDetailPage(
         store: Store<EntityStore>,
     ) {
         appendMain(commands, "Pages/Groups/GroupDetailPage.ui")
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#Body.Visible", false)
             commands.set("#ManageButtons.Visible", false)
@@ -50,7 +50,7 @@ class GroupDetailPage(
         // Roles belong to the whole tree, so they're managed on the top-level group
         val canManageRoles = group.topLevel.hasPermission(me, Permission.MANAGE_ROLES)
         val canCreateSubgroup =
-            group.hasPermission(me, Permission.MANAGE_SUBGROUPS) && groupsApi.canHaveSubgroups(group)
+            group.hasPermission(me, Permission.MANAGE_SUBGROUPS) && groupsService.canHaveSubgroups(group)
         commands.set("#MainTitle.Text", group.path)
         commands.set("#MembersHeader.Text", groupsTranslation("ui.detail.members"))
         commands.set("#InvitesHeader.Text", groupsTranslation("ui.detail.invites"))
@@ -187,7 +187,7 @@ class GroupDetailPage(
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
@@ -212,7 +212,7 @@ class GroupDetailPage(
             return
         }
 
-        val result = groupsApi.setMemberRole(playerRef, selectedGroup, target, roleUuid)
+        val result = groupsService.setMemberRole(playerRef, selectedGroup, target, roleUuid)
         // Refresh either way so a rejected change snaps the dropdown back
         refresh(result.toMessage {
             groupsTranslation("ui.detail.rolechanged")
@@ -223,7 +223,7 @@ class GroupDetailPage(
 
     private fun revokeInvite(group: Group, target: UUID) {
         val name = group.invites[target]?.username.orEmpty()
-        val result = groupsApi.revokeInvite(playerRef, selectedGroup, target)
+        val result = groupsService.revokeInvite(playerRef, selectedGroup, target)
         refresh(result.toMessage { groupsTranslation("ui.detail.revoked").param("player", name) })
     }
 
@@ -233,7 +233,7 @@ class GroupDetailPage(
             title = groupsTranslation("ui.detail.deleteconfirm.title"),
             message = groupsTranslation("ui.detail.deleteconfirm.message").param("name", group.path),
             onConfirm = { r, s ->
-                when (val result = groupsApi.deleteGroup(playerRef, selectedGroup)) {
+                when (val result = groupsService.deleteGroup(playerRef, selectedGroup)) {
                     GroupActionResult.Success -> {
                         val deleted = groupsTranslation("ui.detail.deleted").param("name", group.path)
                         navigate(r, s, GroupsHomePage(playerRef, deleted))
@@ -256,7 +256,7 @@ class GroupDetailPage(
                 .param("player", name)
                 .param("name", group.path),
             onConfirm = { r, s ->
-                val result = groupsApi.removeMember(playerRef, selectedGroup, target)
+                val result = groupsService.removeMember(playerRef, selectedGroup, target)
                 val status = result.toMessage { groupsTranslation("ui.detail.removed").param("player", name) }
                 navigate(r, s, GroupDetailPage(playerRef, selectedGroup, status))
             },

@@ -4,9 +4,9 @@ import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.database.section.SectionLoader
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
 import net.civhorizons.horizons.surveillance.model.SurveillanceBlock
 import net.civhorizons.horizons.surveillance.model.SurveillanceChange

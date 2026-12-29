@@ -92,7 +92,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         service = ReinforcementService(
             ReinforcementStore(sectionType, crackedType, writes, hooks),
             hooks,
-            horizons.groupsModule.api,
+            horizons.groupsModule.service,
             ReinforcementPlayerState(),
             config,
         )

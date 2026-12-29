@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.database.metrics
 
-import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.metrics.MetricsAPI
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.metrics.MetricsService
 import java.util.concurrent.TimeUnit
 
 /**
@@ -9,20 +9,20 @@ import java.util.concurrent.TimeUnit
  *
  * @param pending how many changes of each domain are not yet saved
  */
-class WriterMetrics(metricsApi: MetricsAPI, pending: () -> Map<String, Int>) {
+class WriterMetrics(metricsService: MetricsService, pending: () -> Map<String, Int>) {
 
     private val flushes =
-        metricsApi.timing("horizons_database_flush_seconds", "Time taken to save pending changes")
+        metricsService.timing("horizons_database_flush_seconds", "Time taken to save pending changes")
     private val failures =
-        metricsApi.counter("horizons_database_flush_failures_total", "Times saving pending changes failed")
-    private val rejections = metricsApi.counter(
+        metricsService.counter("horizons_database_flush_failures_total", "Times saving pending changes failed")
+    private val rejections = metricsService.counter(
         "horizons_database_rejected_changes_total",
         "Changes the database refused, now lost",
         "domain",
     )
 
     init {
-        metricsApi.gauge("horizons_database_pending_changes", "Changes not yet saved", "domain") {
+        metricsService.gauge("horizons_database_pending_changes", "Changes not yet saved", "domain") {
             pending().forEach { (domain, count) -> it.call(count.toDouble(), domain) }
         }
     }

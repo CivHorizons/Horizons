@@ -41,7 +41,7 @@ class GroupInvitePage(
         events.bindAction("#BackButton", BACK)
         events.bindValueChanged("#SearchInput", SEARCH, capture = "#SearchInput.Value")
 
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#EmptyLabel.Visible", false)
             status = GroupActionResult.Error.NOT_FOUND.toMessage()
@@ -69,7 +69,7 @@ class GroupInvitePage(
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
@@ -96,7 +96,7 @@ class GroupInvitePage(
             return
         }
 
-        when (val result = groupsApi.invitePlayer(playerRef, selectedGroup, target)) {
+        when (val result = groupsService.invitePlayer(playerRef, selectedGroup, target)) {
             GroupActionResult.Success -> {
                 val sent = groupsTranslation("ui.invite.sent").param("player", target.username)
                 navigate(ref, store, GroupDetailPage(playerRef, selectedGroup, sent))

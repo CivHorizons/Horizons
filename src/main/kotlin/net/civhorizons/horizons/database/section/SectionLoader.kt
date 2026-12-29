@@ -4,8 +4,8 @@ import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.BlockPos
 import net.civhorizons.horizons.util.SectionPos

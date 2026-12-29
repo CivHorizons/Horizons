@@ -70,7 +70,7 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             muteWrites,
             repository,
             database.loaderExecutor,
-            horizons.groupsModule.api,
+            horizons.groupsModule.service,
             reinforcement.store,
             config,
         )

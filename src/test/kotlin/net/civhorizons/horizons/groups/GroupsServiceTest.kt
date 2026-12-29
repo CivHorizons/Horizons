@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
@@ -22,19 +22,19 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @Tag("integration")
-class GroupsAPITest {
+class GroupsServiceTest {
 
     private val alice = UUID.randomUUID()
     private val bob = UUID.randomUUID()
 
     private lateinit var writer: DatabaseWriter
-    private lateinit var api: GroupsAPI
+    private lateinit var service: GroupsService
 
     @BeforeTest
     fun setUp() {
         TestDatabase.reset()
         writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
-        api = GroupsAPI(
+        service = GroupsService(
             GroupRepository(TestDatabase.dataSource),
             writer.register(GroupWriteDomain),
             writer.register(GroupInviteWriteDomain),
@@ -44,16 +44,16 @@ class GroupsAPITest {
     /**
      * A fresh API loaded from the database.
      */
-    private fun reload(): GroupsAPI {
+    private fun reload(): GroupsService {
         val other = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
-        return GroupsAPI(
+        return GroupsService(
             GroupRepository(TestDatabase.dataSource),
             other.register(GroupWriteDomain),
             other.register(GroupInviteWriteDomain),
         ).also { it.load() }
     }
 
-    private fun create(creator: UUID, name: String): CreateGroupResult = api.createNewGroup(creator, "Player", name)
+    private fun create(creator: UUID, name: String): CreateGroupResult = service.createNewGroup(creator, "Player", name)
 
     @Test
     fun `a group name can only be taken once, ignoring case`() {
@@ -61,7 +61,7 @@ class GroupsAPITest {
 
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(bob, "icenia"))
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(alice, " ICENIA "))
-        assertEquals(1, api.getGroups().size)
+        assertEquals(1, service.getGroups().size)
     }
 
     @Test
@@ -74,7 +74,7 @@ class GroupsAPITest {
     @Test
     fun `a deleted group's name is free again and both save`() {
         val old = assertIs<CreateGroupResult.Created>(create(alice, "Pavia")).group
-        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, old.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, old.uuid))
 
         val reused = assertIs<CreateGroupResult.Created>(create(bob, "Pavia")).group
         assertTrue(writer.flushOnce())
@@ -92,24 +92,24 @@ class GroupsAPITest {
      * Create top-level groups owned by [player] until they have as many as they can create.
      */
     private fun fillLimit(player: UUID): List<Group> =
-        List(api.maxTopLevelGroups) { created(create(player, "Town$it")) }
+        List(service.maxTopLevelGroups) { created(create(player, "Town$it")) }
 
     @Test
     fun `a player at the limit can't create more top-level groups, but can create subgroups`() {
         val towns = fillLimit(alice)
 
         assertEquals(limitReached, create(alice, "Icenia"))
-        assertFalse(api.isNameTaken(null, "Icenia"))
-        assertIs<CreateGroupResult.Created>(api.createSubgroup(alice, towns.first().uuid, "Vault"))
+        assertFalse(service.isNameTaken(null, "Icenia"))
+        assertIs<CreateGroupResult.Created>(service.createSubgroup(alice, towns.first().uuid, "Vault"))
         assertIs<CreateGroupResult.Created>(create(bob, "Icenia"))
     }
 
     @Test
     fun `subgroups and deleted groups don't count towards the limit`() {
         val towns = fillLimit(alice)
-        created(api.createSubgroup(alice, towns.first().uuid, "Vault"))
+        created(service.createSubgroup(alice, towns.first().uuid, "Vault"))
 
-        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, towns.last().uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, towns.last().uuid))
 
         assertIs<CreateGroupResult.Created>(create(alice, "Icenia"))
         assertEquals(limitReached, create(alice, "Pavia"))
@@ -121,7 +121,7 @@ class GroupsAPITest {
         join(icenia, alice, "Admin")
         val towns = fillLimit(alice)
 
-        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, towns.last().uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, towns.last().uuid))
         assertEquals(GroupActionResult.Success, icenia.setRole(bob, alice, icenia.roles.first().uuid))
 
         assertEquals(limitReached, create(alice, "Pavia"))
@@ -134,13 +134,13 @@ class GroupsAPITest {
         join(icenia, alice, "Owner")
 
         assertEquals(limitReached, create(alice, "Pavia"))
-        assertEquals((towns + icenia).toSet(), api.getGroups(alice).values.toSet())
+        assertEquals((towns + icenia).toSet(), service.getGroups(alice).values.toSet())
     }
 
     // --- hierarchy ---
 
     private fun subgroup(parent: Group, name: String): CreateGroupResult =
-        api.addGroup(Group(name = name, parent = parent.uuid))
+        service.addGroup(Group(name = name, parent = parent.uuid))
 
     private fun created(result: CreateGroupResult): Group = assertIs<CreateGroupResult.Created>(result).group
 
@@ -154,19 +154,19 @@ class GroupsAPITest {
         assertIs<CreateGroupResult.Created>(subgroup(pavia, "Roads"))
         // A subgroup's name doesn't claim the top-level name
         assertIs<CreateGroupResult.Created>(create(bob, "Roads"))
-        assertTrue(api.isNameTaken(icenia.uuid, "roads"))
-        assertEquals(listOf(roads), api.getChildren(icenia.uuid))
+        assertTrue(service.isNameTaken(icenia.uuid, "roads"))
+        assertEquals(listOf(roads), service.getChildren(icenia.uuid))
     }
 
     @Test
     fun `a subgroup needs an active parent`() {
         val icenia = created(create(alice, "Icenia"))
-        api.deleteGroup(alice, icenia.uuid)
+        service.deleteGroup(alice, icenia.uuid)
 
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND), subgroup(icenia, "Roads"))
         assertEquals(
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND),
-            api.addGroup(Group(name = "Orphan", parent = UUID.randomUUID())),
+            service.addGroup(Group(name = "Orphan", parent = UUID.randomUUID())),
         )
     }
 
@@ -176,11 +176,11 @@ class GroupsAPITest {
         val vault = created(subgroup(icenia, "Vault"))
         val doors = created(subgroup(vault, "Doors"))
 
-        assertEquals(doors, api.findByPath("icenia/Vault/DOORS"))
-        assertEquals(icenia, api.findByPath("Icenia"))
-        assertNull(api.findByPath("Icenia/Doors"))
-        assertNull(api.findByPath("Vault"))
-        assertNull(api.findByPath("Icenia/Vault/"))
+        assertEquals(doors, service.findByPath("icenia/Vault/DOORS"))
+        assertEquals(icenia, service.findByPath("Icenia"))
+        assertNull(service.findByPath("Icenia/Doors"))
+        assertNull(service.findByPath("Vault"))
+        assertNull(service.findByPath("Icenia/Vault/"))
         assertEquals("Icenia/Vault/Doors", doors.path)
         assertEquals("Icenia", icenia.path)
     }
@@ -237,10 +237,10 @@ class GroupsAPITest {
         roads.membership[alice] = asGuard("Alice")
 
         // Bob counts once, and Roads is left out once it's deleted
-        assertEquals(3, api.membersWithRole(vault, guard.uuid))
-        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, roads.uuid))
-        assertEquals(2, api.membersWithRole(icenia, guard.uuid))
-        assertEquals(0, api.membersWithRole(pavia, guard.uuid))
+        assertEquals(3, service.membersWithRole(vault, guard.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, roads.uuid))
+        assertEquals(2, service.membersWithRole(icenia, guard.uuid))
+        assertEquals(0, service.membersWithRole(pavia, guard.uuid))
     }
 
     @Test
@@ -252,7 +252,7 @@ class GroupsAPITest {
         vault.membership[bob] = Group.GroupMembershipData(roles = setOf(guard.uuid), username = "Bob")
         assertTrue(writer.flushOnce())
 
-        assertEquals(GroupActionResult.Success, api.deleteRole(alice, icenia.uuid, guard.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteRole(alice, icenia.uuid, guard.uuid))
         assertEquals(icenia.memberRole(), vault.roleOf(bob))
         assertTrue(writer.flushOnce())
 
@@ -267,15 +267,15 @@ class GroupsAPITest {
         val icenia = created(create(alice, "Icenia"))
         val bobAsMember = Group.GroupMembershipData(roles = setOf(icenia.memberRole()!!.uuid), username = "Bob")
         val vault = Group(name = "Vault", parent = icenia.uuid).apply { membership[bob] = bobAsMember }
-        created(api.addGroup(vault))
+        created(service.addGroup(vault))
         val doors = created(subgroup(vault, "Doors"))
         val roads = created(subgroup(icenia, "Roads"))
         created(create(bob, "Pavia"))
         assertTrue(writer.flushOnce())
 
-        val paths = { groups: GroupsAPI, player: UUID -> groups.getGroups(player).values.map { it.path }.toSet() }
-        assertEquals(setOf(icenia, vault, doors, roads), api.getGroups(alice).values.toSet())
-        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(api, bob))
+        val paths = { groups: GroupsService, player: UUID -> groups.getGroups(player).values.map { it.path }.toSet() }
+        assertEquals(setOf(icenia, vault, doors, roads), service.getGroups(alice).values.toSet())
+        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(service, bob))
         assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
     }
 
@@ -290,7 +290,7 @@ class GroupsAPITest {
         icenia.invite(alice, bob, "Bob")
         roads.invite(alice, bob, "Bob")
 
-        assertEquals(GroupActionResult.Success, api.acceptInvite(bob, "Bob", vault.uuid))
+        assertEquals(GroupActionResult.Success, service.acceptInvite(bob, "Bob", vault.uuid))
 
         assertTrue(vault.isDirectMember(bob))
         assertFalse(doors.invites.containsKey(bob))
@@ -313,7 +313,7 @@ class GroupsAPITest {
         roads.membership[bob] = asRole("Admin")
         icenia.invite(alice, bob, "Bob")
 
-        assertEquals(GroupActionResult.Success, api.acceptInvite(bob, "Bob", icenia.uuid))
+        assertEquals(GroupActionResult.Success, service.acceptInvite(bob, "Bob", icenia.uuid))
 
         assertFalse(vault.isDirectMember(bob))
         assertFalse(doors.isDirectMember(bob))
@@ -340,18 +340,18 @@ class GroupsAPITest {
 
         assertEquals(
             CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION),
-            api.createSubgroup(bob, icenia.uuid, "Roads"),
+            service.createSubgroup(bob, icenia.uuid, "Roads"),
         )
         assertEquals(
             CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND),
-            api.createSubgroup(carol, icenia.uuid, "Roads"),
+            service.createSubgroup(carol, icenia.uuid, "Roads"),
         )
         assertEquals(
             CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME),
-            api.createSubgroup(alice, icenia.uuid, "Roads/East"),
+            service.createSubgroup(alice, icenia.uuid, "Roads/East"),
         )
 
-        val roads = created(api.createSubgroup(alice, icenia.uuid, "Roads"))
+        val roads = created(service.createSubgroup(alice, icenia.uuid, "Roads"))
         assertEquals(icenia, roads.parentGroup)
         assertTrue(roads.membership.isEmpty())
         assertTrue(roads.isMember(bob))
@@ -360,28 +360,28 @@ class GroupsAPITest {
     @Test
     fun `subgroups nest two levels below the top-level group`() {
         val icenia = created(create(alice, "Icenia"))
-        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
-        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
 
         assertEquals(2, doors.depth)
         assertEquals(
             CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP),
-            api.createSubgroup(alice, doors.uuid, "Hinges"),
+            service.createSubgroup(alice, doors.uuid, "Hinges"),
         )
     }
 
     @Test
     fun `deleting a group deletes the subgroups below it and frees their names`() {
         val icenia = created(create(alice, "Icenia"))
-        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
-        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
-        val roads = created(api.createSubgroup(alice, icenia.uuid, "Roads"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
+        val roads = created(service.createSubgroup(alice, icenia.uuid, "Roads"))
 
-        assertEquals(GroupActionResult.Success, api.deleteGroup(alice, vault.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, vault.uuid))
         assertTrue(vault.deleted && doors.deleted)
         assertFalse(icenia.deleted || roads.deleted)
-        assertNull(api.findByPath("Icenia/Vault/Doors"))
-        assertIs<CreateGroupResult.Created>(api.createSubgroup(alice, icenia.uuid, "Vault"))
+        assertNull(service.findByPath("Icenia/Vault/Doors"))
+        assertIs<CreateGroupResult.Created>(service.createSubgroup(alice, icenia.uuid, "Vault"))
         assertTrue(writer.flushOnce())
 
         val reloaded = reload()
@@ -393,15 +393,15 @@ class GroupsAPITest {
     @Test
     fun `a subgroup is deleted by whoever manages subgroups on its parent`() {
         val icenia = created(create(alice, "Icenia"))
-        val vault = created(api.createSubgroup(alice, icenia.uuid, "Vault"))
-        val doors = created(api.createSubgroup(alice, vault.uuid, "Doors"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
         icenia.createRole(alice, "Keeper")
         val keeper = icenia.roles.first { it.name == "Keeper" }
         icenia.setRolePermission(alice, keeper.uuid, Permission.MANAGE_SUBGROUPS, true)
         join(vault, bob, "Keeper")
 
-        assertEquals(GroupActionResult.Error.NO_PERMISSION, api.deleteGroup(bob, vault.uuid))
-        assertEquals(GroupActionResult.Success, api.deleteGroup(bob, doors.uuid))
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, service.deleteGroup(bob, vault.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(bob, doors.uuid))
         assertFalse(vault.deleted)
     }
 }

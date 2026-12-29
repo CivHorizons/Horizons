@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class MetricsTest {
 
     private val errors = mutableListOf<String>()
-    private val metrics = MetricsAPI { message, _ -> errors += message }
+    private val metrics = MetricsService { message, _ -> errors += message }
 
     private fun read(): String = metrics.readOverHttp()
 

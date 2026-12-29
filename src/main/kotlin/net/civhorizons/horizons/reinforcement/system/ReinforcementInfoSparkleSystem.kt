@@ -127,7 +127,7 @@ class ReinforcementInfoSparkleSystem(
 
         blocks.forEach { block ->
             val r = block.reinforcement
-            val group = groups.getOrPut(r.group) { service.groupsApi.getGroup(r.group) }
+            val group = groups.getOrPut(r.group) { service.groupsService.getGroup(r.group) }
             val color = if (ReinforcementRules.canAccess(group, playerRef.uuid)) {
                 materialColors.getOrPut(r.material) { ReinforcementEffects.colorOf(config.particleColor(r.material)) }
             } else {

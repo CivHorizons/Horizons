@@ -3,10 +3,10 @@ package net.civhorizons.horizons.aegis.data
 import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.aegis.model.AegisChange
 import net.civhorizons.horizons.aegis.model.AegisKind
-import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.sql.batch
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.sql.uuid
+import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.util.BlockKey
 import java.sql.Connection
 import java.sql.Timestamp

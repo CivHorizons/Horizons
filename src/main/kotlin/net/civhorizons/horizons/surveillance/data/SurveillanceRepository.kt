@@ -1,10 +1,10 @@
 package net.civhorizons.horizons.surveillance.data
 
-import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.sql.batch
 import net.civhorizons.horizons.database.sql.bind
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.sql.uuid
+import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.horizons.surveillance.model.LogEntry
 import net.civhorizons.horizons.surveillance.model.Mute

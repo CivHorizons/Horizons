@@ -5,9 +5,9 @@ import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.ResourceType
 import com.hypixel.hytale.logger.HytaleLogger
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.database.section.SectionLoader
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections

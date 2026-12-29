@@ -114,7 +114,7 @@ class AegisTabPage(playerRef: PlayerRef, status: Message? = null) :
         AegisRules.State.DOWN -> "#d9594c"
     }
 
-    private fun manageableGroups(): List<Group> = service.groupsApi.getGroups(playerRef.uuid).values
+    private fun manageableGroups(): List<Group> = service.groupsService.getGroups(playerRef.uuid).values
         .filter { AegisRules.canManage(it, playerRef.uuid) }
 
     private companion object {

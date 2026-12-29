@@ -15,7 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.ParticleUtil
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.groups.GroupsAPI
+import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.connected.Builders
@@ -42,7 +42,7 @@ import kotlin.math.ceil
 class ReinforcementService(
     val store: ReinforcementStore,
     val hooks: ReinforcementHooks,
-    val groupsApi: GroupsAPI,
+    val groupsService: GroupsService,
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
 ) {
@@ -65,7 +65,7 @@ class ReinforcementService(
      * Whether [player] breaks blocks reinforced to [group] as if they weren't reinforced.
      */
     fun canBypass(group: UUID, player: UUID?): Boolean =
-        player != null && ReinforcementRules.canBypass(groupsApi.getGroup(group), player, players[player].bypass)
+        player != null && ReinforcementRules.canBypass(groupsService.getGroup(group), player, players[player].bypass)
 
     /**
      * Why [player] may not open or use the block at [position], or null if its reinforcement doesn't stop them.
@@ -73,7 +73,7 @@ class ReinforcementService(
     fun useRefusal(grid: ChunkGrid, position: Vector3i, player: UUID?): Message? =
         locate(grid, position)?.let { location ->
             refusal(location, "use.locked") {
-                player != null && ReinforcementRules.canAccess(groupsApi.getGroup(it.group), player)
+                player != null && ReinforcementRules.canAccess(groupsService.getGroup(it.group), player)
             }
         }
 
@@ -111,7 +111,7 @@ class ReinforcementService(
     /**
      * The active groups [player] can reinforce to, sorted by path.
      */
-    fun reinforceableGroups(player: UUID): List<Group> = groupsApi.getGroups().values
+    fun reinforceableGroups(player: UUID): List<Group> = groupsService.getGroups().values
         .filter { ReinforcementRules.canReinforce(it, player) }
         .sortedBy { it.path.lowercase() }
 
@@ -208,7 +208,7 @@ class ReinforcementService(
      * Describe a reinforcement for info mode.
      */
     fun describe(reinforcement: BlockReinforcement) = reinforcementTranslation("info.reinforced")
-        .param("group", groupsApi.getGroup(reinforcement.group)?.path ?: "?")
+        .param("group", groupsService.getGroup(reinforcement.group)?.path ?: "?")
         .param("material", itemName(reinforcement.material))
         .param("health", ceil(reinforcement.health).toInt())
         .param("max", ceil(reinforcement.maxHealth).toInt())

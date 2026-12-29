@@ -119,7 +119,7 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     private fun setupPregeneration() {
         val pregeneration = PregenerationService(config)
-        PregenerationMetrics(horizons.metricsModule.api, pregeneration)
+        PregenerationMetrics(horizons.metricsModule.service, pregeneration)
         horizons.chunkStoreRegistry.registerSystem(PregenerationSystem(pregeneration))
         horizons.commandRegistry.registerCommand(PregenerateCommand(pregeneration, config))
         horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) {

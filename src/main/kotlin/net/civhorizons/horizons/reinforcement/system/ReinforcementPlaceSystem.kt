@@ -61,7 +61,7 @@ class ReinforcementPlaceSystem(
         val blockId = event.itemInHand?.blockKey ?: return
         if (blockId in service.config.nonReinforceableBlocks) return
 
-        val group = state.group?.let(service.groupsApi::getActiveGroup)
+        val group = state.group?.let(service.groupsService::getActiveGroup)
         val materialId = state.fortifyMaterial
         val material = service.config.material(materialId)
         val refusal = when {

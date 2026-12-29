@@ -1,9 +1,9 @@
 package net.civhorizons.horizons.player.data
 
-import net.civhorizons.horizons.database.WriteDomain
 import net.civhorizons.horizons.database.sql.batch
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.sql.uuid
+import net.civhorizons.horizons.database.writer.WriteDomain
 import java.sql.Connection
 import java.sql.Timestamp
 import java.util.UUID

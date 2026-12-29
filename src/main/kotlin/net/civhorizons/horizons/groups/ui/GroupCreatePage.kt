@@ -31,7 +31,7 @@ class GroupCreatePage(
         store: Store<EntityStore>,
     ) {
         appendMain(commands, "Pages/Groups/GroupCreatePage.ui")
-        val parentPath = parent?.let { groupsApi.getGroup(it)?.path }
+        val parentPath = parent?.let { groupsService.getGroup(it)?.path }
         commands.set(
             "#MainTitle.Text",
             if (parentPath == null) groupsTranslation("ui.create.title")
@@ -49,8 +49,8 @@ class GroupCreatePage(
         when (data.action) {
             CREATE -> {
                 val name = data.value.orEmpty()
-                val result = if (parent == null) groupsApi.createNewGroup(playerRef, name)
-                else groupsApi.createSubgroup(playerRef, parent, name)
+                val result = if (parent == null) groupsService.createNewGroup(playerRef, name)
+                else groupsService.createSubgroup(playerRef, parent, name)
                 when (result) {
                     is CreateGroupResult.Failed -> showStatus(failureMessage(result.error))
                     is CreateGroupResult.Created -> {
@@ -64,7 +64,7 @@ class GroupCreatePage(
     }
 
     private fun failureMessage(error: GroupActionResult.Error): Message = when (error) {
-        GroupActionResult.Error.TOO_MANY_GROUPS -> error.toMessage().param("limit", groupsApi.maxTopLevelGroups)
+        GroupActionResult.Error.TOO_MANY_GROUPS -> error.toMessage().param("limit", groupsService.maxTopLevelGroups)
         else -> error.toMessage()
     }
 

@@ -18,7 +18,7 @@ import net.civhorizons.puppet.scenario.ScenarioContext
 @Suppress("TooManyFunctions")
 interface GroupSteps : ScenarioContext {
 
-    val groups: GroupsAPI get() = Horizons.instance.groupsModule.api
+    val groups: GroupsService get() = Horizons.instance.groupsModule.service
 
     /**
      * Create a group, then invite each of [members], who accept. The group is deleted when the scenario ends.

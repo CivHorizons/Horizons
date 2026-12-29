@@ -1,16 +1,16 @@
 package net.civhorizons.horizons.metrics.system
 
 import com.hypixel.hytale.server.core.universe.world.World
-import net.civhorizons.horizons.metrics.MetricsAPI
+import net.civhorizons.horizons.metrics.MetricsService
 import net.civhorizons.horizons.metrics.server.ServerMetrics.Companion.worldLabel
 import java.util.concurrent.TimeUnit
 
 /**
  * How long the Horizons systems take.
  */
-class SystemMetrics(metricsApi: MetricsAPI) {
+class SystemMetrics(metricsService: MetricsService) {
 
-    private val times = metricsApi.timing(
+    private val times = metricsService.timing(
         "horizons_system_seconds",
         "Time a Horizons system took, for each tick it ran or event it handled",
         "world",

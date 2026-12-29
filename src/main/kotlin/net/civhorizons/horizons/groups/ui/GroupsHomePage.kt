@@ -22,7 +22,7 @@ class GroupsHomePage(playerRef: PlayerRef, status: Message? = null) : BaseGroups
     ) {
         appendMain(commands, "Pages/Groups/GroupsHomePage.ui")
         commands.set("#MainTitle.Text", groupsTranslation("ui.list.title"))
-        val hasGroups = groupsApi.getGroups(playerRef).isNotEmpty()
+        val hasGroups = groupsService.getGroups(playerRef).isNotEmpty()
         commands.set("#Hint.Text", groupsTranslation(if (hasGroups) "ui.home.select" else "ui.list.empty"))
     }
 

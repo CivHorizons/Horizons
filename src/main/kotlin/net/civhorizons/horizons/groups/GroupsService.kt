@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import net.civhorizons.horizons.database.DatabaseWriter
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.InviteRecord
 import net.civhorizons.horizons.groups.model.CreateGroupResult
@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
-class GroupsAPI(
+class GroupsService(
     private val repository: GroupRepository,
     private val writes: DatabaseWriter.Channel<UUID, Group>,
     private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
