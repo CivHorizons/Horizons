@@ -2,7 +2,7 @@ package net.civhorizons.horizons.aegis.model
 
 import net.civhorizons.horizons.aegis.AegisConfig
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
-import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 import kotlin.test.Test
@@ -15,7 +15,7 @@ class AegisRulesTest {
 
     private val owner = UUID.randomUUID()
     private val stranger = UUID.randomUUID()
-    private val group = Group.createDefault("Keepers", owner, "Alice")
+    private val group = defaultGroup("Keepers", owner, "Alice")
     private val center = BlockPos(0, 64, 0)
 
     private val citadel = AegisType(

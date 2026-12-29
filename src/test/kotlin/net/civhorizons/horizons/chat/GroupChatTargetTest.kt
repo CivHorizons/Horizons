@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.chat
 
 import net.civhorizons.horizons.chat.ChatService.Target
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import kotlin.test.Test
@@ -15,7 +16,7 @@ class GroupChatTargetTest {
     private val farmers = group("Farmers")
     private val groups = listOf(miners, minersGuild, farmers)
 
-    private fun group(name: String) = Group.createDefault(name, owner, "Alice")
+    private fun group(name: String) = defaultGroup(name, owner, "Alice")
 
     @Test
     fun `finds a group with no message`() {

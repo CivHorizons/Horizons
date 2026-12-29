@@ -3,7 +3,6 @@ package net.civhorizons.horizons.aegis.model
 import net.civhorizons.horizons.aegis.AegisConfig
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 import kotlin.math.abs
@@ -134,5 +133,5 @@ object AegisRules {
         aegis.createdAt + (type.maturityHours.coerceAtLeast(0f) * HOUR_MILLIS).toLong()
 
     fun canManage(group: Group?, player: UUID): Boolean =
-        group != null && !group.deleted && group.hasPermission(player, Permission.MANAGE_AEGIS)
+        group != null && !group.deleted && group.hasPermission(player, AegisPermission.MANAGE_AEGIS)
 }

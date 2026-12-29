@@ -2,7 +2,6 @@ package net.civhorizons.horizons.surveillance
 
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
@@ -14,6 +13,7 @@ import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.NEAR
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.PLACE_INACTIVE
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
+import net.civhorizons.horizons.surveillance.model.SurveillancePermission
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -163,7 +163,7 @@ class SentryAlertScenarios : ScenarioSuite {
         val group = owner.createGroup("Watch", member)
 
         owner.placeReinforced(SENTRY, BLOCK, group)
-        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.RECEIVE_ALERTS, granted = false)
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, SurveillancePermission.RECEIVE_ALERTS, granted = false)
 
         stranger.walk(NEAR)
         owner.expectChat(ALERT)

@@ -6,7 +6,7 @@ import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
-import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.util.BlockKey
 import org.junit.jupiter.api.Tag
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 class AegisRepositoryTest {
 
     private val world = UUID.randomUUID()
-    private val group = Group.createDefault("Keepers", UUID.randomUUID(), "Alice")
+    private val group = defaultGroup("Keepers", UUID.randomUUID(), "Alice")
     private val repository = AegisRepository(TestDatabase.dataSource)
 
     private lateinit var writer: DatabaseWriter

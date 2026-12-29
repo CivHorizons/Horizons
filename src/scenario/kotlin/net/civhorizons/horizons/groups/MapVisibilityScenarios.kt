@@ -2,7 +2,7 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupPermission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Scenario
@@ -64,7 +64,7 @@ class MapVisibilityScenarios : ScenarioSuite {
         val group = owner.createGroup("Watch", member)
         expectSees(member, owner)
 
-        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.SEE_MEMBERS_ON_MAP, granted = false)
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, GroupPermission.SEE_MEMBERS_ON_MAP, granted = false)
         expectHidden(member, owner)
         expectSees(owner, member)
     }

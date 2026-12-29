@@ -6,7 +6,7 @@ import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
-import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.horizons.surveillance.model.LogEntry
@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 class SurveillanceRepositoryTest {
 
     private val world = UUID.randomUUID()
-    private val group = Group.createDefault("Watchers", UUID.randomUUID(), "Alice")
+    private val group = defaultGroup("Watchers", UUID.randomUUID(), "Alice")
     private val repository = SurveillanceRepository(TestDatabase.dataSource)
     private val day = 24L * 60 * 60 * 1000
     private val now = 1_800_000_000_000L

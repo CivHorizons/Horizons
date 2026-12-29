@@ -6,9 +6,11 @@ import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.InviteRecord
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.groups.model.PermissionRegistry
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
+import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.groups.ui.groupsTranslation
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -30,6 +32,11 @@ class GroupsService(
      */
     val maxTopLevelGroups: Int = GroupsConfig.DEFAULT_MAX_TOP_LEVEL_GROUPS,
 ) {
+
+    /**
+     * What roles can grant. Each module registers its own permissions here.
+     */
+    val permissions = PermissionRegistry()
 
     /**
      * Every group in the universe, keyed by UUID, including deleted ones. This is the live copy: changes are
@@ -119,7 +126,7 @@ class GroupsService(
      * Members on Map, including those who belong through a parent, but not those who chose to be hidden from it.
      */
     fun getMembersSeenBy(viewer: UUID): Set<UUID> = groups.values
-        .filter { !it.deleted && it.hasPermission(viewer, Permission.SEE_MEMBERS_ON_MAP) }
+        .filter { !it.deleted && it.hasPermission(viewer, GroupPermission.SEE_MEMBERS_ON_MAP) }
         .flatMapTo(HashSet()) { group -> group.members.filter { mapOptOutSource(it, group) == null } }
 
     /**
@@ -205,7 +212,7 @@ class GroupsService(
             if (countOwnedTopLevelGroups(creator) >= maxTopLevelGroups) {
                 CreateGroupResult.Failed(GroupActionResult.Error.TOO_MANY_GROUPS)
             } else {
-                addGroup(Group.createDefault(validName, creator, creatorName))
+                addGroup(Group.createDefault(validName, creator, creatorName, permissions.all))
             }
         }
     }
@@ -232,7 +239,7 @@ class GroupsService(
         return synchronized(parent.topLevel) {
             when {
                 parent.deleted -> CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
-                !parent.hasPermission(actor, Permission.MANAGE_SUBGROUPS) ->
+                !parent.hasPermission(actor, GroupPermission.MANAGE_SUBGROUPS) ->
                     CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION)
                 !canHaveSubgroups(parent) -> CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP)
                 validName == null -> CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
@@ -383,7 +390,7 @@ class GroupsService(
                 actor: PlayerRef,
         groupUuid: UUID,
         role: UUID,
-        permission: Permission,
+        permission: RolePermission,
         granted: Boolean,
     ): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND

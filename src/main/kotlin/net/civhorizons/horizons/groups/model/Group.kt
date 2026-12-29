@@ -2,7 +2,6 @@ package net.civhorizons.horizons.groups.model
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
-import java.util.EnumMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -100,12 +99,12 @@ class Group(
     /**
      * Return true if the player's effective role grants the permission. Owners hold every permission.
      */
-    fun hasPermission(player: UUID, permission: GroupRole.Permission): Boolean {
+    fun hasPermission(player: UUID, permission: RolePermission): Boolean {
         val role = roleOf(player) ?: return false
-        return role.kind == GroupRole.Kind.OWNER || role.permissions[permission] == true
+        return role.grants(permission)
     }
 
-    fun playerHasPermission(player: PlayerRef, permission: GroupRole.Permission): Boolean =
+    fun playerHasPermission(player: PlayerRef, permission: RolePermission): Boolean =
         hasPermission(player.uuid, permission)
 
     /**
@@ -195,7 +194,7 @@ class Group(
             ?: member.toString()
 
     fun invite(actor: UUID, target: UUID, username: String): GroupActionResult {
-        if (!hasPermission(actor, GroupRole.Permission.INVITE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
+        if (!hasPermission(actor, GroupPermission.INVITE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
         if (isMember(target)) return GroupActionResult.Error.ALREADY_MEMBER
         if (invites.containsKey(target)) return GroupActionResult.Error.ALREADY_INVITED
 
@@ -229,12 +228,12 @@ class Group(
     }
 
     fun revokeInvite(actor: UUID, target: UUID): GroupActionResult {
-        if (!hasPermission(actor, GroupRole.Permission.INVITE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
+        if (!hasPermission(actor, GroupPermission.INVITE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
         return if (invites.remove(target) == null) GroupActionResult.Error.NOT_INVITED else GroupActionResult.Success
     }
 
     fun removeMember(actor: UUID, target: UUID): GroupActionResult {
-        if (!hasPermission(actor, GroupRole.Permission.REMOVE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
+        if (!hasPermission(actor, GroupPermission.REMOVE_MEMBERS)) return GroupActionResult.Error.NO_PERMISSION
         // Only a membership on this group can be removed here, not one inherited from a parent
         if (!isDirectMember(target)) return GroupActionResult.Error.NOT_MEMBER
         if (!outranksMember(actor, target)) return GroupActionResult.Error.NO_PERMISSION
@@ -248,7 +247,7 @@ class Group(
      * above the one they inherit. Setting someone back to the role they inherit removes their membership here.
      */
     fun setRole(actor: UUID, target: UUID, role: UUID): GroupActionResult {
-        if (!hasPermission(actor, GroupRole.Permission.ASSIGN_ROLES)) return GroupActionResult.Error.NO_PERMISSION
+        if (!hasPermission(actor, GroupPermission.ASSIGN_ROLES)) return GroupActionResult.Error.NO_PERMISSION
         if (!isMember(target)) return GroupActionResult.Error.NOT_MEMBER
         val newRole = findRole(role) ?: return GroupActionResult.Error.ROLE_NOT_FOUND
         // Both ends must be below the actor, so nobody can promote anyone to or above their own rank
@@ -297,7 +296,7 @@ class Group(
      * member inherits. Empty if the actor can't change the member's role at all.
      */
     fun assignableRoles(actor: UUID, member: UUID): List<GroupRole> {
-        if (!hasPermission(actor, GroupRole.Permission.ASSIGN_ROLES) || !outranksMemberHere(actor, member)) {
+        if (!hasPermission(actor, GroupPermission.ASSIGN_ROLES) || !outranksMemberHere(actor, member)) {
             return emptyList()
         }
         val floor = inheritedRoleOf(member)?.let { rankOf(it.uuid) } ?: roles.lastIndex
@@ -309,8 +308,8 @@ class Group(
      * the group.
      */
     fun canDelete(actor: UUID): GroupActionResult {
-        val allowed = parentGroup?.hasPermission(actor, GroupRole.Permission.MANAGE_SUBGROUPS)
-            ?: hasPermission(actor, GroupRole.Permission.DELETE_GROUP)
+        val allowed = parentGroup?.hasPermission(actor, GroupPermission.MANAGE_SUBGROUPS)
+            ?: hasPermission(actor, GroupPermission.DELETE_GROUP)
         return if (allowed) GroupActionResult.Success else GroupActionResult.Error.NO_PERMISSION
     }
 
@@ -323,12 +322,12 @@ class Group(
 
     fun canManageRole(actor: UUID, role: UUID): Boolean {
         if (!isTopLevel) return topLevel.canManageRole(actor, role)
-        return hasPermission(actor, GroupRole.Permission.MANAGE_ROLES) && outranksRole(actor, role)
+        return hasPermission(actor, GroupPermission.MANAGE_ROLES) && outranksRole(actor, role)
     }
 
     fun createRole(actor: UUID, name: String): GroupActionResult {
         if (!isTopLevel) return topLevel.createRole(actor, name)
-        if (!hasPermission(actor, GroupRole.Permission.MANAGE_ROLES)) return GroupActionResult.Error.NO_PERMISSION
+        if (!hasPermission(actor, GroupPermission.MANAGE_ROLES)) return GroupActionResult.Error.NO_PERMISSION
         val validName = validateName(name) ?: return GroupActionResult.Error.INVALID_ROLE_NAME
         if (isRoleNameTaken(validName, except = null)) return GroupActionResult.Error.ROLE_NAME_TAKEN
 
@@ -351,7 +350,7 @@ class Group(
     fun setRolePermission(
         actor: UUID,
         role: UUID,
-        permission: GroupRole.Permission,
+        permission: RolePermission,
         granted: Boolean,
     ): GroupActionResult {
         if (!isTopLevel) return topLevel.setRolePermission(actor, role, permission, granted)
@@ -361,10 +360,8 @@ class Group(
         // Nobody can hand out a permission they don't hold themselves
         if (!hasPermission(actor, permission)) return GroupActionResult.Error.NO_PERMISSION
 
-        target.permissions = EnumMap<GroupRole.Permission, Boolean>(GroupRole.Permission::class.java).apply {
-            putAll(target.permissions)
-            put(permission, granted)
-        }
+        target.permissions =
+            if (granted) target.permissions + permission.name else target.permissions - permission.name
         return GroupActionResult.Success
     }
 
@@ -459,38 +456,23 @@ class Group(
 
         /**
          * Create a group with the default roles, Owner, Admin, and Member, and the creator as Owner.
+         *
+         * @param permissions every registered permission, to give Admin and Member those they have by default
          */
-        fun createDefault(name: String, creator: UUID, creatorName: String): Group {
-            val ownerRole = GroupRole(
-                name = DEFAULT_OWNER_ROLE,
-                permissions = GroupRole.Permission.entries.associateWith { true },
-                kind = GroupRole.Kind.OWNER,
-            )
-            val adminRole = GroupRole(
-                name = DEFAULT_ADMIN_ROLE,
-                permissions = mapOf(
-                    GroupRole.Permission.INVITE_MEMBERS to true,
-                    GroupRole.Permission.REMOVE_MEMBERS to true,
-                    GroupRole.Permission.ASSIGN_ROLES to true,
-                    GroupRole.Permission.REINFORCE to true,
-                    GroupRole.Permission.BYPASS to true,
-                    GroupRole.Permission.ACCESS to true,
-                    GroupRole.Permission.RECEIVE_ALERTS to true,
-                    GroupRole.Permission.READ_LOGS to true,
-                    GroupRole.Permission.MANAGE_SURVEILLANCE to true,
-                    GroupRole.Permission.MANAGE_AEGIS to true,
-                    GroupRole.Permission.SEE_MEMBERS_ON_MAP to true,
-                ),
-            )
+        fun createDefault(
+            name: String,
+            creator: UUID,
+            creatorName: String,
+            permissions: Collection<RolePermission>,
+        ): Group {
+            fun defaultsOf(role: DefaultRole) =
+                permissions.filter { it.grantedFrom >= role }.map { it.name }.toSet()
+
+            val ownerRole = GroupRole(name = DEFAULT_OWNER_ROLE, kind = GroupRole.Kind.OWNER)
+            val adminRole = GroupRole(name = DEFAULT_ADMIN_ROLE, permissions = defaultsOf(DefaultRole.ADMIN))
             val memberRole = GroupRole(
                 name = DEFAULT_MEMBER_ROLE,
-                permissions = mapOf(
-                    GroupRole.Permission.REINFORCE to true,
-                    GroupRole.Permission.ACCESS to true,
-                    GroupRole.Permission.RECEIVE_ALERTS to true,
-                    GroupRole.Permission.READ_LOGS to true,
-                    GroupRole.Permission.SEE_MEMBERS_ON_MAP to true,
-                ),
+                permissions = defaultsOf(DefaultRole.MEMBER),
                 kind = GroupRole.Kind.MEMBER,
             )
 
@@ -528,9 +510,18 @@ class Group(
     data class GroupRole(
         var uuid: UUID = UUID.randomUUID(),
         var name: String = "",
-        var permissions: Map<Permission, Boolean> = EnumMap(Permission::class.java),
+        /**
+         * The names of the granted permissions. They can include some that aren't registered: groups load before the
+         * modules after them register theirs, and a grant is kept if its module is missing.
+         */
+        var permissions: Set<String> = setOf(),
         var kind: Kind = Kind.CUSTOM,
     ) {
+        /**
+         * True if the role has [permission]. Owner has every permission.
+         */
+        fun grants(permission: RolePermission): Boolean = kind == Kind.OWNER || permission.name in permissions
+
         /**
          * Owner and Member are protected: they always exist, Owner first and Member last.
          */
@@ -538,24 +529,6 @@ class Group(
             OWNER,
             MEMBER,
             CUSTOM,
-        }
-
-        // Hardcoded for now, these could move to some sort of permission registry
-        enum class Permission {
-            INVITE_MEMBERS,
-            REMOVE_MEMBERS,
-            ASSIGN_ROLES,
-            MANAGE_ROLES,
-            MANAGE_SUBGROUPS,
-            DELETE_GROUP,
-            REINFORCE,
-            BYPASS,
-            ACCESS,
-            RECEIVE_ALERTS,
-            READ_LOGS,
-            MANAGE_SURVEILLANCE,
-            MANAGE_AEGIS,
-            SEE_MEMBERS_ON_MAP,
         }
     }
 }

@@ -11,8 +11,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
@@ -45,12 +45,12 @@ class GroupDetailPage(
         }
 
         val me = playerRef.uuid
-        val canInvite = group.hasPermission(me, Permission.INVITE_MEMBERS)
+        val canInvite = group.hasPermission(me, GroupPermission.INVITE_MEMBERS)
         val canDelete = group.canDelete(me) == GroupActionResult.Success
         // Roles belong to the whole tree, so they're managed on the top-level group
-        val canManageRoles = group.topLevel.hasPermission(me, Permission.MANAGE_ROLES)
+        val canManageRoles = group.topLevel.hasPermission(me, GroupPermission.MANAGE_ROLES)
         val canCreateSubgroup =
-            group.hasPermission(me, Permission.MANAGE_SUBGROUPS) && groupsService.canHaveSubgroups(group)
+            group.hasPermission(me, GroupPermission.MANAGE_SUBGROUPS) && groupsService.canHaveSubgroups(group)
         commands.set("#MainTitle.Text", group.path)
         commands.set("#MembersHeader.Text", groupsTranslation("ui.detail.members"))
         commands.set("#InvitesHeader.Text", groupsTranslation("ui.detail.invites"))
@@ -120,7 +120,7 @@ class GroupDetailPage(
         // An overriding membership is reset to what the member inherits instead of removed, as they'd stay anyway
         val resettable = overridden && assignableRoles.any { it.uuid == inheritedRole?.uuid }
         // Only a membership on this group can be removed here: one from a parent is managed there
-        val removable = !overridden && group.hasPermission(me, Permission.REMOVE_MEMBERS) &&
+        val removable = !overridden && group.hasPermission(me, GroupPermission.REMOVE_MEMBERS) &&
             group.isDirectMember(member) && group.outranksMember(me, member)
         rowButton(row, "#RemoveButton", "ui.detail.remove", REMOVE, member, removable, commands, events)
         rowButton(row, "#ResetButton", "ui.detail.reset", RESET, member, resettable, commands, events)

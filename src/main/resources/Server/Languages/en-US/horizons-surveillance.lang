@@ -60,3 +60,11 @@ tab.search=Filter by name or group
 tab.blocks.loading=Loading...
 tab.blocks.empty=No Sentries or Sentinels here.
 tab.blocks.failed=They couldn't be loaded. Try again later.
+
+permission.title=Surveillance
+permission.receivealerts.name=Receive Alerts
+permission.receivealerts.description=Get a message when someone walks into this group's Sentries and Sentinels.
+permission.readlogs.name=Read Logs
+permission.readlogs.description=Read what this group's Sentinels have recorded.
+permission.managesurveillance.name=Manage Sentries and Sentinels
+permission.managesurveillance.description=Rename this group's Sentries and Sentinels.

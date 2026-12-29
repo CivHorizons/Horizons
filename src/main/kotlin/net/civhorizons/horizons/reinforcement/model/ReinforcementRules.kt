@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.reinforcement.model
 
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.util.UUID
 
@@ -12,15 +12,15 @@ import java.util.UUID
  */
 object ReinforcementRules {
 
-    private fun holds(group: Group?, player: UUID, permission: Permission): Boolean =
+    private fun holds(group: Group?, player: UUID, permission: RolePermission): Boolean =
         group != null && !group.deleted && group.hasPermission(player, permission)
 
-    fun canReinforce(group: Group?, player: UUID): Boolean = holds(group, player, Permission.REINFORCE)
+    fun canReinforce(group: Group?, player: UUID): Boolean = holds(group, player, ReinforcementPermission.REINFORCE)
 
-    fun canAccess(group: Group?, player: UUID): Boolean = holds(group, player, Permission.ACCESS)
+    fun canAccess(group: Group?, player: UUID): Boolean = holds(group, player, ReinforcementPermission.ACCESS)
 
     fun canBypass(group: Group?, player: UUID, bypassEnabled: Boolean): Boolean =
-        bypassEnabled && holds(group, player, Permission.BYPASS)
+        bypassEnabled && holds(group, player, ReinforcementPermission.BYPASS)
 
     /**
      * Break [damage] off the reinforcement. Damage is in full block breaks, just like Hytale's block damage.

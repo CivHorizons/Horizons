@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.Roo
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.menu.ui.MenuTab
 import net.civhorizons.horizons.reinforcement.bench.BenchUpgradeSystem
 import net.civhorizons.horizons.reinforcement.bench.ReinforcementBenchGate
@@ -31,6 +32,7 @@ import net.civhorizons.horizons.reinforcement.data.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.data.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockPhysicsSystems
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockStateFarmingStageData
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockTypeFarmingStageData
@@ -117,6 +119,10 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         }
 
         replaceVanilla()
+
+        horizons.groupsModule.service.permissions.register(
+            PermissionSection("reinforcement", ReinforcementPermission.entries, ::reinforcementTranslation),
+        )
 
         val menu = horizons.menuModule
         menu.register(

@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups.command
 
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import kotlin.test.Test
@@ -9,7 +10,7 @@ class GroupArgTypeTest {
 
     private val owner = UUID.randomUUID()
     private val groups = listOf("Miners Guild", "farmers", "Miners")
-        .map { Group.createDefault(it, owner, "Alice") }
+        .map { defaultGroup(it, owner, "Alice") }
 
     @Test
     fun `suggests every group alphabetically when nothing is typed`() {

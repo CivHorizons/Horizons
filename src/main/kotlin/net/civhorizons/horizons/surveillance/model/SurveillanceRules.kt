@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.surveillance.model
 
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.surveillance.SurveillanceConfig
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
@@ -68,11 +68,13 @@ object SurveillanceRules {
     fun hearsAlerts(group: Group, player: UUID, muted: Boolean): Boolean =
         canReceiveAlerts(group, player) && !muted
 
-    fun canReceiveAlerts(group: Group?, player: UUID): Boolean = holds(group, player, Permission.RECEIVE_ALERTS)
+    fun canReceiveAlerts(group: Group?, player: UUID): Boolean =
+        holds(group, player, SurveillancePermission.RECEIVE_ALERTS)
 
-    fun canReadLogs(group: Group?, player: UUID): Boolean = holds(group, player, Permission.READ_LOGS)
+    fun canReadLogs(group: Group?, player: UUID): Boolean = holds(group, player, SurveillancePermission.READ_LOGS)
 
-    fun canManage(group: Group?, player: UUID): Boolean = holds(group, player, Permission.MANAGE_SURVEILLANCE)
+    fun canManage(group: Group?, player: UUID): Boolean =
+        holds(group, player, SurveillancePermission.MANAGE_SURVEILLANCE)
 
     /**
      * True if the block's page opens for [player]: they can read its log or manage it.
@@ -97,6 +99,6 @@ object SurveillanceRules {
     fun defaultName(kind: SurveillanceKind, pos: BlockPos): String =
         "${kind.name.lowercase().replaceFirstChar { it.uppercase() }} ${pos.x}, ${pos.y}, ${pos.z}"
 
-    private fun holds(group: Group?, player: UUID, permission: Permission) =
+    private fun holds(group: Group?, player: UUID, permission: RolePermission) =
         group != null && !group.deleted && group.hasPermission(player, permission)
 }

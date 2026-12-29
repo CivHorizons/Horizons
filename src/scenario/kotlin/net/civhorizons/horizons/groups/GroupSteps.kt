@@ -4,8 +4,8 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.ScenarioContext
@@ -115,7 +115,7 @@ interface GroupSteps : ScenarioContext {
     /**
      * Grant or take away [permission] from [roleName] in [group], without the menu.
      */
-    fun Actor.setPermission(group: Group, roleName: String, permission: Permission, granted: Boolean) =
+    fun Actor.setPermission(group: Group, roleName: String, permission: RolePermission, granted: Boolean) =
         action("$name ${if (granted) "grants $permission to" else "takes $permission from"} $roleName") {
             val role = role(group, roleName)
             groups.setRolePermission(playerRef, group.uuid, role.uuid, permission, granted).succeeded()

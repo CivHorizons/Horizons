@@ -13,7 +13,6 @@ import net.civhorizons.horizons.groups.model.Group.GroupRole
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import java.sql.Connection
 import java.sql.Timestamp
-import java.util.EnumMap
 import java.util.UUID
 import javax.sql.DataSource
 
@@ -40,7 +39,7 @@ class GroupRepository(private val dataSource: DataSource) {
             roles.getOrPut(row.uuid("group_id")) { mutableListOf() } += GroupRole(
                 uuid = row.uuid("id"),
                 name = row.getString("name"),
-                permissions = permissionsOf(row.textArray("permissions")),
+                permissions = row.textArray("permissions").toSet(),
                 kind = GroupRole.Kind.valueOf(row.getString("kind")),
             )
         }
@@ -90,18 +89,6 @@ class GroupRepository(private val dataSource: DataSource) {
             )
         }
         result
-    }
-
-    companion object {
-        /**
-         * Granted permissions by name. Names no longer in [GroupRole.Permission] are dropped.
-         */
-        fun permissionsOf(names: Array<String>): Map<GroupRole.Permission, Boolean> =
-            EnumMap<GroupRole.Permission, Boolean>(GroupRole.Permission::class.java).apply {
-                names.forEach { name ->
-                    GroupRole.Permission.entries.firstOrNull { it.name == name }?.let { put(it, true) }
-                }
-            }
     }
 }
 
@@ -176,8 +163,7 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
             roles,
         ) { (group, rank, role) ->
             // Sorted, so the same permissions always compare equal
-            val granted = role.permissions.filterValues { it }.keys.map { it.name }.sorted().toTypedArray()
-            val permissions = connection.createArrayOf("text", granted)
+            val permissions = connection.createArrayOf("text", role.permissions.sorted().toTypedArray())
             arrayOf<Any?>(role.uuid, group.uuid, role.name, role.kind.name, rank, permissions)
         }
     }

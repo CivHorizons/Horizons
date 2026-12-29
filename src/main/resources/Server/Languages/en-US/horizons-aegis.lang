@@ -30,3 +30,7 @@ tab.blocks=Your groups' Aegis
 tab.search=Filter by kind or group
 tab.blocks.empty=No Aegis here.
 tab.state={state} · {strength} / {full}
+
+permission.title=Aegis
+permission.manageaegis.name=Manage Aegis
+permission.manageaegis.description=Repair this group's Aegis blocks.

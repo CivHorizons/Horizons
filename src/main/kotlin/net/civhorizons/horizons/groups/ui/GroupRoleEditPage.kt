@@ -10,15 +10,17 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Kind
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.PermissionSection
+import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
 import java.util.UUID
 
 /**
- * Rename one role and toggle its permissions. Owner permissions are shown but fixed.
+ * Rename one role and toggle its permissions, listed in a collapsible section per module. Owner permissions are shown
+ * but fixed.
  */
 class GroupRoleEditPage(
     playerRef: PlayerRef,
@@ -26,6 +28,13 @@ class GroupRoleEditPage(
     val roleUuid: UUID,
     status: Message? = null,
 ) : BaseGroupsPage(playerRef, status) {
+
+    private val sections: Collection<PermissionSection> get() = groupsService.permissions.sections
+
+    /**
+     * The ids of the sections the player has expanded. They all start collapsed.
+     */
+    private val expanded = mutableSetOf<String>()
 
     override fun buildMain(
         ref: Ref<EntityStore>,
@@ -70,22 +79,42 @@ class GroupRoleEditPage(
         commands: UICommandBuilder,
         events: UIEventBuilder,
     ) {
-        Permission.entries.forEachIndexed { i, permission ->
-            val row = "#PermissionList[$i]"
-            val key = permission.name.lowercase().replace("_", "")
-            val granted = role.kind == Kind.OWNER || role.permissions[permission] == true
-            // Nobody can hand out a permission they don't hold themselves
-            val editable = canEdit && role.kind != Kind.OWNER && group.hasPermission(playerRef.uuid, permission)
+        sections.forEachIndexed { i, section ->
+            commands.append("#PermissionList", "Pages/Groups/PermissionSection.ui")
+            val selector = "#PermissionList[$i]"
+            commands.set("$selector #SectionTitle.Text", section.title)
+            commands.set(
+                "$selector #SectionCount.Text",
+                groupsTranslation("ui.roleedit.granted")
+                    .param("count", section.permissions.count(role::grants))
+                    .param("total", section.permissions.size)
+            )
+            events.bindAction("$selector #SectionHeader", TOGGLE_SECTION, section.id)
+            // Collapsed rows are built too, so opening the section only has to show them
+            showRows(selector, section.id in expanded, commands)
 
-            commands.append("#PermissionList", "Pages/Groups/PermissionRow.ui")
-            commands.set("$row #Name.Text", groupsTranslation("permission.$key.name"))
-            commands.set("$row #Description.Text", groupsTranslation("permission.$key.description"))
-            commands.set("$row #CheckBox.Value", granted)
-            commands.set("$row #CheckBox.Disabled", !editable)
-            // Bound even when disabled: if the client toggles anyway, the service rejects it and the refresh snaps it
-            // back
-            events.bindValueChanged("$row #CheckBox", TOGGLE, permission.name)
+            section.permissions.forEachIndexed { j, permission ->
+                val row = "$selector #Rows[$j]"
+                // Nobody can hand out a permission they don't hold themselves
+                val editable =
+                    canEdit && role.kind != Kind.OWNER && group.hasPermission(playerRef.uuid, permission)
+
+                commands.append("$selector #Rows", "Pages/Groups/PermissionRow.ui")
+                commands.set("$row #Name.Text", section.nameOf(permission))
+                commands.set("$row #Description.Text", section.descriptionOf(permission))
+                commands.set("$row #CheckBox.Value", role.grants(permission))
+                commands.set("$row #CheckBox.Disabled", !editable)
+                // Bound even when disabled: if the client toggles anyway, the service rejects it and the refresh snaps
+                // it back
+                events.bindValueChanged("$row #CheckBox", TOGGLE, permission.name)
+            }
         }
+    }
+
+    private fun showRows(section: String, shown: Boolean, commands: UICommandBuilder) {
+        commands.set("$section #Rows.Visible", shown)
+        commands.set("$section #ArrowOpen.Visible", shown)
+        commands.set("$section #ArrowClosed.Visible", !shown)
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
@@ -104,7 +133,8 @@ class GroupRoleEditPage(
         when (data.action) {
             BACK -> navigate(ref, store, GroupRolesPage(playerRef, selectedGroup))
             RENAME -> rename(data.value.orEmpty())
-            TOGGLE -> Permission.entries.find { it.name == data.target }?.let { toggle(role, it) }
+            TOGGLE -> data.target?.let(groupsService.permissions::find)?.let { toggle(role, it) }
+            TOGGLE_SECTION -> toggleSection(data.target)
         }
     }
 
@@ -113,17 +143,32 @@ class GroupRoleEditPage(
         refresh(result.toMessage { groupsTranslation("ui.roleedit.renamed").param("role", name.trim()) })
     }
 
-    private fun toggle(role: GroupRole, permission: Permission) {
+    private fun toggle(role: GroupRole, permission: RolePermission) {
         // Flip the stored value rather than trusting the client's checkbox state
-        val granted = role.permissions[permission] != true
+        val granted = !role.grants(permission)
         val result = groupsService.setRolePermission(playerRef, selectedGroup, roleUuid, permission, granted)
         // Refresh either way so a rejected toggle snaps the checkbox back
         refresh((result as? GroupActionResult.Error)?.toMessage())
+    }
+
+    /**
+     * Collapse or expand a section. Only that is updated, so the list stays scrolled where it was.
+     */
+    private fun toggleSection(id: String?) {
+        val index = sections.indexOfFirst { it.id == id }
+        if (id == null || index < 0) return
+        val shown = expanded.add(id)
+        if (!shown) expanded -= id
+
+        val commands = UICommandBuilder()
+        showRows("#PermissionList[$index]", shown, commands)
+        sendUpdate(commands, false)
     }
 
     private companion object {
         const val BACK = "Back"
         const val RENAME = "Rename"
         const val TOGGLE = "Toggle"
+        const val TOGGLE_SECTION = "ToggleSection"
     }
 }

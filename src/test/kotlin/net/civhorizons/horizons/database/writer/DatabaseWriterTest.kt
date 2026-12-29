@@ -5,6 +5,7 @@ import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.data.InviteRecord
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupInviteData
 import net.civhorizons.horizons.metrics.readOverHttp
@@ -45,7 +46,7 @@ class DatabaseWriterTest {
     fun `changes to one key collapse into the latest`() {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
-        val group = Group.createDefault("First", UUID.randomUUID(), "Alice")
+        val group = defaultGroup("First", UUID.randomUUID(), "Alice")
         groups.enqueue(group.uuid, group.deepCopy())
         group.name = "Second"
         groups.enqueue(group.uuid, group.deepCopy())
@@ -61,7 +62,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         val reinforcements = writer.register(ReinforcementWriteDomain)
-        val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
+        val group = defaultGroup("Owners", UUID.randomUUID(), "Alice")
 
         // Queued in the opposite order to registration, in the same batch
         val key = BlockKey(world, 1, 2, 3)
@@ -122,7 +123,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         repeat(3) {
-            val group = Group.createDefault("Group $it", UUID.randomUUID(), "Alice")
+            val group = defaultGroup("Group $it", UUID.randomUUID(), "Alice")
             groups.enqueue(group.uuid, group)
         }
         writer.start()
@@ -205,7 +206,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         val reinforcements = writer.register(ReinforcementWriteDomain)
-        val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
+        val group = defaultGroup("Owners", UUID.randomUUID(), "Alice")
         groups.enqueue(group.uuid, group.deepCopy())
         val good = ReinforcementChange.Upsert(reinforcement(group.uuid, 5f))
         // References a group that was never saved: a foreign key violation
@@ -225,7 +226,7 @@ class DatabaseWriterTest {
         val writer = writer()
         val groups = writer.register(GroupWriteDomain)
         val invites = writer.register(GroupInviteWriteDomain)
-        val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
+        val group = defaultGroup("Owners", UUID.randomUUID(), "Alice")
         val player = UUID.randomUUID()
         val first = GroupInviteData(group.uuid, "Bob")
         groups.enqueue(group.uuid, group.deepCopy())

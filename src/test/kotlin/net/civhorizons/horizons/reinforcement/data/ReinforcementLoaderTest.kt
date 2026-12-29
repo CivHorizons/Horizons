@@ -7,7 +7,7 @@ import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
-import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.util.BlockKey
@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 class ReinforcementLoaderTest {
 
     private val world = UUID.randomUUID()
-    private val group = Group.createDefault("Owners", UUID.randomUUID(), "Alice")
+    private val group = defaultGroup("Owners", UUID.randomUUID(), "Alice")
     private val executor = Executors.newSingleThreadExecutor()
     private val section = SectionPos(0, 0, 0)
 
