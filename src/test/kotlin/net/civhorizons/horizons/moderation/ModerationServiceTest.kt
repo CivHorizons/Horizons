@@ -10,7 +10,9 @@ import net.civhorizons.horizons.moderation.model.Ban
 import net.civhorizons.horizons.moderation.model.BanLift
 import net.civhorizons.horizons.moderation.model.BanScope
 import net.civhorizons.horizons.moderation.model.ModerationResult
+import net.civhorizons.horizons.moderation.model.Penalty
 import net.civhorizons.horizons.moderation.model.PlayerRecord
+import net.civhorizons.horizons.moderation.model.Warning
 import org.junit.jupiter.api.Tag
 import java.sql.SQLException
 import java.util.UUID
@@ -22,12 +24,14 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 @Tag("integration")
 class ModerationServiceTest {
 
     private val player = UUID.randomUUID()
     private val staff = UUID.randomUUID()
+    private val offenses = ModerationConfig().readOffenses()
     private val enforced = mutableListOf<Ban>()
 
     private lateinit var writer: DatabaseWriter
@@ -45,6 +49,7 @@ class ModerationServiceTest {
         ModerationRepository(TestDatabase.dataSource),
         writer.register(BanWriteDomain),
         writer.register(WarningWriteDomain),
+        offenses,
         enforced::add,
     )
 
@@ -131,6 +136,100 @@ class ModerationServiceTest {
         val warning = success(service.warn(player, "Alice", "Spamming", issuer = null, now = NOW))
 
         assertEquals(PlayerRecord(listOf(ban), listOf(warning)), reloaded())
+    }
+
+    private fun penalize(offense: String, penalty: Penalty, now: Long = NOW) =
+        service.penalize(player, "Alice", offenses.getValue(offense), penalty, "Flew over a wall", staff, now = now)
+
+    @Test
+    fun `standard penalties last as long as they say, and their offense is the same after a restart`() {
+        val warning = assertIs<Warning>(success(penalize("Harassment", Penalty.Warning)))
+        val ban = assertIs<Ban>(success(penalize("Cheating", Penalty.TemporaryBan(30.days))))
+
+        assertEquals("Harassment", warning.offense)
+        assertEquals("Cheating", ban.offense)
+        assertEquals(BanScope.GAME, ban.scope)
+        assertEquals(NOW + 30.days.inWholeMilliseconds, ban.expiresAt)
+        assertEquals(listOf(ban), enforced)
+        assertEquals(PlayerRecord(listOf(ban), listOf(warning)), reloaded())
+    }
+
+    @Test
+    fun `a permanent standard ban covers Discord if the offense does`() {
+        val ban = assertIs<Ban>(success(penalize("ThreatsAndDoxxing", Penalty.PermanentBan)))
+
+        assertNull(ban.expiresAt)
+        assertEquals(BanScope.GAME_AND_DISCORD, ban.scope)
+    }
+
+    @Test
+    fun `a harsher standard ban replaces the one a player is under`() {
+        val first = assertIs<Ban>(success(penalize("ExploitingBugs", Penalty.TemporaryBan(7.days))))
+        val second = assertIs<Ban>(success(penalize("BanEvasion", Penalty.PermanentBan, NOW + 10)))
+
+        val replaced = first.copy(lift = BanLift(staff, NOW + 10, "Replaced by a harsher ban"))
+        assertEquals(listOf(second), service.getActiveBans(player, NOW + 10))
+        assertEquals(PlayerRecord(listOf(replaced, second)), reloaded())
+    }
+
+    @Test
+    fun `a standard ban that is no longer than the current one is refused`() {
+        val ban = assertIs<Ban>(success(penalize("Cheating", Penalty.TemporaryBan(30.days))))
+
+        val shorter = penalize("ExploitingBugs", Penalty.TemporaryBan(7.days))
+        val same = penalize("ExploitingBugs", Penalty.TemporaryBan(30.days))
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, shorter)
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, same)
+        assertEquals(listOf(ban), service.getRecord(player).bans)
+    }
+
+    @Test
+    fun `a longer ban from the game doesn't end a ban from Discord`() {
+        val both = assertIs<Ban>(success(penalize("HateSpeech", Penalty.TemporaryBan(30.days))))
+        val game = assertIs<Ban>(success(penalize("Cheating", Penalty.PermanentBan)))
+
+        assertEquals(listOf(both, game), service.getActiveBans(player, NOW))
+        assertEquals(game, service.getGameBan(player, NOW))
+    }
+
+    @Test
+    fun `a ban from Discord doesn't stop a shorter standard ban from the game`() {
+        val discord = success(ban(BanScope.DISCORD))
+        val both = assertIs<Ban>(success(penalize("HateSpeech", Penalty.TemporaryBan(30.days))))
+
+        assertEquals(listOf(discord, both), service.getActiveBans(player, NOW))
+        assertEquals(both, service.getGameBan(player, NOW))
+    }
+
+    @Test
+    fun `staff pick what a ban covers if the offense allows several`() {
+        val offense = offenses.getValue("InappropriateContent")
+        fun give(penalty: Penalty, scope: BanScope?) =
+            service.penalize(player, "Alice", offense, penalty, "Lewd build", staff, scope = scope, now = NOW)
+
+        success(give(Penalty.Warning, scope = null))
+        assertEquals(ModerationResult.Error.NOT_STANDARD, give(Penalty.PermanentBan, scope = null))
+        val ban = assertIs<Ban>(success(give(Penalty.PermanentBan, BanScope.DISCORD)))
+        assertEquals(BanScope.DISCORD, ban.scope)
+    }
+
+    @Test
+    fun `a ban can't cover what the offense doesn't`() {
+        val result = service.penalize(
+            player, "Alice", offenses.getValue("Cheating"), Penalty.PermanentBan, "Flying", staff,
+            scope = BanScope.GAME_AND_DISCORD,
+        )
+
+        assertEquals(ModerationResult.Error.NOT_STANDARD, result)
+        assertTrue(enforced.isEmpty())
+    }
+
+    @Test
+    fun `a penalty the offense doesn't have isn't given`() {
+        assertEquals(ModerationResult.Error.NOT_STANDARD, penalize("Cheating", Penalty.Warning))
+        assertEquals(ModerationResult.Error.NOT_STANDARD, penalize("Cheating", Penalty.TemporaryBan(7.days)))
+        assertEquals(PlayerRecord(), service.getRecord(player))
+        assertTrue(enforced.isEmpty())
     }
 
     @Test

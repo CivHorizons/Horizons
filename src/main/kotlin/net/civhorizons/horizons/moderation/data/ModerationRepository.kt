@@ -29,7 +29,7 @@ class ModerationRepository(private val dataSource: DataSource) {
         dataSource.connection.use { connection ->
             connection.query(
                 """
-                SELECT id, player_id, username, scope, reason, notes, issued_by, created_at, expires_at,
+                SELECT id, player_id, username, scope, offense, reason, notes, issued_by, created_at, expires_at,
                        lifted_at, lifted_by, lift_reason
                 FROM player_ban ORDER BY created_at, id
                 """.trimIndent(),
@@ -39,6 +39,7 @@ class ModerationRepository(private val dataSource: DataSource) {
                     player = row.uuid("player_id"),
                     username = row.getString("username"),
                     scope = BanScope.valueOf(row.getString("scope")),
+                    offense = row.getString("offense"),
                     reason = row.getString("reason"),
                     notes = row.getString("notes"),
                     issuer = row.uuidOrNull("issued_by"),
@@ -62,7 +63,7 @@ class ModerationRepository(private val dataSource: DataSource) {
         dataSource.connection.use { connection ->
             connection.query(
                 """
-                SELECT id, player_id, username, reason, notes, issued_by, created_at
+                SELECT id, player_id, username, offense, reason, notes, issued_by, created_at
                 FROM player_warning ORDER BY created_at, id
                 """.trimIndent(),
             ) { row ->
@@ -70,6 +71,7 @@ class ModerationRepository(private val dataSource: DataSource) {
                     id = row.uuid("id"),
                     player = row.uuid("player_id"),
                     username = row.getString("username"),
+                    offense = row.getString("offense"),
                     reason = row.getString("reason"),
                     notes = row.getString("notes"),
                     issuer = row.uuidOrNull("issued_by"),
@@ -90,17 +92,17 @@ object BanWriteDomain : WriteDomain<UUID, Ban> {
     override fun flush(connection: Connection, batch: Map<UUID, Ban>) {
         connection.batch(
             """
-            INSERT INTO player_ban (id, player_id, username, scope, reason, notes, issued_by, created_at, expires_at,
-                                    lifted_at, lifted_by, lift_reason)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO player_ban (id, player_id, username, scope, offense, reason, notes, issued_by, created_at,
+                                    expires_at, lifted_at, lifted_by, lift_reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET lifted_at = excluded.lifted_at, lifted_by = excluded.lifted_by,
                                            lift_reason = excluded.lift_reason
             """.trimIndent(),
             batch.values,
         ) { ban ->
             arrayOf<Any?>(
-                ban.id, ban.player, ban.username, ban.scope.name, ban.reason, ban.notes, ban.issuer,
-                Timestamp(ban.createdAt), ban.expiresAt?.let(::Timestamp),
+                ban.id, ban.player, ban.username, ban.scope.name, ban.offense, ban.reason, ban.notes,
+                ban.issuer, Timestamp(ban.createdAt), ban.expiresAt?.let(::Timestamp),
                 ban.lift?.at?.let(::Timestamp), ban.lift?.by, ban.lift?.reason,
             )
         }
@@ -116,15 +118,15 @@ object WarningWriteDomain : WriteDomain<UUID, Warning> {
     override fun flush(connection: Connection, batch: Map<UUID, Warning>) {
         connection.batch(
             """
-            INSERT INTO player_warning (id, player_id, username, reason, notes, issued_by, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO player_warning (id, player_id, username, offense, reason, notes, issued_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (id) DO NOTHING
             """.trimIndent(),
             batch.values,
         ) { warning ->
             arrayOf<Any?>(
-                warning.id, warning.player, warning.username, warning.reason, warning.notes, warning.issuer,
-                Timestamp(warning.createdAt),
+                warning.id, warning.player, warning.username, warning.offense, warning.reason, warning.notes,
+                warning.issuer, Timestamp(warning.createdAt),
             )
         }
     }

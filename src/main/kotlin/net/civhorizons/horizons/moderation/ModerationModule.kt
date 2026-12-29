@@ -14,9 +14,11 @@ import net.civhorizons.horizons.moderation.replacements.disconnectMessage
 /**
  * Bans and warnings, and keeping banned players out.
  *
- * If the bans can't be loaded, setup throws, so the server never runs without them.
+ * If the bans can't be loaded, or the config has an offense that can't be used, setup throws and stops the server.
  */
 class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
+
+    val config: ModerationConfig by configFile("Config/Moderation", ModerationConfig.CODEC)
 
     lateinit var service: ModerationService
         private set
@@ -27,6 +29,7 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
             ModerationRepository(database.dataSource),
             database.writer.register(BanWriteDomain),
             database.writer.register(WarningWriteDomain),
+            config.readOffenses(),
             ::removeFromGame,
         )
         val (bans, warnings) = service.load()

@@ -35,12 +35,13 @@ class HorizonsBanProvider(private val service: ModerationService) : BanProvider 
     ) is ModerationResult.Success
 
     /**
-     * Hytale doesn't say who is lifting the ban. One that also covers Discord is lifted there too.
+     * Lifts every ban from the game, or the player would still be kept out. Hytale doesn't say who is lifting them.
+     * One that also covers Discord is lifted there too.
      */
-    override fun removeBan(uuid: UUID): Boolean {
-        val ban = service.getGameBan(uuid) ?: return false
-        return service.unban(uuid, ban.id, by = null) is ModerationResult.Success
-    }
+    override fun removeBan(uuid: UUID): Boolean = service.getActiveBans(uuid)
+        .filter { it.scope.coversGame }
+        .map { service.unban(uuid, it.id, by = null) }
+        .any { it is ModerationResult.Success }
 
     private companion object {
         const val DEFAULT_REASON = "No reason."

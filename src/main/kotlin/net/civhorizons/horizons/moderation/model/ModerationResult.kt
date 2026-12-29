@@ -11,5 +11,6 @@ sealed interface ModerationResult<out T> {
         NOT_BANNED,
         NO_REASON,
         INVALID_EXPIRY,
+        NOT_STANDARD,
     }
 }

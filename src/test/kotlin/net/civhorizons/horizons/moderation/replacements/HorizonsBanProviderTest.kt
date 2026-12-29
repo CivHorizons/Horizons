@@ -8,6 +8,8 @@ import net.civhorizons.horizons.moderation.data.BanWriteDomain
 import net.civhorizons.horizons.moderation.data.ModerationRepository
 import net.civhorizons.horizons.moderation.data.WarningWriteDomain
 import net.civhorizons.horizons.moderation.model.BanScope
+import net.civhorizons.horizons.moderation.model.Offense
+import net.civhorizons.horizons.moderation.model.Penalty
 import org.junit.jupiter.api.Tag
 import java.time.Instant
 import java.util.UUID
@@ -18,6 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import com.hypixel.hytale.server.core.modules.accesscontrol.ban.Ban as HytaleBan
 
 @Tag("integration")
@@ -37,6 +40,7 @@ class HorizonsBanProviderTest {
             ModerationRepository(TestDatabase.dataSource),
             writer.register(BanWriteDomain),
             writer.register(WarningWriteDomain),
+            offenses = emptyMap(),
             onBan = {},
         )
         provider = HorizonsBanProvider(service)
@@ -67,6 +71,20 @@ class HorizonsBanProviderTest {
         assertTrue(isRefused())
         assertTrue(provider.removeBan(player))
         assertEquals(listOf(BanScope.DISCORD), service.getActiveBans(player).map { it.scope })
+    }
+
+    @Test
+    fun `lifting a ban lets the player in even if they are under several`() {
+        val month = Penalty.TemporaryBan(30.days)
+        val both = Offense("HateSpeech", "Hate speech", setOf(BanScope.GAME_AND_DISCORD), listOf(month))
+        val game = Offense("Cheating", "Cheating", setOf(BanScope.GAME), listOf(Penalty.PermanentBan))
+        listOf(both, game).forEach {
+            service.penalize(player, "Alice", it, it.penalties.single(), "Seen in chat", staff)
+        }
+        assertEquals(2, service.getActiveBans(player).size)
+
+        assertTrue(provider.removeBan(player))
+        assertFalse(isRefused())
     }
 
     @Test
