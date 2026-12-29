@@ -13,6 +13,8 @@ sealed interface GroupActionResult {
         ALREADY_INVITED("horizons-groups.error.alreadyinvited"),
         NOT_INVITED("horizons-groups.error.notinvited"),
         NOT_MEMBER("horizons-groups.error.notmember"),
+        MEMBER_THROUGH_PARENT("horizons-groups.error.memberthroughparent"),
+        LAST_OWNER("horizons-groups.error.lastowner"),
         ROLE_NOT_FOUND("horizons-groups.error.rolenotfound"),
         ROLE_PROTECTED("horizons-groups.error.roleprotected"),
         INVALID_ROLE_NAME("horizons-groups.error.invalidrolename"),

@@ -231,6 +231,31 @@ class GroupTest : GroupFixture() {
         assertEquals(GroupActionResult.Success, group.removeMember(admin, owner))
     }
 
+    // --- leaving ---
+
+    @Test
+    fun `members leave whatever their role`() {
+        val group = group()
+
+        assertEquals(GroupActionResult.Success, group.leave(admin))
+        assertEquals(GroupActionResult.Success, group.leave(member))
+        assertFalse(group.isMember(admin))
+        assertFalse(group.isMember(member))
+        assertEquals(GroupActionResult.Error.NOT_MEMBER, group.leave(member))
+    }
+
+    @Test
+    fun `the last owner can't leave until there is another`() {
+        val group = group()
+
+        assertEquals(GroupActionResult.Error.LAST_OWNER, group.leave(owner))
+        assertTrue(group.isMember(owner))
+
+        group.setRole(owner, admin, group.role("Owner").uuid)
+        assertEquals(GroupActionResult.Success, group.leave(owner))
+        assertEquals(GroupActionResult.Error.LAST_OWNER, group.leave(admin))
+    }
+
     // --- assigning roles ---
 
     @Test

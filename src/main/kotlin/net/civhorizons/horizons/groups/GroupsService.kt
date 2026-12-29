@@ -370,6 +370,34 @@ class GroupsService(
         return mutate(group) { group.removeMember(actor.uuid, target) }
     }
 
+    /**
+     * Take [player] out of a group, and out of every subgroup below it that they have a membership of their own on.
+     * See [Group.canLeave].
+     */
+    fun leaveGroup(player: PlayerRef, groupUuid: UUID): GroupActionResult = leaveGroup(player.uuid, groupUuid)
+
+    fun leaveGroup(player: UUID, groupUuid: UUID): GroupActionResult {
+        val group = getMemberGroup(player, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) {
+            group.leave(player).also {
+                if (it != GroupActionResult.Success) return@also
+                // Deleted ones too, so they aren't back in one that an admin recovers
+                groups.values
+                    .filter { other -> other !== group && group in other.lineage && other.isDirectMember(player) }
+                    .forEach { subgroup ->
+                        subgroup.membership.remove(player)
+                        save(subgroup)
+                    }
+            }
+        }
+    }
+
+    /**
+     * The active subgroups below [group] that [player] has a membership of their own on, by path.
+     */
+    fun getSubgroupMemberships(player: UUID, group: Group): List<Group> =
+        withSubgroups(group).filter { it !== group && it.isDirectMember(player) }.sortedBy { it.path.lowercase() }
+
     fun setMemberRole(
                 actor: PlayerRef,
         groupUuid: UUID,
