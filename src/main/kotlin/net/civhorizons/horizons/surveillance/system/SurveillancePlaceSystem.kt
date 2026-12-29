@@ -15,8 +15,8 @@ import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.model.LogDetail
 import net.civhorizons.horizons.surveillance.model.SurveillanceKind
-import net.civhorizons.horizons.surveillance.ui.LogDetail
 import net.civhorizons.horizons.surveillance.ui.displayName
 import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
 import org.joml.Vector3i

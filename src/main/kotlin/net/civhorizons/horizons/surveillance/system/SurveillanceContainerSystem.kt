@@ -13,7 +13,7 @@ import net.civhorizons.horizons.metrics.system.SystemMetrics
 import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.model.LogAction
-import net.civhorizons.horizons.surveillance.ui.LogDetail
+import net.civhorizons.horizons.surveillance.model.LogDetail
 
 /**
  * Sentinels log the containers players open near them: chests, barrels, and anything else holding items.

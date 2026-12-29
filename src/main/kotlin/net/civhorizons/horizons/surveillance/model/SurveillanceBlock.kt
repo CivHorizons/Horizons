@@ -1,6 +1,5 @@
 package net.civhorizons.horizons.surveillance.model
 
-import net.civhorizons.horizons.surveillance.ui.LogDetail
 import java.util.UUID
 
 /**

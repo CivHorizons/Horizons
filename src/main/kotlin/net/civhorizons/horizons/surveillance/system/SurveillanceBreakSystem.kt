@@ -15,7 +15,7 @@ import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementBreakSystem
 import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.model.LogAction
-import net.civhorizons.horizons.surveillance.ui.LogDetail
+import net.civhorizons.horizons.surveillance.model.LogDetail
 
 /**
  * Sentinels log the blocks players break near them. Runs after reinforcement, so refused breaks aren't logged.

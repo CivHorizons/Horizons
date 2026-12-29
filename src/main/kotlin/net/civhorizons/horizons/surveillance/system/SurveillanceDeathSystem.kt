@@ -13,7 +13,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.surveillance.SurveillanceService
 import net.civhorizons.horizons.surveillance.model.LogAction
-import net.civhorizons.horizons.surveillance.ui.LogDetail
+import net.civhorizons.horizons.surveillance.model.LogDetail
 import kotlin.math.floor
 
 /**
