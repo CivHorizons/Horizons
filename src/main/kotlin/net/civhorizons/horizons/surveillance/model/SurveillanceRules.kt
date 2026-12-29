@@ -65,8 +65,8 @@ object SurveillanceRules {
     /**
      * True if [player] may be alerted about a block of [group]: they hold Receive Alerts and haven't muted the group.
      */
-    fun hearsAlerts(group: Group, player: UUID, mutes: Set<Mute>): Boolean =
-        canReceiveAlerts(group, player) && Mute(player, group.uuid) !in mutes
+    fun hearsAlerts(group: Group, player: UUID, muted: Boolean): Boolean =
+        canReceiveAlerts(group, player) && !muted
 
     fun canReceiveAlerts(group: Group?, player: UUID): Boolean = holds(group, player, Permission.RECEIVE_ALERTS)
 

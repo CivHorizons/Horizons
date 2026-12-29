@@ -8,9 +8,11 @@ import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import net.civhorizons.horizons.groups.ui.groupsTranslation
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
@@ -18,6 +20,7 @@ class GroupsService(
     private val repository: GroupRepository,
     private val writes: DatabaseWriter.Channel<UUID, Group>,
     private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+    private val settingsWrites: DatabaseWriter.Channel<PlayerGroupSettings.Key, PlayerGroupSettings>,
     /**
      * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
      */
@@ -46,10 +49,24 @@ class GroupsService(
     private val creationLock = Any()
 
     /**
+     * The settings of every player who has changed any, for each of their groups.
+     */
+    private val settings = ConcurrentHashMap<PlayerGroupSettings.Key, PlayerGroupSettings>()
+
+    private val changes = AtomicLong()
+
+    /**
+     * Goes up after every change to any group or player's settings, so results worked out from them can be kept until
+     * then.
+     */
+    val revision: Long get() = changes.get()
+
+    /**
      * Load every group from the database. Called once while the module sets up.
      */
     fun load() {
         groups.putAll(repository.loadAll())
+        settings.putAll(repository.loadSettings())
         groups.values.forEach { group -> group.parentGroup = group.parent?.let(groups::get) }
         groups.values.filterNot { it.deleted }.forEach { activeNames[NameKey.of(it)] = it.uuid }
     }
@@ -95,6 +112,45 @@ class GroupsService(
      */
     fun getGroups(player: UUID): Map<UUID, Group> {
         return getGroups().filterValues { !it.deleted && it.isMember(player) }
+    }
+
+    /**
+     * Everyone [viewer] may see on the map and compass: the members of each active group where their role has See
+     * Members on Map, including those who belong through a parent, but not those who chose to be hidden from it.
+     */
+    fun getMembersSeenBy(viewer: UUID): Set<UUID> = groups.values
+        .filter { !it.deleted && it.hasPermission(viewer, Permission.SEE_MEMBERS_ON_MAP) }
+        .flatMapTo(HashSet()) { group -> group.members.filter { mapOptOutSource(it, group) == null } }
+
+    /**
+     * The group, [group] or a parent, that [player] chose to be hidden from on the map, or null if they show there. A
+     * choice covers the subgroups too, as a parent's members would otherwise still see the player through those. It
+     * only counts while they belong to the group they made it on, since they can't change it otherwise.
+     */
+    fun mapOptOutSource(player: UUID, group: Group): Group? =
+        group.lineage.firstOrNull { getSettings(player, it.uuid).hiddenOnMap && it.isMember(player) }
+
+    /**
+     * [player]'s own settings for [group] itself, not those they have for its parents.
+     */
+    fun getSettings(player: UUID, group: UUID): PlayerGroupSettings =
+        settings[PlayerGroupSettings.Key(player, group)] ?: PlayerGroupSettings()
+
+    /**
+     * Apply [change] to [player]'s settings for a group they belong to.
+     */
+    fun changeSettings(
+        player: UUID,
+        groupUuid: UUID,
+        change: (PlayerGroupSettings) -> PlayerGroupSettings,
+    ): GroupActionResult {
+        val group = getMemberGroup(player, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        settings.compute(PlayerGroupSettings.Key(player, group.uuid)) { key, current ->
+            // Queued in here, so two changes at once are saved in the order they were made
+            change(current ?: PlayerGroupSettings()).also { settingsWrites.enqueue(key, it) }
+        }
+        changes.incrementAndGet()
+        return GroupActionResult.Success
     }
 
     /**
@@ -440,9 +496,11 @@ class GroupsService(
     }
 
     /**
-     * Queue a snapshot of [group] for the database. Call while holding its lock, so the snapshot is consistent.
+     * Queue a snapshot of [group] for the database, after changing it. Call while holding its lock, so the snapshot
+     * is consistent.
      */
     private fun save(group: Group) {
+        changes.incrementAndGet()
         writes.enqueue(group.uuid, group.deepCopy())
     }
 

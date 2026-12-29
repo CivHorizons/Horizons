@@ -83,14 +83,12 @@ class SurveillanceRulesTest {
 
     @Test
     fun `alerts need the permission and no mute`() {
-        assertTrue(SurveillanceRules.hearsAlerts(group, member, emptySet()))
-        assertFalse(SurveillanceRules.hearsAlerts(group, stranger, emptySet()))
-        assertFalse(SurveillanceRules.hearsAlerts(group, member, setOf(Mute(member, group.uuid))))
-        // Someone else's mute changes nothing
-        assertTrue(SurveillanceRules.hearsAlerts(group, member, setOf(Mute(owner, group.uuid))))
+        assertTrue(SurveillanceRules.hearsAlerts(group, member, muted = false))
+        assertFalse(SurveillanceRules.hearsAlerts(group, stranger, muted = false))
+        assertFalse(SurveillanceRules.hearsAlerts(group, member, muted = true))
 
         group.memberRole()!!.permissions = mapOf(Permission.RECEIVE_ALERTS to false)
-        assertFalse(SurveillanceRules.hearsAlerts(group, member, emptySet()))
+        assertFalse(SurveillanceRules.hearsAlerts(group, member, muted = false))
     }
 
     @Test

@@ -10,7 +10,6 @@ import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.surveillance.model.LogAction
 import net.civhorizons.horizons.surveillance.model.LogEntry
-import net.civhorizons.horizons.surveillance.model.Mute
 import net.civhorizons.horizons.surveillance.model.SurveillanceBlock
 import net.civhorizons.horizons.surveillance.model.SurveillanceChange
 import net.civhorizons.horizons.surveillance.model.SurveillanceKind
@@ -37,7 +36,6 @@ class SurveillanceRepositoryTest {
     private lateinit var writer: DatabaseWriter
     private lateinit var blocks: DatabaseWriter.Channel<BlockKey, SurveillanceChange>
     private lateinit var logs: DatabaseWriter.Channel<UUID, LogEntry>
-    private lateinit var mutes: DatabaseWriter.Channel<Mute, Boolean>
 
     @BeforeTest
     fun setUp() {
@@ -46,7 +44,6 @@ class SurveillanceRepositoryTest {
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         blocks = writer.register(SurveillanceBlockWriteDomain)
         logs = writer.register(SurveillanceLogWriteDomain)
-        mutes = writer.register(SurveillanceMuteWriteDomain)
     }
 
     private fun block(name: String = "Gate", lastVisit: Long = now) = SurveillanceBlock(
@@ -171,19 +168,6 @@ class SurveillanceRepositoryTest {
         assertEquals(CleanupResult(expired = 1, overflow = 2, abandoned = 1), result)
         assertEquals(listOf(now, now - 1, now - 2), repository.loadLog(busy.id, 10).map { it.at })
         assertTrue(repository.loadLog(abandoned.id, 10).isEmpty())
-    }
-
-    @Test
-    fun `mutes are added, removed and loaded`() {
-        val kept = Mute(UUID.randomUUID(), group.uuid)
-        val removed = Mute(UUID.randomUUID(), group.uuid)
-        mutes.enqueue(kept, true)
-        mutes.enqueue(removed, true)
-        flush()
-        mutes.enqueue(removed, false)
-        flush()
-
-        assertEquals(setOf(kept), repository.loadMutes())
     }
 
     @Test

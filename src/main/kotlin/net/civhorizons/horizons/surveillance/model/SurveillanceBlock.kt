@@ -79,8 +79,3 @@ data class LogEntry(
     val z: Int,
     val detail: String?,
 )
-
-/**
- * A group whose Sentries and Sentinels a player hears no alerts from.
- */
-data class Mute(val player: UUID, val group: UUID)
