@@ -32,7 +32,7 @@ class ReinforcementFootprintScenarios : ScenarioSuite {
         expectBlock(BLOCK, null)
         expectReinforced(UNDER_BED, group)
         expectDamaged(UNDER_BED, damaged = false)
-        stranger.expectChat(BREAK_REINFORCED)
+        stranger.expectNotification(BREAK_REINFORCED)
     }
 
     @Scenario
@@ -48,7 +48,7 @@ class ReinforcementFootprintScenarios : ScenarioSuite {
         stranger.expectHolding(BED)
         expectReinforced(UNDER_TURNED_BED, group)
         expectDamaged(UNDER_TURNED_BED, damaged = false)
-        stranger.expectChat(BREAK_REINFORCED)
+        stranger.expectNotification(BREAK_REINFORCED)
     }
 
     @Scenario

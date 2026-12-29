@@ -90,4 +90,5 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v5
 
-      - run: ./gradlew shadowJar compileScenarioKotlin
+      # Otherwise the restored cache keeps an old Puppet snapshot for up to a day
+      - run: ./gradlew shadowJar compileScenarioKotlin --refresh-dependencies

@@ -38,11 +38,11 @@ class ChatConfig(
                 "Anyone can open an ordinary chest. Reinforce yours so that only your group can. " +
                     "Open /reinforce to start.",
                 "Building something big? Use /rf to reinforce every block as you place it.",
-                "Use /ri, then hit a block to see who it's reinforced to and how strong it still is.",
+                "Use /ri, then hit a block to see how strong its reinforcement still is.",
                 "Normal chat only reaches players near you. Use /c <group> <message> to reach your group anywhere.",
                 "Want to share only part of your town with someone? " +
                     "Create a subgroup in /groups and invite them to that.",
-                "Place and reinforce a Sentry to hear about strangers on your land. See yours in /surveillance.",
+                "Place and reinforce a Sentry to hear about outsiders on your land. See yours in /surveillance.",
                 "An Aegis stops other groups from building or reinforcing on your land. See yours in /aegis.",
                 "Raiding, stealing and betrayal are part of the game. Cheating and harassment aren't. " +
                     "Read the rules at civhorizons.net.",

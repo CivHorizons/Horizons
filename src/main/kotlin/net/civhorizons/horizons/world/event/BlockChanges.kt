@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.entity.InteractionContext
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.util.actor
+import net.civhorizons.horizons.util.notifyRefusal
 import net.civhorizons.horizons.util.player
 import net.civhorizons.horizons.util.resend
 import org.joml.Vector3i
@@ -29,7 +30,7 @@ internal fun InteractionContext.refuseIfStopped(
     if (!event.isCancelled) return false
 
     state.state = InteractionState.Failed
-    event.refusal?.takeIf { tellsWhy }?.let { player(commandBuffer)?.sendMessage(it) }
+    event.refusal?.takeIf { tellsWhy }?.let { player(commandBuffer)?.notifyRefusal(it) }
     // They may already see it changed
     grid.resend(position)
     return true

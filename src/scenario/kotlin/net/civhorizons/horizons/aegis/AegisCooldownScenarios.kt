@@ -38,8 +38,8 @@ class AegisCooldownScenarios : ScenarioSuite {
         val full = aegis.config.citadel.strength
 
         check(!stranger.tryPlace(STONE, INSIDE)) { "The Citadel didn't stop the stranger" }
+        stranger.expectNotification(STOPPED_PLACE)
         check(!stranger.tryPlace(STONE, INSIDE_2)) { "The Citadel cooling down didn't stop the stranger" }
-        stranger.expectChat(STOPPED_PLACE)
         expectAegisStrength(BLOCK, full - 1f)
     }
 

@@ -43,7 +43,7 @@ class StatusHud(playerRef: PlayerRef, val world: String) : CustomUIHud(playerRef
         commands.set("#BypassAlone.Visible", status.isBypassOff && reinforcing == null)
 
         commands.set("#Chat.Visible", status.chatGroup != null)
-        status.chatGroup?.let { commands.set("#ChatGroup.Text", shorten(it)) }
+        status.chatGroup?.let { commands.set("#ChatGroup.Text", shortenPath(it)) }
     }
 
     private fun write(reinforcing: Reinforcing, commands: UICommandBuilder) {
@@ -55,9 +55,9 @@ class StatusHud(playerRef: PlayerRef, val world: String) : CustomUIHud(playerRef
         when {
             isInfo -> commands.set("#Group.Text", hudTranslation("info"))
             reinforcing.group == null -> commands.set("#Group.Text", hudTranslation("group.none"))
-            else -> commands.set("#Group.Text", shorten(reinforcing.group))
+            else -> commands.set("#Group.Text", shortenPath(reinforcing.group))
         }
-        commands.set("#Group.Style.TextColor", if (isInfo || reinforcing.group != null) GROUP_COLOR else OUT_COLOR)
+        commands.set("#Group.Style.TextColor", if (isInfo || reinforcing.group != null) GROUP_COLOR else RED)
 
         commands.set("#InfoIcon.Visible", isInfo)
         commands.set("#NoMaterialIcon.Visible", !isInfo && material == null)
@@ -71,12 +71,8 @@ class StatusHud(playerRef: PlayerRef, val world: String) : CustomUIHud(playerRef
         }
     }
 
-    // The end of a path tells subgroups apart, so that is the part to keep
-    private fun shorten(path: String) =
-        if (path.length <= MAX_PATH) path else "…" + path.takeLast(MAX_PATH - 1)
-
     private fun countColor(count: Int) = when {
-        count == 0 -> OUT_COLOR
+        count == 0 -> RED
         count <= LOW_COUNT -> LOW_COLOR
         else -> COUNT_COLOR
     }
@@ -84,11 +80,8 @@ class StatusHud(playerRef: PlayerRef, val world: String) : CustomUIHud(playerRef
     companion object {
         const val KEY = "Horizons:Status"
 
-        private const val MAX_PATH = 40
         private const val LOW_COUNT = 10
         private const val COUNT_COLOR = "#ffffff"
         private const val LOW_COLOR = "#ffcc66"
-        private const val OUT_COLOR = "#ff6b6b"
-        private const val GROUP_COLOR = "#8cc8ff"
     }
 }

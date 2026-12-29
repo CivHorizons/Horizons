@@ -234,7 +234,7 @@ class ReinforcementBenchScenarios : ScenarioSuite {
 
         openBench(stranger, BENCH)
         upgrade(stranger)
-        stranger.expectChat(UPGRADE_BLOCKED)
+        stranger.expectNotification(UPGRADE_BLOCKED)
         // The owner's starts last, so once it is done the stranger's would be too
         openBench(owner, OWNER_BENCH)
         upgrade(owner)
@@ -262,7 +262,10 @@ class ReinforcementBenchScenarios : ScenarioSuite {
         openBench(stranger, BENCH)
         upgrade(stranger)
         for (stone in ABOVE_BENCH) owner.placeReinforced(STONE, stone, group)
-        stranger.expectChat(UPGRADE_BLOCKED)
+        // It can come as soon as the first stone is reinforced, before the second is placed
+        eventually("${stranger.name} is told why", explain = { "Sent: ${stranger.notifications}" }) {
+            stranger.notifications.any { it.key == UPGRADE_BLOCKED }
+        }
         // The owner's starts last, so once it is done the stranger's would be too
         openBench(owner, OWNER_BENCH)
         upgrade(owner)

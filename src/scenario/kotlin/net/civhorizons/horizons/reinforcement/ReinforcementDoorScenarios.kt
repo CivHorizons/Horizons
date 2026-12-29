@@ -97,7 +97,7 @@ class ReinforcementDoorScenarios : ScenarioSuite {
         owner.place(DOOR, BESIDE)
 
         stranger.interact(InteractionType.Use, REINFORCED)
-        stranger.expectChat(USE_LOCKED)
+        stranger.expectNotification(USE_LOCKED)
         expectDoor(REINFORCED, open = false)
         expectDoor(BESIDE, open = false)
     }

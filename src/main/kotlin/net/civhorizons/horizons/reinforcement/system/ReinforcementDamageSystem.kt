@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
+import com.hypixel.hytale.protocol.packets.interface_.NotificationStyle
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
@@ -19,7 +20,8 @@ import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.footprintAt
-import net.civhorizons.horizons.util.itemName
+import net.civhorizons.horizons.util.notify
+import net.civhorizons.horizons.util.notifyRefusal
 
 /**
  * Hits on blocks by entities: info mode, reinforce mode, and breaking reinforcements.
@@ -58,7 +60,7 @@ class ReinforcementDamageSystem(
             val state = service.players[playerRef.uuid]
             if (state.mode == Mode.INFO) {
                 event.isCancelled = true
-                playerRef.sendMessage(existing?.let(service::describe) ?: reinforcementTranslation("info.none"))
+                service.hits.record(playerRef.uuid, location.grid.world.name, existing)
                 return
             }
             val materialId = event.itemInHand?.itemId
@@ -87,7 +89,7 @@ class ReinforcementDamageSystem(
         event.isCancelled = true
         val mode = playerRef?.let { service.players[it.uuid].mode }
         if (mode == Mode.INFO || mode == Mode.REINFORCE) {
-            playerRef.sendMessage(reinforcementTranslation("loading"))
+            playerRef.notifyRefusal(reinforcementTranslation("loading"))
         } else {
             service.playBlocked(location, commandBuffer)
         }
@@ -106,11 +108,12 @@ class ReinforcementDamageSystem(
         }
 
         val brokenThrough = ReinforcementRules.applyDamage(existing, event.damage)
+        playerRef?.let { service.hits.record(it.uuid, location.grid.world.name, existing) }
         // The block's own damage mirrors the reinforcement. Cracks show how much is left
         event.damage = ReinforcementRules.crackDamage(event.currentDamage, existing)
         if (brokenThrough) {
             service.store.remove(location)
-            playerRef?.sendMessage(reinforcementTranslation("break.through"))
+            playerRef?.notify(reinforcementTranslation("break.through"), NotificationStyle.Success)
         } else {
             service.store.markNeedsSaving(location)
             // A hit too small to deepen the cracks gets no vanilla hit effects, so give it the "can't break" ones
@@ -131,7 +134,7 @@ class ReinforcementDamageSystem(
     ) {
         fun run(existing: BlockReinforcement?, materialId: String, material: MaterialConfig) {
             if (!service.isReinforceable(location)) {
-                playerRef.sendMessage(reinforcementTranslation("reinforce.notreinforceable"))
+                playerRef.notifyRefusal(reinforcementTranslation("reinforce.notreinforceable"))
             } else if (existing != null) {
                 replace(existing, materialId, material)
             } else {
@@ -144,16 +147,16 @@ class ReinforcementDamageSystem(
             val groupUuid = state.group
             val group = groupUuid?.let(service.groupsService::getActiveGroup)
             if (groupUuid == null || group == null) {
-                playerRef.sendMessage(reinforcementTranslation("error.nogroup"))
+                playerRef.notifyRefusal(reinforcementTranslation("error.nogroup"))
                 return
             }
             if (!ReinforcementRules.canReinforce(group, playerRef.uuid)) {
-                playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.path))
+                playerRef.notifyRefusal(reinforcementTranslation("error.nopermission").param("group", group.path))
                 return
             }
             val footprint = location.grid.footprintAt(location.origin)
             service.hooks.reinforceRefusal(location.grid, footprint, playerRef.uuid)?.let {
-                playerRef.sendMessage(it)
+                playerRef.notifyRefusal(it)
                 return
             }
             if (!service.consume(commandBuffer, chunk, index, materialId)) return
@@ -161,11 +164,6 @@ class ReinforcementDamageSystem(
             service.reinforce(location, groupUuid, materialId, material.strength)
             service.burst(playerRef, location, materialId)
             service.playReinforced(location, commandBuffer)
-            playerRef.sendMessage(
-                reinforcementTranslation("reinforce.done")
-                    .param("material", itemName(materialId))
-                    .param("group", group.path),
-            )
         }
 
         // Upgrading, downgrading, or topping up a block already reinforced to a group the player can reinforce to
@@ -173,11 +171,11 @@ class ReinforcementDamageSystem(
         private fun replace(existing: BlockReinforcement, materialId: String, material: MaterialConfig) {
             val group = service.groupsService.getGroup(existing.group)
             if (!ReinforcementRules.canReinforce(group, playerRef.uuid)) {
-                playerRef.sendMessage(reinforcementTranslation("reinforce.alreadyreinforced"))
+                playerRef.notifyRefusal(reinforcementTranslation("reinforce.alreadyreinforced"))
                 return
             }
             if (!ReinforcementRules.shouldReplace(existing, materialId)) {
-                playerRef.sendMessage(service.describe(existing))
+                service.hits.record(playerRef.uuid, location.grid.world.name, existing)
                 return
             }
             if (!service.consume(commandBuffer, chunk, index, materialId)) return
@@ -186,14 +184,11 @@ class ReinforcementDamageSystem(
             if (existing.material != materialId && existing.health >= existing.maxHealth) {
                 service.refund(commandBuffer, chunk, index, existing.material, playerRef)
             }
-            service.reinforce(location, existing.group, materialId, material.strength)
+            val replacement = service.reinforce(location, existing.group, materialId, material.strength)
+            // They may still be looking at what the old one had left
+            service.hits.record(playerRef.uuid, location.grid.world.name, replacement)
             service.burst(playerRef, location, materialId)
             service.playReinforced(location, commandBuffer)
-            playerRef.sendMessage(
-                reinforcementTranslation("reinforce.done")
-                    .param("material", itemName(materialId))
-                    .param("group", group?.path.orEmpty()),
-            )
         }
     }
 }

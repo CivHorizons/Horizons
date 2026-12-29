@@ -1,0 +1,49 @@
+@Outlined = LabelStyle(OutlineColor: #000000(0.8));
+
+Group {
+  // Just above the stamina bar, clear of the hints below the crosshair
+  Group {
+    Anchor: (Bottom: 190, Width: 420, Height: 70);
+
+    Group {
+      Background: (TexturePath: "Panel.png", Border: 4);
+
+      Group #Reinforced {
+        Visible: false;
+
+        ItemIcon #Icon {
+          Anchor: (Left: 10, Width: 50, Height: 50);
+        }
+
+        Label #Material {
+          Anchor: (Left: 70, Right: 95, Top: 9, Height: 20);
+          Style: (...@Outlined, FontSize: 15, RenderBold: true, VerticalAlignment: Center);
+        }
+
+        Label #Strength {
+          Anchor: (Right: 12, Top: 9, Width: 80, Height: 20);
+          Style: (...@Outlined, FontSize: 15, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center);
+        }
+
+        Group {
+          Anchor: (Left: 70, Right: 12, Top: 33, Height: 8);
+          Background: #0c141d;
+
+          ProgressBar #Bar {
+            BarTexturePath: "../../Common/ProgressBarFill.png";
+          }
+        }
+
+        Label #Group {
+          Anchor: (Left: 70, Right: 12, Top: 44, Height: 18);
+          Style: (...@Outlined, FontSize: 14, TextColor: #8cc8ff, VerticalAlignment: Center);
+        }
+      }
+
+      Label #NotReinforced {
+        Visible: false;
+        Style: (...@Outlined, FontSize: 15, TextColor: #96a9be, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+  }
+}

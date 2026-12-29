@@ -1,11 +1,14 @@
 package net.civhorizons.horizons.reinforcement
 
+import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent
+import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarmingStageData
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockTypeFarmingStageData
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.PrefabFarmingStageData
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.interaction.OpenProcessingBenchInteraction
 import com.hypixel.hytale.codec.lookup.Priority
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.farming.FarmingStageData
 import com.hypixel.hytale.server.core.asset.type.fluid.DefaultFluidTicker
 import com.hypixel.hytale.server.core.asset.type.fluid.FireFluidTicker
@@ -53,6 +56,7 @@ import net.civhorizons.horizons.reinforcement.system.ReinforcementInfoSparkleSys
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementSectionLoadSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementUseSystem
+import net.civhorizons.horizons.reinforcement.ui.LockedRattle
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementPage
 import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.replace
@@ -117,6 +121,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             infoSparkles.forget(it.playerRef.uuid)
         }
 
+        addRattles()
         replaceVanilla()
 
         horizons.groupsModule.service.permissions.register(
@@ -135,6 +140,18 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         val commands = horizons.commandRegistry
         commands.registerCommand(ReinforceCommand(menu, service))
         ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
+    }
+
+    /**
+     * Give doors and chests a shaking copy when the game's blocks load, and again for any that are edited.
+     */
+    private fun addRattles() {
+        horizons.eventRegistry.register(
+            LoadedAssetsEvent::class.java,
+            BlockType::class.java,
+        ) { event: LoadedAssetsEvent<String, BlockType, BlockTypeAssetMap<String, BlockType>> ->
+            LockedRattle.addCopies(event.loadedAssets.values, event.query)
+        }
     }
 
     /**

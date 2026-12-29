@@ -43,7 +43,7 @@ class ReinforcementAnimalScenarios : ScenarioSuite {
         reinforce(TRAP, group)
 
         bait(stranger)
-        stranger.expectChat(USE_LOCKED)
+        stranger.expectNotification(USE_LOCKED)
         expectBlock(TRAP, FISHING_TRAP)
         stranger.expectHolding(BAIT)
     }
@@ -79,7 +79,7 @@ class ReinforcementAnimalScenarios : ScenarioSuite {
         owner.placeReinforced(COOP, BLOCK, group)
 
         openCrate(stranger)
-        stranger.expectChat(USE_LOCKED)
+        stranger.expectNotification(USE_LOCKED)
         expectResidents(0)
         expectCrate(stranger, full = true)
     }

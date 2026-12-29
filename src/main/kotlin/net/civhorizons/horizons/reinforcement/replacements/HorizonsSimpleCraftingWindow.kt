@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.entity.entities.player.windows.MaterialExt
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.bench.BenchMaterials
+import net.civhorizons.horizons.util.notifyRefusal
 
 /**
  * The game's window for a workbench and most other benches, with materials from [BenchMaterials].
@@ -37,7 +38,7 @@ class HorizonsSimpleCraftingWindow(
     override fun handleAction(ref: Ref<EntityStore>, store: Store<EntityStore>, action: WindowAction) {
         val refusal = if (action is TierUpgradeAction) materials.upgradeRefusal() else null
         if (refusal != null) {
-            store.getComponent(ref, PlayerRef.getComponentType())?.sendMessage(refusal)
+            store.getComponent(ref, PlayerRef.getComponentType())?.notifyRefusal(refusal)
             return
         }
         super.handleAction(ref, store, action)

@@ -1,6 +1,6 @@
-stopped.place={group}'s Aegis stops you building here.
-stopped.scoop={group}'s Aegis stops you taking water here.
-stopped.reinforce={group}'s Aegis stops you reinforcing blocks here.
+stopped.place=Unknown Group's Aegis stops you building here.
+stopped.scoop=Unknown Group's Aegis stops you taking water here.
+stopped.reinforce=Unknown Group's Aegis stops you reinforcing blocks here.
 kind.frontier=Frontier
 kind.citadel=Citadel
 kind.vault=Vault

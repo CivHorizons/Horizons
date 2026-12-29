@@ -15,7 +15,6 @@ import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
@@ -60,7 +59,7 @@ class FrontierScenarios : ScenarioSuite {
         rival.hold(BASIC, 2)
         rival.hit(CLAIMED)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectNotReinforced(CLAIMED)
         rival.expectCarrying(BASIC, 2)
         expectAegis(FRONTIER_BLOCK, worn = true)
@@ -81,7 +80,7 @@ class FrontierScenarios : ScenarioSuite {
         removeWhenDone(CLAIMED)
         val placed = rival.tryPlace(STONE, CLAIMED)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expect("the block wasn't placed") { if (placed) fail("It was") }
         expectBlock(CLAIMED, null)
         rival.expectCarrying(BASIC, 3)
@@ -103,7 +102,7 @@ class FrontierScenarios : ScenarioSuite {
         rival.hold(BASIC, 2)
         rival.hit(EDGE)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectNotReinforced(EDGE)
         rival.expectCarrying(BASIC, 2)
         expectAegis(FRONTIER_BLOCK, worn = true)
@@ -124,7 +123,7 @@ class FrontierScenarios : ScenarioSuite {
         removeWhenDone(EDGE)
         rival.tryPlace(BED, EDGE)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectBlock(EDGE, null)
         rival.expectCarrying(BASIC, 3)
     }
@@ -145,7 +144,6 @@ class FrontierScenarios : ScenarioSuite {
         rival.hold(BASIC, 2)
         rival.hit(PAST_EDGE)
 
-        rival.expectChat(REINFORCE_DONE)
         expectReinforced(PAST_EDGE, rivals, BASIC)
         expectAegis(FRONTIER_BLOCK, worn = false)
     }
@@ -160,7 +158,7 @@ class FrontierScenarios : ScenarioSuite {
         rival.placeReinforced(CHEST, PAST_FAR_EDGE, rivals)
 
         rival.tryPlace(CHEST, FAR_EDGE)
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectBlock(PAST_FAR_EDGE, CHEST)
         expectBlock(FAR_EDGE, CHEST)
         expectReinforced(PAST_FAR_EDGE, rivals)
@@ -185,7 +183,7 @@ class FrontierScenarios : ScenarioSuite {
         removeWhenDone(PAST_FAR_EDGE)
         rival.tryPlace(CHEST, PAST_FAR_EDGE)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectNotReinforced(FAR_EDGE)
         expectNotReinforced(PAST_FAR_EDGE)
         rival.expectCarrying(BASIC, 3)
@@ -222,7 +220,7 @@ class FrontierScenarios : ScenarioSuite {
         rival.hold(BASIC, 2)
         rival.hit(CLAIMED)
 
-        rival.expectChat(STOPPED_REINFORCE)
+        rival.expectNotification(STOPPED_REINFORCE)
         expectNotReinforced(CLAIMED)
         expectNoAegis(CLAIMED)
     }
@@ -242,7 +240,6 @@ class FrontierScenarios : ScenarioSuite {
         member.hold(BASIC, 2)
         member.hit(CLAIMED)
 
-        member.expectChat(REINFORCE_DONE)
         expectReinforced(CLAIMED, group, BASIC)
         expectAegis(FRONTIER_BLOCK, worn = false)
     }

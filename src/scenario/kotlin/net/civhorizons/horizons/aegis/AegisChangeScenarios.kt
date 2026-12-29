@@ -30,7 +30,7 @@ class AegisChangeScenarios : ScenarioSuite {
 
         stranger.hold(HALF_STONE, 2)
         stranger.interact(InteractionType.Secondary, INSIDE)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectBlock(INSIDE, HALF_STONE)
         stranger.expectHolding(HALF_STONE, quantity = 2)
         expectAegis(BLOCK, worn = true)
@@ -60,7 +60,7 @@ class AegisChangeScenarios : ScenarioSuite {
         stranger.hold(HAMMER)
         stranger.interact(InteractionType.Secondary, INSIDE)
         expectBlock(INSIDE, NEXT_STONE)
-        stranger.expectNoChat(STOPPED_PLACE)
+        stranger.expectNoNotification(STOPPED_PLACE)
         expectAegis(BLOCK, worn = false)
     }
 }

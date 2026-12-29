@@ -13,6 +13,7 @@ import net.civhorizons.horizons.groups.model.PermissionRegistry
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.groups.ui.groupsTranslation
+import net.civhorizons.horizons.util.notify
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -295,7 +296,11 @@ class GroupsService(
         }
 
         if (result == GroupActionResult.Success) {
-            target.sendMessage(groupsTranslation("invite.received").param("name", group.path))
+            // Tagged by group, so invites to several don't replace each other
+            target.notify(
+                groupsTranslation("invite.received").param("name", group.path),
+                tag = "horizons-invite-$groupUuid",
+            )
         }
         return result
     }

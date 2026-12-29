@@ -8,6 +8,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementService
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
 import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.footprintAt
+import net.civhorizons.horizons.util.notifyRefusal
 import org.joml.Vector3i
 
 /**
@@ -87,7 +88,7 @@ internal class Joining private constructor(
             } else {
                 null
             }
-            refusal?.let(placer::sendMessage)
+            refusal?.let(placer::notifyRefusal)
             return if (canJoin && refusal == null) {
                 Joining(service, placer, joined, taken, change.blockTypeKey())
             } else {

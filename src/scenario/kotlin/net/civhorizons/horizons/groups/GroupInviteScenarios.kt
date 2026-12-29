@@ -27,7 +27,7 @@ class GroupInviteScenarios : ScenarioSuite {
         val invitePage = owner.expectPage("GroupInvitePage")
         owner.click(invitePage.selectorFor(invitee.uuid.toString(), "#PlayerList["))
         owner.expectPage("GroupDetailPage")
-        invitee.expectChat(INVITE_RECEIVED)
+        invitee.expectNotification(INVITE_RECEIVED)
 
         invitee.command("groups")
         val home = invitee.expectPage("GroupsHomePage")
@@ -111,6 +111,6 @@ class GroupInviteScenarios : ScenarioSuite {
         owner.invite(group, invitee)
 
         invitee.rejoin()
-        invitee.expectChat(INVITE_PENDING, within = INVITE_WAIT)
+        invitee.expectNotification(INVITE_PENDING, within = INVITE_WAIT)
     }
 }

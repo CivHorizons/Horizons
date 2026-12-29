@@ -10,7 +10,6 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
@@ -49,7 +48,7 @@ class ReinforcementBreakScenarios : ScenarioSuite {
 
         stranger.hold(PICKAXE)
         val hits = stranger.hitUntilBroken(BLOCK)
-        stranger.expectChat(BREAK_THROUGH)
+        stranger.expectNotification(BREAK_THROUGH)
         expectBlock(BLOCK, null)
         expectNotReinforced(BLOCK)
         expect("it took more than one hit") { if (hits <= 1) fail("It took $hits") }
@@ -78,7 +77,7 @@ class ReinforcementBreakScenarios : ScenarioSuite {
         owner.expectChat(BYPASS_OFF)
 
         owner.breakBlock(BLOCK)
-        owner.expectChat(BREAK_REINFORCED)
+        owner.expectNotification(BREAK_REINFORCED)
         expectBlock(BLOCK, STONE)
 
         owner.hold(PICKAXE)
@@ -152,7 +151,6 @@ class ReinforcementBreakScenarios : ScenarioSuite {
         owner.expectChat(MODE_REINFORCE)
         owner.hold(BASIC)
         owner.hit(BLOCK)
-        owner.expectChat(REINFORCE_DONE)
         expectDamaged(BLOCK, damaged = false)
         expectCracks(BLOCK, cracked = false)
     }

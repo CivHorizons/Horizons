@@ -38,7 +38,7 @@ class AegisGrowthScenarios : ScenarioSuite {
         owner.place(DOOR, EDGE)
 
         stranger.tryPlace(WIDE_DOOR, PAST_EDGE)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectBlock(PAST_EDGE, WIDE_DOOR)
         expectBlock(EDGE, DOOR)
         expectBlock(EDGE.offset(dy = 2), null)
@@ -53,7 +53,7 @@ class AegisGrowthScenarios : ScenarioSuite {
         owner.place(CHEST, EDGE)
 
         stranger.tryPlace(CHEST, PAST_EDGE)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectBlock(PAST_EDGE, CHEST)
         expectBlock(EDGE, CHEST)
     }
@@ -67,7 +67,7 @@ class AegisGrowthScenarios : ScenarioSuite {
         owner.tryPlace(CHEST, PAST_EDGE)
         expectBlock(EDGE, LARGE_CHEST)
         expectBlock(PAST_EDGE, LARGE_CHEST)
-        owner.expectNoChat(STOPPED_PLACE)
+        owner.expectNoNotification(STOPPED_PLACE)
         expectAegis(VAULT_BLOCK, worn = false)
     }
 
@@ -81,7 +81,7 @@ class AegisGrowthScenarios : ScenarioSuite {
 
         openBench(stranger, BELOW)
         upgrade(stranger)
-        stranger.expectChat(STOPPED_PLACE)
+        stranger.expectNotification(STOPPED_PLACE)
         expectTier(BELOW, 1)
         WORKBENCH_UPGRADE.forEach { (item, count) -> stranger.expectCarrying(item, count) }
         expectAegis(BLOCK, worn = true)

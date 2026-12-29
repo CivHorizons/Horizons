@@ -4,7 +4,9 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.protocol.BlockParticleEvent
 import com.hypixel.hytale.protocol.SoundCategory
+import com.hypixel.hytale.protocol.packets.interface_.NotificationStyle
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
@@ -19,20 +21,23 @@ import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.connected.Builders
+import net.civhorizons.horizons.reinforcement.data.RecentHits
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
 import net.civhorizons.horizons.reinforcement.model.Protection
 import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.LockedRattle
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementEffects
 import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.WorldSound
+import net.civhorizons.horizons.util.blocksAt
 import net.civhorizons.horizons.util.itemName
+import net.civhorizons.horizons.util.notify
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
-import kotlin.math.ceil
 
 /**
  * Everything the reinforcement event systems share. Storage, groups, config, player modes, and the inventory and
@@ -49,7 +54,12 @@ class ReinforcementService(
 
     val builders = Builders()
 
+    val hits = RecentHits()
+
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
+
+    private val lockedSounds = listOf(WorldSound("SFX_Metal_Hit"), WorldSound("SFX_Wood_Hit"))
+    private val rattleSounds = listOf(WorldSound("SFX_Horizons_Locked_Rattle"))
 
     /**
      * Whether the block at [location] may be reinforced at all.
@@ -200,18 +210,14 @@ class ReinforcementService(
     private fun give(inventory: ItemContainer, itemId: String, playerRef: PlayerRef?) {
         val remainder = inventory.addItemStack(ItemStack(itemId, 1)).remainder
         if (remainder != null && !remainder.isEmpty) {
-            playerRef?.sendMessage(reinforcementTranslation("refund.full").param("material", itemName(itemId)))
+            playerRef?.notify(
+                reinforcementTranslation("refund.full").param("material", itemName(itemId)),
+                NotificationStyle.Warning,
+                // One for each material, so losing two shows both
+                tag = "horizons-refund-full-$itemId",
+            )
         }
     }
-
-    /**
-     * Describe a reinforcement for info mode.
-     */
-    fun describe(reinforcement: BlockReinforcement) = reinforcementTranslation("info.reinforced")
-        .param("group", groupsService.getGroup(reinforcement.group)?.path ?: "?")
-        .param("material", itemName(reinforcement.material))
-        .param("health", ceil(reinforcement.health).toInt())
-        .param("max", ceil(reinforcement.maxHealth).toInt())
 
     /**
      * The game's own "you can't break this" particles and sound, at the block.
@@ -230,6 +236,37 @@ class ReinforcementService(
         reinforceSound.index()?.let {
             SoundUtil.playSoundEvent3d(location.grid, it, SoundCategory.SFX, center(location), commandBuffer)
         }
+    }
+
+    /**
+     * Shake and rattle the locked door or chest at [position], or knock on another block, for the player at [ref] only.
+     */
+    @Suppress("ReturnCount")
+    fun playLocked(
+        grid: ChunkGrid,
+        position: Vector3i,
+        ref: Ref<EntityStore>,
+        commandBuffer: CommandBuffer<EntityStore>,
+    ) {
+        val playerRef = commandBuffer.getComponent(ref, PlayerRef.getComponentType()) ?: return
+        val location = locate(grid, position) ?: return
+        val blockType = location.blockType ?: return
+        val blocks = grid.blocksAt(location.origin) ?: return
+        val (x, y, z) = Triple(location.origin.x, location.origin.y, location.origin.z)
+
+        val center = Vector3d()
+        blockType.getBlockCenter(blocks.getRotationIndex(x, y, z), center)
+        center.add(x.toDouble(), y.toDouble(), z.toDouble())
+        val sounds = if (LockedRattle.rattles(blockType)) rattleSounds else lockedSounds
+        sounds.forEach { sound ->
+            sound.index()?.let {
+                SoundUtil.playSoundEvent3dToPlayer(ref, it, SoundCategory.SFX, center, commandBuffer)
+            }
+        }
+        grid.world.notificationHandler.sendBlockParticle(
+            playerRef, center.x, center.y, center.z, blocks.get(x, y, z), BlockParticleEvent.Hit,
+        )
+        LockedRattle.shake(playerRef, location)
     }
 
     private fun center(location: Location) =

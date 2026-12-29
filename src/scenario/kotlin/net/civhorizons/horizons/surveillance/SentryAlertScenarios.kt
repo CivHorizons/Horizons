@@ -4,7 +4,6 @@ import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.ALERT
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK
@@ -175,7 +174,7 @@ class SentryAlertScenarios : ScenarioSuite {
         val owner = puppet("Owner", OWNER_SPOT)
 
         owner.place(SENTRY, BLOCK)
-        owner.expectChat(PLACE_INACTIVE)
+        owner.expectNotification(PLACE_INACTIVE)
         expect("there is no active Sentry") {
             surveillanceAt(BLOCK)?.let { fail("There is one: ${it.block.name}") }
         }
@@ -191,7 +190,7 @@ class SentryAlertScenarios : ScenarioSuite {
         removeWhenDone(BLOCK)
 
         owner.place(SENTRY, BLOCK)
-        owner.expectNoChat(PLACE_INACTIVE)
+        owner.expectNoNotification(PLACE_INACTIVE)
         expect("the Sentry is active") { surveillanceAt(BLOCK) ?: fail("It isn't") }
     }
 
@@ -219,13 +218,12 @@ class SentryAlertScenarios : ScenarioSuite {
         val group = owner.createGroup("Watch")
 
         owner.place(SENTRY, BLOCK)
-        owner.expectChat(PLACE_INACTIVE)
+        owner.expectNotification(PLACE_INACTIVE)
 
         owner.command("rr ${group.name}")
         removeWhenDone(BLOCK)
         owner.hold(BASIC)
         owner.hit(BLOCK)
-        owner.expectChat(REINFORCE_DONE)
 
         stranger.walk(NEAR)
         owner.expectChat(ALERT)

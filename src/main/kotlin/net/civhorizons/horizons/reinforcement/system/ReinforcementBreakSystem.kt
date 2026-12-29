@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.metrics.system.SystemMetrics
 import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.util.notifyRefusal
 
 /**
  * The final break of a block by an entity.
@@ -46,7 +47,7 @@ class ReinforcementBreakSystem(
         service.changeRefusal(location, playerRef?.uuid)?.let {
             event.isCancelled = true
             // A player without bypass breaking it in creative, replacing it, or picking it up.
-            playerRef?.sendMessage(it)
+            playerRef?.notifyRefusal(it)
             return
         }
 

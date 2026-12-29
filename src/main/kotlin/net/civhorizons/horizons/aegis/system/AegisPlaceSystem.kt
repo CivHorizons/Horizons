@@ -16,6 +16,7 @@ import net.civhorizons.horizons.metrics.system.SystemMetrics
 import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
 import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.notifyRefusal
 import net.civhorizons.horizons.util.refuse
 
 /**
@@ -44,6 +45,6 @@ class AegisPlaceSystem(
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val refusal = service.refusal(event.chunkGrid, event.footprint(), playerRef.uuid, AegisAction.PLACE) ?: return
         event.refuse()
-        playerRef.sendMessage(refusal)
+        playerRef.notifyRefusal(refusal)
     }
 }

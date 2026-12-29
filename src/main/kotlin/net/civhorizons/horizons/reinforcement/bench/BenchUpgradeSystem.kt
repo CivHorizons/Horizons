@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsSimpleCraftingWindow
+import net.civhorizons.horizons.util.notifyRefusal
 
 /**
  * Closes a bench whose upgrade has had its space taken since it began, which calls the upgrade off. Runs before the
@@ -37,7 +38,7 @@ class BenchUpgradeSystem : EntityTickingSystem<EntityStore>() {
         val player = chunk.getComponent(index, Player.getComponentType()) ?: return
         for (window in player.windowManager.windows) {
             val refusal = (window as? HorizonsSimpleCraftingWindow)?.upgradeRefusal() ?: continue
-            chunk.getComponent(index, PlayerRef.getComponentType())?.sendMessage(refusal)
+            chunk.getComponent(index, PlayerRef.getComponentType())?.notifyRefusal(refusal)
             window.close(chunk.getReferenceTo(index), commandBuffer)
         }
     }

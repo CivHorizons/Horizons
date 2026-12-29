@@ -13,14 +13,11 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_GROUP
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.ERROR_UNKNOWN_MATERIAL
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.FORTIFY_OUT
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.INFO_NONE
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.INFO_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_INFO
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
-import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
@@ -62,7 +59,7 @@ class ReinforcementModeScenarios : ScenarioSuite {
         removeWhenDone(BLOCK)
         val placed = owner.tryPlace(STONE, BLOCK)
 
-        owner.expectChat(FORTIFY_OUT)
+        owner.expectNotification(FORTIFY_OUT)
         expect("the block wasn't placed") { if (placed) fail("It was") }
         expectBlock(BLOCK, null)
     }
@@ -81,7 +78,7 @@ class ReinforcementModeScenarios : ScenarioSuite {
         stranger.expectChat(MODE_FORTIFY)
         stranger.tryPlace(STONE, BLOCK)
 
-        stranger.expectChat(BREAK_REINFORCED)
+        stranger.expectNotification(BREAK_REINFORCED)
         expectReinforced(BLOCK, keep, BASIC)
         expectBlock(BLOCK, CHEST)
         stranger.expectCarrying(BASIC, 3)
@@ -137,7 +134,7 @@ class ReinforcementModeScenarios : ScenarioSuite {
         removeWhenDone(BLOCK)
         owner.place(STONE, BLOCK)
 
-        owner.expectNoChat(BREAK_REINFORCED)
+        owner.expectNoNotification(BREAK_REINFORCED)
         expectReinforced(BLOCK, group, BASIC)
         owner.expectCarrying(BASIC, 2)
     }
@@ -155,7 +152,6 @@ class ReinforcementModeScenarios : ScenarioSuite {
         owner.hold(BASIC, 2)
         owner.hit(BLOCK)
 
-        owner.expectChat(REINFORCE_DONE)
         expectReinforced(BLOCK, group, BASIC)
         owner.expectCarrying(BASIC, 1)
         expectBlock(BLOCK, STONE)
@@ -175,7 +171,6 @@ class ReinforcementModeScenarios : ScenarioSuite {
         owner.hold(BASIC, 1)
         owner.hit(BLOCK)
 
-        owner.expectChat(REINFORCE_DONE)
         expectReinforced(BLOCK, vault, BASIC)
     }
 
@@ -189,16 +184,16 @@ class ReinforcementModeScenarios : ScenarioSuite {
         owner.command("rr ${group.name}")
         owner.expectChat(MODE_REINFORCE)
 
-        // The same material on an undamaged reinforcement changes nothing and only describes it
+        // The same material on an undamaged reinforcement changes nothing and only shows it
         owner.hold(BASIC)
         owner.hit(BLOCK)
-        owner.expectChat(INFO_REINFORCED)
+        owner.expectHitBlock(checkNotNull(reinforcementAt(BLOCK)), group)
         owner.expectCarrying(BASIC, 1)
 
         owner.hold(REINFORCED)
         owner.hit(BLOCK)
-        owner.expectChat(REINFORCE_DONE)
         expectReinforced(BLOCK, group, REINFORCED)
+        owner.expectHitBlock(checkNotNull(reinforcementAt(BLOCK)), group)
         owner.expectCarrying(REINFORCED, 0)
         owner.expectCarrying(BASIC, 1)
     }
@@ -216,11 +211,11 @@ class ReinforcementModeScenarios : ScenarioSuite {
         stranger.hold(PICKAXE)
 
         stranger.hit(BLOCK)
-        stranger.expectChat(INFO_REINFORCED)
+        stranger.expectHitBlock(checkNotNull(reinforcementAt(BLOCK)), group = null)
         expectDamaged(BLOCK, damaged = false)
 
         stranger.hit(NEXT_BLOCK)
-        stranger.expectChat(INFO_NONE)
+        stranger.expectHitBlockNotReinforced()
         expectBlock(NEXT_BLOCK, STONE)
     }
 

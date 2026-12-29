@@ -1,4 +1,6 @@
 bypass.off=Bypass off
 chat=Chatting to
 group.none=No group
+group.unknown=Unknown Group
 info=Hit a block
+notreinforced=Not reinforced

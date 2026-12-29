@@ -16,6 +16,7 @@ import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.footprint
 import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
+import net.civhorizons.horizons.util.notifyRefusal
 import net.civhorizons.horizons.util.refuse
 import org.joml.Vector3i
 
@@ -50,7 +51,7 @@ class ReinforcementPlaceSystem(
             service.changeRefusal(event.chunkGrid, it, playerRef.uuid)
         }?.let {
             event.refuse()
-            playerRef.sendMessage(it)
+            playerRef.notifyRefusal(it)
             return
         }
 
@@ -79,7 +80,7 @@ class ReinforcementPlaceSystem(
         }
         if (refusal != null) {
             event.refuse()
-            playerRef.sendMessage(refusal)
+            playerRef.notifyRefusal(refusal)
             return
         }
 
@@ -94,7 +95,7 @@ class ReinforcementPlaceSystem(
             val stopped = placed?.let {
                 service.hooks.reinforceRefusal(it.grid, it.grid.footprintAt(it.origin), playerRef.uuid)
             }
-            stopped?.let(playerRef::sendMessage)
+            stopped?.let(playerRef::notifyRefusal)
             if (placed != null && stopped == null) {
                 service.reinforce(placed, group!!.uuid, materialId!!, material!!.strength)
                 service.burst(playerRef, placed, materialId)

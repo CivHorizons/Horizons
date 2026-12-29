@@ -45,7 +45,7 @@ class ReinforcementCarryScenarios : ScenarioSuite {
         expectBlock(BLOCK, POT)
         expectReinforced(BLOCK, group)
         expectDamaged(BLOCK, damaged = false)
-        stranger.expectChat(USE_LOCKED)
+        stranger.expectNotification(USE_LOCKED)
     }
 
     @Scenario
@@ -83,7 +83,7 @@ class ReinforcementCarryScenarios : ScenarioSuite {
         expectBlock(BLOCK, blockId)
         expectReinforced(BLOCK, group)
         expectDamaged(BLOCK, damaged = false)
-        owner.expectChat(BREAK_REINFORCED)
+        owner.expectNotification(BREAK_REINFORCED)
     }
 
     // A player who leaves drops what they carry, so the puppet's hands are emptied when the scenario ends
