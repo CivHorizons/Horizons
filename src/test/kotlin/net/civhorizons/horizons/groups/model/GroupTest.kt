@@ -1,8 +1,12 @@
 package net.civhorizons.horizons.groups.model
 
+import net.civhorizons.horizons.aegis.model.AegisPermission
+import net.civhorizons.horizons.groups.ALL_PERMISSIONS
 import net.civhorizons.horizons.groups.GroupFixture
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Kind
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
+import net.civhorizons.horizons.surveillance.model.SurveillancePermission
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,61 +20,63 @@ class GroupTest : GroupFixture() {
 
     @Test
     fun `createDefault makes Owner, Admin, Member with the creator as Owner`() {
-        val group = Group.createDefault("Test", owner, "Alice")
+        val group = defaultGroup("Test", owner, "Alice")
 
         assertEquals(listOf("Owner", "Admin", "Member"), group.roles.map { it.name })
         assertEquals(listOf(Kind.OWNER, Kind.CUSTOM, Kind.MEMBER), group.roles.map { it.kind })
         assertEquals(
             setOf(
-                Permission.INVITE_MEMBERS,
-                Permission.REMOVE_MEMBERS,
-                Permission.ASSIGN_ROLES,
-                Permission.REINFORCE,
-                Permission.BYPASS,
-                Permission.ACCESS,
-                Permission.RECEIVE_ALERTS,
-                Permission.READ_LOGS,
-                Permission.MANAGE_SURVEILLANCE,
-                Permission.MANAGE_AEGIS,
-                Permission.SEE_MEMBERS_ON_MAP,
+                GroupPermission.INVITE_MEMBERS,
+                GroupPermission.REMOVE_MEMBERS,
+                GroupPermission.ASSIGN_ROLES,
+                ReinforcementPermission.REINFORCE,
+                ReinforcementPermission.BYPASS,
+                ReinforcementPermission.ACCESS,
+                SurveillancePermission.RECEIVE_ALERTS,
+                SurveillancePermission.READ_LOGS,
+                SurveillancePermission.MANAGE_SURVEILLANCE,
+                AegisPermission.MANAGE_AEGIS,
+                GroupPermission.SEE_MEMBERS_ON_MAP,
             ),
-            group.role("Admin").permissions.filterValues { it }.keys,
+            grantsOf(group.role("Admin")),
         )
         assertEquals(
             setOf(
-                Permission.REINFORCE,
-                Permission.ACCESS,
-                Permission.RECEIVE_ALERTS,
-                Permission.READ_LOGS,
-                Permission.SEE_MEMBERS_ON_MAP,
+                ReinforcementPermission.REINFORCE,
+                ReinforcementPermission.ACCESS,
+                SurveillancePermission.RECEIVE_ALERTS,
+                SurveillancePermission.READ_LOGS,
+                GroupPermission.SEE_MEMBERS_ON_MAP,
             ),
-            group.role("Member").permissions.filterValues { it }.keys,
+            grantsOf(group.role("Member")),
         )
         assertEquals(setOf(group.role("Owner").uuid), group.membership.getValue(owner).roles)
         assertEquals("Alice", group.membership.getValue(owner).username)
     }
 
+    private fun grantsOf(role: Group.GroupRole) = ALL_PERMISSIONS.filter { it.name in role.permissions }.toSet()
+
     // --- permissions ---
 
     @Test
-    fun `owner holds every permission even with an empty map`() {
+    fun `owner holds every permission without being granted any`() {
         val group = group()
-        group.role("Owner").permissions = mapOf()
+        group.role("Owner").permissions = setOf()
 
-        Permission.entries.forEach { assertTrue(group.hasPermission(owner, it)) }
+        ALL_PERMISSIONS.forEach { assertTrue(group.hasPermission(owner, it)) }
     }
 
     @Test
-    fun `permission requires a true value`() {
+    fun `everyone else needs the permission granted`() {
         val group = group()
-        group.role("Admin").permissions = mapOf(Permission.INVITE_MEMBERS to false)
+        group.role("Admin").permissions -= GroupPermission.INVITE_MEMBERS.name
 
-        assertFalse(group.hasPermission(admin, Permission.INVITE_MEMBERS))
+        assertFalse(group.hasPermission(admin, GroupPermission.INVITE_MEMBERS))
     }
 
     @Test
     fun `outsiders have no permissions`() {
-        assertFalse(group().hasPermission(outsider, Permission.INVITE_MEMBERS))
+        assertFalse(group().hasPermission(outsider, GroupPermission.INVITE_MEMBERS))
     }
 
     @Test
@@ -87,7 +93,7 @@ class GroupTest : GroupFixture() {
     @Test
     fun `granting a permission to Member lets members use it`() {
         val group = group()
-        group.role("Member").permissions = mapOf(Permission.INVITE_MEMBERS to true)
+        group.role("Member").permissions = setOf(GroupPermission.INVITE_MEMBERS.name)
 
         assertEquals(GroupActionResult.Success, group.invite(member, outsider, "Carol"))
     }
@@ -287,7 +293,7 @@ class GroupTest : GroupFixture() {
      */
     private fun managedGroup(): Group {
         val group = group()
-        group.role("Admin").permissions += Permission.MANAGE_ROLES to true
+        group.role("Admin").permissions += GroupPermission.MANAGE_ROLES.name
         return group
     }
 
@@ -300,7 +306,7 @@ class GroupTest : GroupFixture() {
         assertEquals(GroupActionResult.Error.NO_PERMISSION, group.renameRole(admin, builder.uuid, "Guard"))
         assertEquals(
             GroupActionResult.Error.NO_PERMISSION,
-            group.setRolePermission(admin, builder.uuid, Permission.INVITE_MEMBERS, true),
+            group.setRolePermission(admin, builder.uuid, GroupPermission.INVITE_MEMBERS, true),
         )
         assertEquals(GroupActionResult.Error.NO_PERMISSION, group.deleteRole(admin, builder.uuid))
         assertFalse(group.canManageRole(admin, builder.uuid))
@@ -313,7 +319,7 @@ class GroupTest : GroupFixture() {
         assertEquals(GroupActionResult.Success, group.createRole(admin, "  Guard  "))
         assertEquals(listOf("Owner", "Admin", "Guard", "Member"), group.roles.map { it.name })
         assertEquals(Kind.CUSTOM, group.role("Guard").kind)
-        assertTrue(group.role("Guard").permissions.none { it.value })
+        assertEquals(setOf(), group.role("Guard").permissions)
     }
 
     @Test
@@ -357,14 +363,14 @@ class GroupTest : GroupFixture() {
 
         assertEquals(
             GroupActionResult.Success,
-            group.setRolePermission(admin, memberRole, Permission.INVITE_MEMBERS, true),
+            group.setRolePermission(admin, memberRole, GroupPermission.INVITE_MEMBERS, true),
         )
-        assertTrue(group.hasPermission(member, Permission.INVITE_MEMBERS))
+        assertTrue(group.hasPermission(member, GroupPermission.INVITE_MEMBERS))
         assertEquals(
             GroupActionResult.Success,
-            group.setRolePermission(admin, memberRole, Permission.INVITE_MEMBERS, false),
+            group.setRolePermission(admin, memberRole, GroupPermission.INVITE_MEMBERS, false),
         )
-        assertFalse(group.hasPermission(member, Permission.INVITE_MEMBERS))
+        assertFalse(group.hasPermission(member, GroupPermission.INVITE_MEMBERS))
     }
 
     @Test
@@ -373,7 +379,7 @@ class GroupTest : GroupFixture() {
 
         assertEquals(
             GroupActionResult.Error.NO_PERMISSION,
-            group.setRolePermission(admin, group.role("Member").uuid, Permission.DELETE_GROUP, true),
+            group.setRolePermission(admin, group.role("Member").uuid, GroupPermission.DELETE_GROUP, true),
         )
     }
 
@@ -383,7 +389,7 @@ class GroupTest : GroupFixture() {
 
         assertEquals(
             GroupActionResult.Error.ROLE_PROTECTED,
-            group.setRolePermission(owner, group.role("Owner").uuid, Permission.DELETE_GROUP, false),
+            group.setRolePermission(owner, group.role("Owner").uuid, GroupPermission.DELETE_GROUP, false),
         )
     }
 
@@ -395,7 +401,7 @@ class GroupTest : GroupFixture() {
         assertEquals(GroupActionResult.Error.ROLE_NOT_FOUND, group.renameRole(owner, missing, "Guard"))
         assertEquals(
             GroupActionResult.Error.ROLE_NOT_FOUND,
-            group.setRolePermission(owner, missing, Permission.INVITE_MEMBERS, true),
+            group.setRolePermission(owner, missing, GroupPermission.INVITE_MEMBERS, true),
         )
         assertEquals(GroupActionResult.Error.ROLE_NOT_FOUND, group.moveRole(owner, missing, up = true))
         assertEquals(GroupActionResult.Error.ROLE_NOT_FOUND, group.deleteRole(owner, missing))

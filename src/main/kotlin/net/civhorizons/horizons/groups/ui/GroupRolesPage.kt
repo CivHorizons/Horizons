@@ -9,8 +9,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Kind
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import java.util.UUID
@@ -45,7 +45,7 @@ class GroupRolesPage(
             return
         }
 
-        val canManage = group.hasPermission(playerRef.uuid, Permission.MANAGE_ROLES)
+        val canManage = group.hasPermission(playerRef.uuid, GroupPermission.MANAGE_ROLES)
         commands.set("#CreateSection.Visible", canManage)
         if (canManage) {
             commands.set("#NameInput.PlaceholderText", groupsTranslation("ui.roles.name"))

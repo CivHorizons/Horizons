@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.surveillance.model
 
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.surveillance.SurveillanceConfig
 import net.civhorizons.horizons.surveillance.model.SurveillanceRules.State
 import net.civhorizons.horizons.util.BlockPos
@@ -16,7 +16,7 @@ class SurveillanceRulesTest {
     private val owner = UUID.randomUUID()
     private val member = UUID.randomUUID()
     private val stranger = UUID.randomUUID()
-    private val group = Group.createDefault("Watchers", owner, "Owner").apply { acceptMember(member) }
+    private val group = defaultGroup("Watchers", owner, "Owner").apply { acceptMember(member) }
     private val config = SurveillanceConfig()
     private val day = 24L * 60 * 60 * 1000
 
@@ -59,7 +59,7 @@ class SurveillanceRulesTest {
     @Test
     fun `a deleted or missing group leaves the block orphaned`() {
         assertEquals(State.ORPHANED, SurveillanceRules.state(block(), null, 0L, config))
-        val deleted = Group.createDefault("Gone", owner, "Owner").apply { deleted = true }
+        val deleted = defaultGroup("Gone", owner, "Owner").apply { deleted = true }
         assertEquals(State.ORPHANED, SurveillanceRules.state(block(), deleted, 0L, config))
         assertFalse(SurveillanceRules.canOpen(deleted, owner))
     }
@@ -87,7 +87,7 @@ class SurveillanceRulesTest {
         assertFalse(SurveillanceRules.hearsAlerts(group, stranger, muted = false))
         assertFalse(SurveillanceRules.hearsAlerts(group, member, muted = true))
 
-        group.memberRole()!!.permissions = mapOf(Permission.RECEIVE_ALERTS to false)
+        group.memberRole()!!.permissions = setOf()
         assertFalse(SurveillanceRules.hearsAlerts(group, member, muted = false))
     }
 

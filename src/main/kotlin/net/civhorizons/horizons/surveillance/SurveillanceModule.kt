@@ -3,6 +3,7 @@ package net.civhorizons.horizons.surveillance
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
 import net.civhorizons.horizons.menu.ui.MenuTab
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
@@ -10,6 +11,7 @@ import net.civhorizons.horizons.surveillance.data.SurveillanceBlockWriteDomain
 import net.civhorizons.horizons.surveillance.data.SurveillanceLoader
 import net.civhorizons.horizons.surveillance.data.SurveillanceLogWriteDomain
 import net.civhorizons.horizons.surveillance.data.SurveillanceRepository
+import net.civhorizons.horizons.surveillance.model.SurveillancePermission
 import net.civhorizons.horizons.surveillance.system.EnsureSurveillanceSectionSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceBreakSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceContainerSystem
@@ -86,6 +88,10 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             entry.forget(it.playerRef.uuid)
             service.forget(it.playerRef.uuid)
         }
+
+        horizons.groupsModule.service.permissions.register(
+            PermissionSection("surveillance", SurveillancePermission.entries, ::surveillanceTranslation),
+        )
 
         val menu = horizons.menuModule
         menu.register(

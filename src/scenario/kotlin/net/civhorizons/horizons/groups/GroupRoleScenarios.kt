@@ -1,9 +1,12 @@
 package net.civhorizons.horizons.groups
 
+import net.civhorizons.horizons.aegis.model.AegisPermission
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import net.civhorizons.horizons.scenario
+import net.civhorizons.horizons.surveillance.model.SurveillancePermission
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -118,10 +121,11 @@ class GroupRoleScenarios : ScenarioSuite {
             role(group, guard.uuid) == "Gatekeeper"
         }
 
-        val inviteToggle = "\"${Permission.INVITE_MEMBERS.name}\""
+        owner.click(edit.selectorFor("\"groups\"", "#PermissionList[", "#SectionHeader"))
+        val inviteToggle = "\"${GroupPermission.INVITE_MEMBERS.name}\""
         owner.click(edit.selectorFor(inviteToggle, "#PermissionList[", "#CheckBox"))
         eventually("Gatekeeper may invite", explain = { "It may not" }) {
-            current(group).roles.first { it.uuid == guard.uuid }.permissions[Permission.INVITE_MEMBERS] == true
+            current(group).roles.first { it.uuid == guard.uuid }.grants(GroupPermission.INVITE_MEMBERS)
         }
 
         val detail = owner.openGroup(group)
@@ -136,12 +140,60 @@ class GroupRoleScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `permissions are listed by module, in lists that start collapsed`() = scenario {
+        val owner = puppet("Owner")
+        val group = owner.createGroup("Club")
+        val member = role(group, Group.DEFAULT_MEMBER_ROLE)
+
+        owner.openGroup(group)
+        owner.click("#RolesButton")
+        val roles = owner.expectPage("GroupRolesPage")
+        owner.click(roles.selectorFor(member.uuid.toString(), "#RoleList[", "#EditButton"))
+        val edit = owner.expectPage("GroupRoleEditPage")
+
+        val permissions = mapOf(
+            "groups" to GroupPermission.INVITE_MEMBERS,
+            "reinforcement" to ReinforcementPermission.BYPASS,
+            "surveillance" to SurveillancePermission.READ_LOGS,
+            "aegis" to AegisPermission.MANAGE_AEGIS,
+        )
+        val sections = permissions.mapValues { (section, permission) ->
+            val header = edit.selectorFor("\"$section\"", "#PermissionList[", "#SectionHeader")
+            header.removeSuffix(" #SectionHeader").also {
+                edit.selectorFor("\"${permission.name}\"", "$it #Rows[", "#CheckBox")
+                edit.expectShown("$it #Rows", shown = false)
+                edit.expectShown("$it #ArrowClosed")
+            }
+        }
+
+        val groupsSection = sections.getValue("groups")
+        owner.click("$groupsSection #SectionHeader")
+        edit.expectShown("$groupsSection #Rows")
+        edit.expectShown("$groupsSection #ArrowOpen")
+        edit.expectShown("${sections.getValue("aegis")} #Rows", shown = false)
+
+        // Each section stays as it was after the page is rebuilt, which is when the count changes
+        val groupsCount = "$groupsSection #SectionCount"
+        edit.expectText(groupsCount, "1 of 7")
+        owner.click(edit.selectorFor("\"${GroupPermission.INVITE_MEMBERS.name}\"", "#PermissionList[", "#CheckBox"))
+        eventually("Member may invite", explain = { "It may not" }) {
+            role(group, Group.DEFAULT_MEMBER_ROLE).grants(GroupPermission.INVITE_MEMBERS)
+        }
+        edit.expectText(groupsCount, "2 of 7")
+        edit.expectShown("$groupsSection #Rows")
+        edit.expectShown("${sections.getValue("aegis")} #Rows", shown = false)
+
+        owner.click("$groupsSection #SectionHeader")
+        edit.expectShown("$groupsSection #Rows", shown = false)
+    }
+
+    @Scenario
     fun `a role can't be moved above the actor's own`() = scenario {
         val owner = puppet("Owner")
         val admin = puppet("Admin", near = owner)
         val group = owner.createGroup("Club", admin)
         owner.assignRole(group, admin, Group.DEFAULT_ADMIN_ROLE)
-        owner.setPermission(group, Group.DEFAULT_ADMIN_ROLE, Permission.MANAGE_ROLES, granted = true)
+        owner.setPermission(group, Group.DEFAULT_ADMIN_ROLE, GroupPermission.MANAGE_ROLES, granted = true)
         action("${owner.name} creates the role Guard") {
             val result = groups.createRole(owner.playerRef, group.uuid, "Guard")
             check(result == GroupActionResult.Success) { "It returned $result" }

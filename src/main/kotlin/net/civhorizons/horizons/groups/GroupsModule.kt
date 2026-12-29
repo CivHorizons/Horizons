@@ -11,6 +11,8 @@ import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
 import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
+import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.groups.ui.GroupsHomePage
 import net.civhorizons.horizons.groups.ui.groupsTranslation
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
@@ -35,6 +37,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             config.maxSubgroupDepth,
             config.maxTopLevelGroups,
         )
+        service.permissions.register(PermissionSection("groups", GroupPermission.entries, ::groupsTranslation))
         service.load()
         val deleted = service.getGroups().values.count { it.deleted }
         LOGGER.atInfo().log("${service.getGroups().size} groups loaded from the database, $deleted of them deleted")

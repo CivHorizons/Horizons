@@ -9,10 +9,14 @@ import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
 import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
+import net.civhorizons.horizons.groups.ui.groupsTranslation
 import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest
@@ -43,6 +47,7 @@ class GroupsServiceTest {
             writer.register(GroupInviteWriteDomain),
             writer.register(PlayerGroupSettingsWriteDomain),
         )
+        service.permissions.register(PermissionSection("groups", GroupPermission.entries, ::groupsTranslation))
     }
 
     /**
@@ -67,6 +72,29 @@ class GroupsServiceTest {
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(bob, "icenia"))
         assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(alice, " ICENIA "))
         assertEquals(1, service.getGroups().size)
+    }
+
+    @Test
+    fun `new groups get the defaults of what is registered`() {
+        service.permissions.register(
+            PermissionSection("reinforcement", ReinforcementPermission.entries, ::reinforcementTranslation),
+        )
+
+        val icenia = created(create(alice, "Icenia"))
+
+        assertEquals(
+            setOf(
+                "INVITE_MEMBERS",
+                "REMOVE_MEMBERS",
+                "ASSIGN_ROLES",
+                "SEE_MEMBERS_ON_MAP",
+                "REINFORCE",
+                "BYPASS",
+                "ACCESS",
+            ),
+            icenia.roles.first { it.name == "Admin" }.permissions,
+        )
+        assertEquals(setOf("SEE_MEMBERS_ON_MAP", "REINFORCE", "ACCESS"), icenia.memberRole()!!.permissions)
     }
 
     @Test
@@ -402,7 +430,7 @@ class GroupsServiceTest {
         val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
         icenia.createRole(alice, "Keeper")
         val keeper = icenia.roles.first { it.name == "Keeper" }
-        icenia.setRolePermission(alice, keeper.uuid, Permission.MANAGE_SUBGROUPS, true)
+        icenia.setRolePermission(alice, keeper.uuid, GroupPermission.MANAGE_SUBGROUPS, true)
         join(vault, bob, "Keeper")
 
         assertEquals(GroupActionResult.Error.NO_PERMISSION, service.deleteGroup(bob, vault.uuid))

@@ -4,12 +4,12 @@ import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.USE_LOCKED
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Scenario
@@ -43,7 +43,7 @@ class ReinforcementAccessScenarios : ScenarioSuite {
         val group = owner.createGroup("Keep", member)
         owner.placeReinforced(CHEST, BLOCK, group)
 
-        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.ACCESS, granted = false)
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, ReinforcementPermission.ACCESS, granted = false)
         expectLocked(member)
         expectOpens(owner)
     }

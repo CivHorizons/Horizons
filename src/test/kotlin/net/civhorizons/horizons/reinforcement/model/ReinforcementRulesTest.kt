@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.reinforcement.model
 
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import java.util.UUID
 import kotlin.test.Test
@@ -17,7 +17,7 @@ class ReinforcementRulesTest {
     private val outsider = UUID.randomUUID()
 
     private fun group(): Group {
-        val group = Group.createDefault("Test", owner, "Alice")
+        val group = defaultGroup("Test", owner, "Alice")
         listOf(admin to "Bob", member to "Carol").forEach { (player, name) ->
             group.invite(owner, player, name)
             group.acceptInvite(player, name)
@@ -120,7 +120,7 @@ class ReinforcementRulesTest {
     @Test
     fun `a role without the permissions is locked out`() {
         val group = group()
-        group.roles.first { it.name == "Member" }.permissions = mapOf(Permission.REINFORCE to false)
+        group.roles.first { it.name == "Member" }.permissions = setOf()
 
         assertFalse(ReinforcementRules.canReinforce(group, member))
         assertFalse(ReinforcementRules.canAccess(group, member))

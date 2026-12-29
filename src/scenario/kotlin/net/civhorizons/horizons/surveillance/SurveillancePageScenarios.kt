@@ -1,7 +1,6 @@
 package net.civhorizons.horizons.surveillance
 
 import net.civhorizons.horizons.groups.model.Group
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.NO_BLOCKS
@@ -10,6 +9,7 @@ import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTINEL
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SETTLE
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.USE_NOT_YOURS
+import net.civhorizons.horizons.surveillance.model.SurveillancePermission
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -88,7 +88,7 @@ class SurveillancePageScenarios : ScenarioSuite {
         val group = owner.createGroup("Watch", member)
 
         owner.placeReinforced(SENTINEL, BLOCK, group)
-        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, Permission.READ_LOGS, granted = false)
+        owner.setPermission(group, Group.DEFAULT_MEMBER_ROLE, SurveillancePermission.READ_LOGS, granted = false)
 
         member.use(BLOCK)
         member.expectChat(USE_NOT_YOURS)

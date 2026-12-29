@@ -2,10 +2,11 @@ package net.civhorizons.horizons.groups.data
 
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupInviteData
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import org.junit.jupiter.api.Tag
 import java.sql.Timestamp
 import java.util.UUID
@@ -62,7 +63,7 @@ class GroupRepositoryTest {
      * Bob, a member who joined through an invite.
      */
     private fun groupWithMember(): Group {
-        val group = Group.createDefault("Test", owner, "Alice")
+        val group = defaultGroup("Test", owner, "Alice")
         group.invites[member] = GroupInviteData(owner, "Bob")
         group.acceptInvite(member, "Bob")
         return group
@@ -74,7 +75,7 @@ class GroupRepositoryTest {
         group.invite(owner, invitee, "Carol")
         group.createRole(owner, "Builder")
         val builder = group.roles.first { it.name == "Builder" }
-        group.setRolePermission(owner, builder.uuid, Permission.REINFORCE, true)
+        group.setRolePermission(owner, builder.uuid, ReinforcementPermission.REINFORCE, true)
         group.setRole(owner, member, builder.uuid)
         group.deleted = true
         val invite = group.invites.getValue(invitee)
@@ -86,8 +87,7 @@ class GroupRepositoryTest {
         assertTrue(loaded.deleted)
         assertEquals(group.roles.map { it.uuid to it.name }, loaded.roles.map { it.uuid to it.name })
         assertEquals(group.roles.map { it.kind }, loaded.roles.map { it.kind })
-        assertEquals(mapOf(Permission.REINFORCE to true), loaded.findRole(builder.uuid)!!.permissions)
-        assertEquals(Permission.entries.toSet(), loaded.roles.first().permissions.filterValues { it }.keys)
+        assertEquals(setOf(ReinforcementPermission.REINFORCE.name), loaded.findRole(builder.uuid)!!.permissions)
         assertEquals("Builder", loaded.roleOf(member)!!.name)
         assertEquals(group.membership.getValue(member), loaded.membership.getValue(member))
         assertEquals(invite, loaded.invites.getValue(invitee))
@@ -144,7 +144,7 @@ class GroupRepositoryTest {
 
     @Test
     fun `invites are logged with their outcome`() {
-        val group = Group.createDefault("Test", owner, "Alice")
+        val group = defaultGroup("Test", owner, "Alice")
         save(group)
         val accepted = GroupInviteData(owner, "Bob")
         val revoked = GroupInviteData(owner, "Carol")
@@ -173,7 +173,7 @@ class GroupRepositoryTest {
 
     @Test
     fun `a superseded invite is logged and no longer loads`() {
-        val group = Group.createDefault("Test", owner, "Alice")
+        val group = defaultGroup("Test", owner, "Alice")
         save(group)
         val invite = GroupInviteData(owner, "Carol")
         invites.enqueue(invite.id, InviteRecord(group.uuid, invitee, invite))
@@ -201,7 +201,17 @@ class GroupRepositoryTest {
     }
 
     @Test
-    fun `unknown permission names are dropped`() {
-        assertEquals(mapOf(Permission.ACCESS to true), GroupRepository.permissionsOf(arrayOf("ACCESS", "GONE")))
+    fun `a permission nobody registered stays granted`() {
+        val group = defaultGroup("Test", owner, "Alice")
+        val member = group.memberRole()!!
+        member.permissions = setOf(ReinforcementPermission.ACCESS.name, "FROM_ANOTHER_MODULE")
+        save(group)
+
+        val loaded = load(group.uuid)
+        assertEquals(member.permissions, loaded.memberRole()!!.permissions)
+        loaded.renameRole(owner, member.uuid, "Citizen")
+        save(loaded)
+
+        assertEquals(member.permissions, load(group.uuid).memberRole()!!.permissions)
     }
 }

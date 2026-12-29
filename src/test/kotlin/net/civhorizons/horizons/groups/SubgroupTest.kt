@@ -2,8 +2,9 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole
-import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.model.GroupPermission
+import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,7 +99,7 @@ class SubgroupTest : GroupFixture() {
         assertFalse(doors.isDirectMember(member))
         assertEquals(top.role("Member"), doors.roleOf(member))
         assertNull(doors.directRoleOf(member))
-        assertTrue(doors.hasPermission(admin, Permission.REMOVE_MEMBERS))
+        assertTrue(doors.hasPermission(admin, GroupPermission.REMOVE_MEMBERS))
         assertEquals("Bob", doors.memberName(member))
     }
 
@@ -115,7 +116,7 @@ class SubgroupTest : GroupFixture() {
         assertFalse(vault.isMember(outsider))
         assertFalse(top.isMember(outsider))
         assertFalse(roads.isMember(outsider))
-        assertFalse(vault.hasPermission(outsider, Permission.ACCESS))
+        assertFalse(vault.hasPermission(outsider, ReinforcementPermission.ACCESS))
     }
 
     @Test
@@ -146,8 +147,8 @@ class SubgroupTest : GroupFixture() {
 
         assertEquals(top.role("Admin"), doors.roleOf(member))
         assertEquals(top.role("Member"), top.roleOf(member))
-        assertTrue(vault.hasPermission(member, Permission.INVITE_MEMBERS))
-        assertFalse(top.hasPermission(member, Permission.INVITE_MEMBERS))
+        assertTrue(vault.hasPermission(member, GroupPermission.INVITE_MEMBERS))
+        assertFalse(top.hasPermission(member, GroupPermission.INVITE_MEMBERS))
         assertEquals(top.role("Admin"), vault.roleOf(admin))
     }
 
@@ -325,7 +326,7 @@ class SubgroupTest : GroupFixture() {
         val top = group()
         val vault = subgroup(top)
         val keeper = UUID.randomUUID()
-        val guard = top.addRole("Guard", Permission.MANAGE_SUBGROUPS)
+        val guard = top.addRole("Guard", GroupPermission.MANAGE_SUBGROUPS)
         top.add(keeper, guard)
 
         assertEquals(GroupActionResult.Success, top.canDelete(owner))
