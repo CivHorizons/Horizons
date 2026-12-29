@@ -83,8 +83,13 @@ interface AegisSteps : GroupSteps, ReinforcementSteps {
     fun setAegisStrength(at: Pos, strength: Float) = action("Set the Aegis at $at to strength $strength") {
         onWorld {
             val found = checkNotNull(aegis.at(keyOf(at))) { "There is no Aegis at $at" }
-            val max = AegisRules.maxStrength(found, aegis.config.type(found.kind), System.currentTimeMillis())
-            found.damage = max - strength
+            val type = aegis.config.type(found.kind)
+            // One worn to nothing stays down as it matures
+            found.damage = if (strength <= 0f) {
+                type.strength
+            } else {
+                AegisRules.maxStrength(found, type, System.currentTimeMillis()) - strength
+            }
         }
     }
 

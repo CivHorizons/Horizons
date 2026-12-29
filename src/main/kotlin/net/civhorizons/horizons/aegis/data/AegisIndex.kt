@@ -60,6 +60,11 @@ class AegisIndex {
         worlds.values.flatMap { fields -> fields.byKey.values.filter { it.aegis.group in groups } }
 
     /**
+     * Every Aegis in [world].
+     */
+    fun inWorld(world: UUID): Collection<Entry> = worlds[world]?.byKey?.values.orEmpty()
+
+    /**
      * The Aegis whose fields may reach the column at [x], [z] of [world]. Check each field's shape for the exact
      * answer. The list never changes, even if the index does while it is read.
      */

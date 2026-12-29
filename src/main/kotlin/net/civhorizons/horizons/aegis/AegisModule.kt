@@ -1,14 +1,22 @@
 package net.civhorizons.horizons.aegis
 
+import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.aegis.data.AegisIndex
 import net.civhorizons.horizons.aegis.data.AegisRepository
 import net.civhorizons.horizons.aegis.data.AegisWriteDomain
+import net.civhorizons.horizons.aegis.map.ClaimMap
+import net.civhorizons.horizons.aegis.map.ClaimMapSystem
+import net.civhorizons.horizons.aegis.map.LabelFont
 import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.aegis.model.AegisPermission
 import net.civhorizons.horizons.aegis.system.AegisChangeSystem
+import net.civhorizons.horizons.aegis.system.AegisEntrySystem
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
@@ -26,6 +34,8 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     lateinit var service: AegisService
         private set
+
+    private var mapFilter: PacketFilter? = null
 
     override fun setup() {
         // An Aegis references its group, so this registers after groups
@@ -50,6 +60,16 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.entityStoreRegistry.registerSystem(AegisChangeSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(AegisUseSystem(service, systemMetrics))
 
+        val entry = AegisEntrySystem(service)
+        val claimMap = ClaimMap(LabelFont.load())
+        horizons.entityStoreRegistry.registerSystem(entry)
+        horizons.entityStoreRegistry.registerSystem(ClaimMapSystem(service, claimMap))
+        mapFilter = PacketAdapters.registerOutbound(PlayerPacketWatcher(claimMap::onSent))
+        horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
+            entry.forget(it.playerRef.uuid)
+            claimMap.forget(it.playerRef.uuid)
+        }
+
         horizons.groupsModule.service.permissions.register(
             PermissionSection("aegis", AegisPermission.entries, ::aegisTranslation),
         )
@@ -60,6 +80,10 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         // Aegis blocks sit flush against solid neighbours and show their crystals on open faces
         horizons.worldModule.shapes.register(*AegisKind.entries.map { it.blockId }.toTypedArray())
+    }
+
+    override fun shutdown() {
+        mapFilter?.let(PacketAdapters::deregisterOutbound)
     }
 
     companion object {

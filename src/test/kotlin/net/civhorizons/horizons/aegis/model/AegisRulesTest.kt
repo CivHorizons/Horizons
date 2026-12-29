@@ -63,6 +63,14 @@ class AegisRulesTest {
     }
 
     @Test
+    fun `everyone is told of a Frontier or Citadel, but only members of a Vault`() {
+        assertTrue(AegisRules.isShownTo(AegisKind.FRONTIER, group, stranger))
+        assertTrue(AegisRules.isShownTo(AegisKind.CITADEL, group, stranger))
+        assertFalse(AegisRules.isShownTo(AegisKind.VAULT, group, stranger))
+        assertTrue(AegisRules.isShownTo(AegisKind.VAULT, group, owner))
+    }
+
+    @Test
     fun `a field is down at zero strength or once its group is deleted`() {
         assertTrue(AegisRules.isUp(aegis(), citadel, group, NOW))
         assertFalse(AegisRules.isUp(aegis(10f), citadel, group, NOW))

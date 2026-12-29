@@ -4,6 +4,7 @@ stopped.reinforce=Unknown Group's Aegis stops you reinforcing blocks here.
 kind.frontier=Frontier
 kind.citadel=Citadel
 kind.vault=Vault
+group.unknown=Unknown Group
 use.inactive=This {kind} isn't reinforced, so it does nothing.
 use.notyours=You can't manage this {kind}.
 state.up=Its field is up.

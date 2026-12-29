@@ -1,14 +1,18 @@
 package net.civhorizons.horizons.aegis
 
 import com.hypixel.hytale.server.core.Message
+import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
 import net.civhorizons.horizons.aegis.data.AegisIndex
+import net.civhorizons.horizons.aegis.map.ClaimArea
+import net.civhorizons.horizons.aegis.map.GroupLand
 import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.aegis.model.AegisAction
 import net.civhorizons.horizons.aegis.model.AegisChange
 import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.aegis.model.AegisRules
+import net.civhorizons.horizons.aegis.model.ShownField
 import net.civhorizons.horizons.aegis.ui.aegisTranslation
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.GroupsService
@@ -20,8 +24,10 @@ import net.civhorizons.horizons.reinforcement.hook.ReinforcementGuard
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
+import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
+import kotlin.math.floor
 
 /**
  * Aegis fields: which are where, and what they stop. Shared by the Aegis systems and pages.
@@ -90,21 +96,10 @@ class AegisService(
      * them are, the attempt is still stopped, and none pays.
      */
     fun stops(grid: ChunkGrid, position: Vector3i, player: UUID?, action: AegisAction): Boolean {
-        val world = grid.world.worldConfig.uuid
-        val config = config
         val now = System.currentTimeMillis()
-        val (x, y, z) = Triple(position.x, position.y, position.z)
-        val (gone, candidates) = index.near(world, x, z).mapNotNull { entry ->
-            val type = config.type(entry.aegis.kind)
-            if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
-            val group = groupsService.getGroup(entry.aegis.group) ?: return@mapNotNull null
-            if (!AegisRules.isUp(entry.aegis, type, group, now)) return@mapNotNull null
-            if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
-            Candidate(entry, type, group)
-        }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
-            .partition { reinforcements.hasLostReinforcement(grid, it.entry.key, it.entry.aegis.group) }
-        gone.forEach { remove(it.entry.key) }
-
+        val candidates = fieldsOver(grid, position, now) { type, _, group ->
+            AegisRules.stops(type, group, player, action)
+        }
         val payer = candidates.firstOrNull { !AegisRules.coolingDown(it.entry.aegis, it.type, now) }
             ?: return candidates.isNotEmpty()
         AegisRules.wear(payer.entry.aegis, payer.type, action, now)
@@ -112,7 +107,65 @@ class AegisService(
         return true
     }
 
-    private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
+    /**
+     * The fields over someone at [position] that [player] is told of, the one to show first. Other groups'
+     * come before their own, since those are what may stop them, then the most protective kind, then the nearest.
+     */
+    fun shownFields(world: World, position: Vector3d, player: UUID): List<ShownField> {
+        val block = Vector3i(floor(position.x).toInt(), floor(position.y).toInt(), floor(position.z).toInt())
+        return fieldsOver(world.chunkStore, block, System.currentTimeMillis()) { _, kind, group ->
+            AegisRules.isShownTo(kind, group, player)
+        }.map { field ->
+            val group = field.group
+            ShownField(field.entry.aegis.kind, group.uuid, group.path.takeIf { group.isMember(player) })
+        }.sortedWith(compareBy<ShownField> { it.path != null }.thenByDescending { it.kind })
+    }
+
+    /**
+     * The land each group's Frontiers and Citadels in [world] cover while their fields are up. Vaults are left out.
+     */
+    fun claims(world: UUID): Map<Group, GroupLand> {
+        val now = System.currentTimeMillis()
+        return index.inWorld(world)
+            .filter { it.aegis.kind != AegisKind.VAULT }
+            .groupBy { it.aegis.group }
+            .mapNotNull { (id, entries) ->
+                val group = groupsService.getActiveGroup(id) ?: return@mapNotNull null
+                fun land(kind: AegisKind): Set<ClaimArea> {
+                    val type = config.type(kind)
+                    return entries.filter { it.aegis.kind == kind && AegisRules.isUp(it.aegis, type, group, now) }
+                        .mapTo(HashSet()) { ClaimArea.around(it.key.x, it.key.z, type.radius) }
+                }
+                group to GroupLand(group.path, land(AegisKind.FRONTIER), land(AegisKind.CITADEL))
+            }.toMap()
+    }
+
+    /**
+     * The fields over [position] that are up and that [matches], nearest first. Any whose block turns out to have lost
+     * its reinforcement is removed.
+     */
+    private fun fieldsOver(
+        grid: ChunkGrid,
+        position: Vector3i,
+        now: Long,
+        matches: (AegisType, AegisKind, Group) -> Boolean,
+    ): List<Field> {
+        val config = config
+        val (x, y, z) = Triple(position.x, position.y, position.z)
+        val (gone, fields) = index.near(grid.world.worldConfig.uuid, x, z).mapNotNull { entry ->
+            val type = config.type(entry.aegis.kind)
+            if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
+            val group = groupsService.getGroup(entry.aegis.group) ?: return@mapNotNull null
+            if (!AegisRules.isUp(entry.aegis, type, group, now)) return@mapNotNull null
+            if (!matches(type, entry.aegis.kind, group)) return@mapNotNull null
+            Field(entry, type, group)
+        }.sortedBy { it.entry.key.distanceSquared(x, y, z) }
+            .partition { reinforcements.hasLostReinforcement(grid, it.entry.key, it.entry.aegis.group) }
+        gone.forEach { remove(it.entry.key) }
+        return fields
+    }
+
+    private class Field(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
 
     // Reinforcement decides ownership: an Aegis is active exactly while reinforced, and belongs to that group.
 
