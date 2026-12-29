@@ -1,0 +1,49 @@
+package net.civhorizons.horizons.moderation
+
+import com.hypixel.hytale.server.core.io.ConnectionRegistry
+import com.hypixel.hytale.server.core.modules.accesscontrol.AccessControlModule
+import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.moderation.data.BanWriteDomain
+import net.civhorizons.horizons.moderation.data.ModerationRepository
+import net.civhorizons.horizons.moderation.data.WarningWriteDomain
+import net.civhorizons.horizons.moderation.model.Ban
+import net.civhorizons.horizons.moderation.replacements.HorizonsBanProvider
+import net.civhorizons.horizons.moderation.replacements.disconnectMessage
+
+/**
+ * Bans and warnings, and keeping banned players out.
+ *
+ * If the bans can't be loaded, setup throws, so the server never runs without them.
+ */
+class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
+
+    lateinit var service: ModerationService
+        private set
+
+    override fun setup() {
+        val database = horizons.databaseModule
+        service = ModerationService(
+            ModerationRepository(database.dataSource),
+            database.writer.register(BanWriteDomain),
+            database.writer.register(WarningWriteDomain),
+            ::removeFromGame,
+        )
+        val (bans, warnings) = service.load()
+        LOGGER.atInfo().log("Loaded %d bans and %d warnings", bans, warnings)
+
+        AccessControlModule.get().setBanProvider(HorizonsBanProvider(service))
+    }
+
+    /**
+     * Disconnect a player who was just banned. The ban is already recorded, so one who is still logging in is either
+     * disconnected here or refused by [HorizonsBanProvider].
+     */
+    private fun removeFromGame(ban: Ban) {
+        if (ban.scope.coversGame) ConnectionRegistry.get().disconnect(ban.player, ban.disconnectMessage())
+    }
+
+    companion object {
+        val LOGGER = Horizons.LOGGER.getSubLogger("ModerationModule")
+    }
+}

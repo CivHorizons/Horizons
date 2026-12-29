@@ -1,0 +1,168 @@
+package net.civhorizons.horizons.moderation
+
+import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.moderation.data.BanWriteDomain
+import net.civhorizons.horizons.moderation.data.ModerationRepository
+import net.civhorizons.horizons.moderation.data.WarningWriteDomain
+import net.civhorizons.horizons.moderation.model.Ban
+import net.civhorizons.horizons.moderation.model.BanLift
+import net.civhorizons.horizons.moderation.model.BanScope
+import net.civhorizons.horizons.moderation.model.ModerationResult
+import net.civhorizons.horizons.moderation.model.PlayerRecord
+import org.junit.jupiter.api.Tag
+import java.sql.SQLException
+import java.util.UUID
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@Tag("integration")
+class ModerationServiceTest {
+
+    private val player = UUID.randomUUID()
+    private val staff = UUID.randomUUID()
+    private val enforced = mutableListOf<Ban>()
+
+    private lateinit var writer: DatabaseWriter
+    private lateinit var service: ModerationService
+
+    @BeforeTest
+    fun setUp() {
+        TestDatabase.reset()
+        enforced.clear()
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
+        service = newService()
+    }
+
+    private fun newService() = ModerationService(
+        ModerationRepository(TestDatabase.dataSource),
+        writer.register(BanWriteDomain),
+        writer.register(WarningWriteDomain),
+        enforced::add,
+    )
+
+    private fun ban(
+        scope: BanScope = BanScope.GAME,
+        reason: String = "Cheating",
+        expiresAt: Long? = null,
+        now: Long = NOW,
+    ) = service.ban(player, "Alice", scope, reason, staff, expiresAt, notes = "Seen flying", now = now)
+
+    private fun <T> success(result: ModerationResult<T>): T =
+        assertIs<ModerationResult.Success<T>>(result).value
+
+    /**
+     * The player's record as a restarted server would load it.
+     */
+    private fun reloaded(): PlayerRecord {
+        assertTrue(writer.flushOnce())
+        return newService().also { it.load() }.getRecord(player)
+    }
+
+    @Test
+    fun `a ban without an expiry never ends, and is put into effect`() {
+        val ban = success(ban())
+
+        assertEquals(ban, service.getGameBan(player, Long.MAX_VALUE))
+        assertEquals(listOf(ban), enforced)
+    }
+
+    @Test
+    fun `a ban ends when it expires, and stays on record`() {
+        val ban = success(ban(expiresAt = NOW + 100))
+
+        assertNotNull(service.getGameBan(player, NOW + 99))
+        assertNull(service.getGameBan(player, NOW + 100))
+        assertEquals(listOf(ban), service.getRecord(player).bans)
+    }
+
+    @Test
+    fun `only a ban that covers the game keeps a player out of it`() {
+        val ban = success(ban(BanScope.DISCORD))
+
+        assertNull(service.getGameBan(player, NOW))
+        assertEquals(listOf(ban), service.getActiveBans(player, NOW))
+    }
+
+    @Test
+    fun `a banned player can't be banned again until the ban is over`() {
+        val first = success(ban(expiresAt = NOW + 100))
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(now = NOW + 50))
+        val second = success(ban(now = NOW + 100))
+
+        assertEquals(listOf(first, second), enforced)
+        assertEquals(PlayerRecord(listOf(first, second)), reloaded())
+    }
+
+    @Test
+    fun `game and Discord bans are given and lifted apart, but not twice`() {
+        val discord = success(ban(BanScope.DISCORD))
+        val game = success(ban(BanScope.GAME))
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(BanScope.GAME_AND_DISCORD))
+
+        success(service.unban(player, game.id, staff, now = NOW))
+        assertNull(service.getGameBan(player, NOW))
+        assertEquals(listOf(discord), service.getActiveBans(player, NOW))
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(BanScope.GAME_AND_DISCORD))
+    }
+
+    @Test
+    fun `a lifted ban lets the player back in and stays on record`() {
+        val ban = success(ban())
+        assertTrue(writer.flushOnce())
+        val lifted = success(service.unban(player, ban.id, staff, "Wrong player", NOW + 10))
+
+        assertTrue(service.getActiveBans(player, NOW + 10).isEmpty())
+        assertEquals(ban.copy(lift = BanLift(staff, NOW + 10, "Wrong player")), lifted)
+        assertEquals(PlayerRecord(listOf(lifted)), reloaded())
+        assertEquals(ModerationResult.Error.NOT_BANNED, service.unban(player, ban.id, staff, now = NOW + 20))
+    }
+
+    @Test
+    fun `bans and warnings are the same after a restart`() {
+        val ban = success(ban(BanScope.GAME_AND_DISCORD, expiresAt = NOW + 100))
+        val warning = success(service.warn(player, "Alice", "Spamming", issuer = null, now = NOW))
+
+        assertEquals(PlayerRecord(listOf(ban), listOf(warning)), reloaded())
+    }
+
+    @Test
+    fun `a ban needs a reason and an end in the future, and a warning needs a reason`() {
+        assertEquals(ModerationResult.Error.NO_REASON, ban(reason = " "))
+        assertEquals(ModerationResult.Error.INVALID_EXPIRY, ban(expiresAt = NOW))
+        assertEquals(ModerationResult.Error.INVALID_EXPIRY, ban(expiresAt = Long.MAX_VALUE))
+        assertEquals(ModerationResult.Error.NO_REASON, service.warn(player, "Alice", "", staff))
+        assertEquals(PlayerRecord(), service.getRecord(player))
+        assertTrue(enforced.isEmpty())
+    }
+
+    @Test
+    fun `text Postgres can't store doesn't lose the ban`() {
+        success(ban(reason = "Chea\u0000ting"))
+
+        assertEquals("Cheating", reloaded().bans.single().reason)
+    }
+
+    @Test
+    fun `loading throws if bans can't be read`() {
+        TestDatabase.dataSource.connection.use { connection ->
+            connection.createStatement().use { it.execute("ALTER TABLE player_ban RENAME TO player_ban_gone") }
+            try {
+                assertFailsWith<SQLException> { newService().load() }
+            } finally {
+                connection.createStatement().use { it.execute("ALTER TABLE player_ban_gone RENAME TO player_ban") }
+            }
+        }
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
+    }
+}

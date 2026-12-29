@@ -15,6 +15,7 @@ import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.hud.HudModule
 import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.metrics.MetricsModule
+import net.civhorizons.horizons.moderation.ModerationModule
 import net.civhorizons.horizons.player.PlayerModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.surveillance.SurveillanceModule
@@ -36,6 +37,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     // First to start and last to stop, so every change made until then is saved
     val databaseModule = add(DatabaseModule(this))
 
+    val moderationModule = add(ModerationModule(this))
     val playerModule = add(PlayerModule(this))
     val menuModule = add(MenuModule(this))
     val groupsModule = add(GroupsModule(this))
