@@ -81,6 +81,12 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
             WorldEventsWorldConfig.getOrCreate(it.world.worldConfig).isEnableWorldEvents = config.worldEventsEnabled
         }
 
+        // Worlds save their own PvP setting, off by default, so ours is set on new and existing ones alike
+        horizons.eventRegistry.registerGlobal(AddWorldEvent::class.java) {
+            it.world.worldConfig.isPvpEnabled = config.pvpEnabled
+            it.world.worldConfig.markChanged()
+        }
+
         // Last, so Hytale's crafting plugin has added the recipes to its benches before they are removed
         val uncraftable = UncraftableItemsListener(config.uncraftableItems)
         horizons.eventRegistry.register(

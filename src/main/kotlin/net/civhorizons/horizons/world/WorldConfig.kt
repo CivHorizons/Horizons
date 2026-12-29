@@ -17,6 +17,8 @@ class WorldConfig(
     var randomSpawnEnabled: Boolean = true,
     // How far from 0,0 they spawn at most, in blocks
     var spawnRadius: Int = DEFAULT_SPAWN_RADIUS,
+    // Whether players can hurt each other
+    var pvpEnabled: Boolean = true,
     // Whether Hytale's world events, such as goblin breaches, run
     var worldEventsEnabled: Boolean = false,
     // Items no recipe can make
@@ -36,8 +38,14 @@ class WorldConfig(
 
         const val DEFAULT_SPAWN_RADIUS = 400
 
-        // Teleporters link to any warp on the server
-        val DEFAULT_UNCRAFTABLE_ITEMS = setOf("Teleporter")
+        // Teleporters link to any warp on the server. Portal Devices open other worlds, and the keys only work in them.
+        val DEFAULT_UNCRAFTABLE_ITEMS = setOf(
+            "Teleporter",
+            "Portal_Device",
+            "PortalKey_Taiga",
+            "PortalKey_Hederas_Lair",
+            "PortalKey_Windsurf_Valley",
+        )
 
         // Five nation continents around a spawn island
         const val DEFAULT_WORLD_GEN = "Horizons"
@@ -71,6 +79,10 @@ class WorldConfig(
             .append(KeyedCodec("SpawnRadius", Codec.INTEGER),
                 { config, radius -> config.spawnRadius = radius },
                 { it.spawnRadius },
+            ).add()
+            .append(KeyedCodec("PvpEnabled", Codec.BOOLEAN),
+                { config, enabled -> config.pvpEnabled = enabled },
+                { it.pvpEnabled },
             ).add()
             .append(KeyedCodec("WorldEventsEnabled", Codec.BOOLEAN),
                 { config, enabled -> config.worldEventsEnabled = enabled },
