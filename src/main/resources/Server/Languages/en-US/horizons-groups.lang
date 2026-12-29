@@ -108,6 +108,8 @@ permission.managesurveillance.name=Manage Sentries and Sentinels
 permission.managesurveillance.description=Rename this group's Sentries and Sentinels.
 permission.manageaegis.name=Manage Aegis
 permission.manageaegis.description=Repair this group's Aegis blocks.
+permission.seemembersonmap.name=See Members on Map
+permission.seemembersonmap.description=See where this group's members are on the map and compass.
 
 ui.invite.title=Invite Player
 ui.invite.search=Search players

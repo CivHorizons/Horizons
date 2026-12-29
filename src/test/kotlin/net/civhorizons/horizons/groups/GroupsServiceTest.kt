@@ -5,6 +5,7 @@ import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
@@ -403,5 +404,37 @@ class GroupsServiceTest {
         assertEquals(GroupActionResult.Error.NO_PERMISSION, service.deleteGroup(bob, vault.uuid))
         assertEquals(GroupActionResult.Success, service.deleteGroup(bob, doors.uuid))
         assertFalse(vault.deleted)
+    }
+
+    // --- who is seen on the map ---
+
+    private fun Group.add(player: UUID) {
+        invites[player] = Group.GroupInviteData(alice, "Player")
+        assertEquals(GroupActionResult.Success, service.acceptInvite(player, "Player", uuid))
+    }
+
+    @Test
+    fun `members of a group and guests of its subgroup see each other, but guests of siblings don't`() {
+        val farmer = UUID.randomUUID()
+        val icenia = created(create(alice, "Icenia"))
+        created(service.createSubgroup(alice, icenia.uuid, "Vault")).add(bob)
+        created(service.createSubgroup(alice, icenia.uuid, "Farm")).add(farmer)
+
+        assertEquals(setOf(alice, bob, farmer), service.getMembersSeenBy(alice))
+        assertEquals(setOf(alice, bob), service.getMembersSeenBy(bob))
+        assertEquals(setOf(alice, farmer), service.getMembersSeenBy(farmer))
+    }
+
+    @Test
+    fun `a player's hidden players follow every change to their groups`() {
+        val isHidden = MapVisibilityListener(service).hiddenFrom(bob)
+        assertTrue(isHidden(alice))
+
+        val icenia = created(create(alice, "Icenia"))
+        icenia.add(bob)
+        assertFalse(isHidden(alice))
+
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, icenia.uuid))
+        assertTrue(isHidden(alice))
     }
 }

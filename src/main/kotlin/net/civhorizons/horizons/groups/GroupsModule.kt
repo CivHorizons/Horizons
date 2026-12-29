@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.server.core.event.events.player.PlayerConnectEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
@@ -7,6 +8,7 @@ import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
+import net.civhorizons.horizons.groups.event.MapVisibilityListener
 import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
 import net.civhorizons.horizons.groups.ui.GroupsHomePage
 import net.civhorizons.horizons.groups.ui.groupsTranslation
@@ -42,6 +44,11 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
         val pendingInviteListener = PendingGroupInviteListener(service)
         horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) {
             pendingInviteListener.onPlayerReady(it)
+        }
+
+        val mapVisibilityListener = MapVisibilityListener(service)
+        horizons.eventRegistry.registerGlobal(PlayerConnectEvent::class.java) {
+            mapVisibilityListener.onPlayerConnect(it)
         }
 
         val menu = horizons.menuModule

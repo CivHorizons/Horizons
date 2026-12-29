@@ -11,6 +11,7 @@ import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.groups.ui.groupsTranslation
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 // The single entry point other modules use for groups, so it intentionally carries every operation.
 @Suppress("TooManyFunctions")
@@ -44,6 +45,13 @@ class GroupsService(
      * Held while creating a top-level group, so a player can't pass the limit with two creations at once.
      */
     private val creationLock = Any()
+
+    private val changes = AtomicLong()
+
+    /**
+     * Goes up after every change to any group, so results worked out from groups can be kept until then.
+     */
+    val revision: Long get() = changes.get()
 
     /**
      * Load every group from the database. Called once while the module sets up.
@@ -96,6 +104,14 @@ class GroupsService(
     fun getGroups(player: UUID): Map<UUID, Group> {
         return getGroups().filterValues { !it.deleted && it.isMember(player) }
     }
+
+    /**
+     * Everyone [viewer] may see on the map and compass: the members of each active group where their role has See
+     * Members on Map, including those who belong through a parent.
+     */
+    fun getMembersSeenBy(viewer: UUID): Set<UUID> = groups.values
+        .filter { !it.deleted && it.hasPermission(viewer, Permission.SEE_MEMBERS_ON_MAP) }
+        .flatMapTo(HashSet()) { it.members }
 
     /**
      * Active groups the player has a pending invite to
@@ -440,9 +456,11 @@ class GroupsService(
     }
 
     /**
-     * Queue a snapshot of [group] for the database. Call while holding its lock, so the snapshot is consistent.
+     * Queue a snapshot of [group] for the database, after changing it. Call while holding its lock, so the snapshot
+     * is consistent.
      */
     private fun save(group: Group) {
+        changes.incrementAndGet()
         writes.enqueue(group.uuid, group.deepCopy())
     }
 
