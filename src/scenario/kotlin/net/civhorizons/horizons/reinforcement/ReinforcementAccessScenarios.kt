@@ -17,6 +17,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.USE_LO
 import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Actor
+import net.civhorizons.puppet.scenario.Pos
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -88,7 +89,7 @@ class ReinforcementAccessScenarios : ScenarioSuite {
         val owner = puppet("Owner", OWNER_SPOT)
         val stranger = puppet("Stranger", near = owner)
         val group = owner.createGroup("Keep")
-        val shown = shownBlocks(stranger)
+        val shown = shownBlocks(stranger, BLOCK)
 
         for (item in listOf(CHEST, DOOR)) {
             owner.placeReinforced(item, BLOCK, group)
@@ -107,13 +108,18 @@ class ReinforcementAccessScenarios : ScenarioSuite {
     }
 
     /**
-     * The blocks [actor] is sent one at a time, from now on.
+     * The blocks [actor] is sent one at a time for [spot], from now on.
+     *
+     * Scenarios running at the same time share a world, so [actor] is sent the blocks changing in the next area too.
      */
-    private fun HorizonsScenarioContext.shownBlocks(actor: Actor): MutableList<String> {
+    private fun HorizonsScenarioContext.shownBlocks(actor: Actor, spot: Pos): MutableList<String> {
+        val target = at(spot)
         val shown = CopyOnWriteArrayList<String>()
         val watcher = PacketAdapters.registerOutbound(
             PlayerPacketWatcher { player, packet ->
-                if (player.uuid == actor.uuid && packet is ServerSetBlock) {
+                val isShown = player.uuid == actor.uuid && packet is ServerSetBlock &&
+                    target.equals(packet.x, packet.y, packet.z)
+                if (isShown) {
                     shown += BlockType.getAssetMap().getAsset(packet.blockId)?.id.toString()
                 }
             },
