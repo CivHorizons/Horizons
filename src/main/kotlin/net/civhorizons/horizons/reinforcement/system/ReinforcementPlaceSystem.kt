@@ -7,18 +7,22 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
+import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
+import net.civhorizons.horizons.util.refuse
 import org.joml.Vector3i
 
 /**
  * Fortify mode: every block a player places is reinforced to their group, using one material from their inventory.
- * Placement is refused rather than left unreinforced when they can't pay.
+ * Placement is refused rather than left unreinforced when they can't pay. A block that joins up with one where they
+ * can't reinforce is left unreinforced, and they get the material back.
  */
 class ReinforcementPlaceSystem(
     private val service: ReinforcementService,
@@ -38,32 +42,26 @@ class ReinforcementPlaceSystem(
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
-        // A stale reinforcement here can't be cleared until the section loads, and it would protect the new block
-        if (location.isLoading) {
-            event.isCancelled = true
-            playerRef.sendMessage(reinforcementTranslation("loading"))
+        // The event fires before the game checks the spot is free, so blocks here might be reinforced already. It
+        // breaks soft ones to make room, even if that is cancelled. A reinforcement left behind by a block we couldn't
+        // see removed (fluids, physics) must not carry over to the new block, and looking drops it. That can't be done
+        // until the section loads.
+        event.footprint().firstNotNullOfOrNull {
+            service.changeRefusal(event.chunkGrid, it, playerRef.uuid)
+        }?.let {
+            event.refuse()
+            playerRef.sendMessage(it)
             return
         }
-        // A reinforcement left behind by a block we couldn't see removed (fluids, physics) must not carry over to
-        // the new block. Reading it drops it, since the spot is still empty.
-        val existing = service.store.get(location)
-        val state = service.players[playerRef.uuid]
-        // The event fires before the game checks the spot is free, so a block here might be reinforced already.
-        if (existing != null) {
-            val group = service.groupsApi.getGroup(existing.group)
-            if (!ReinforcementRules.canBypass(group, playerRef.uuid, state.bypass)) {
-                event.isCancelled = true
-                playerRef.sendMessage(reinforcementTranslation("break.reinforced"))
-                return
-            }
-        }
 
+        service.builders.startBuilding(event.chunkGrid.world, playerRef)
+        val state = service.players[playerRef.uuid]
         if (state.mode != Mode.FORTIFY) return
 
         val blockId = event.itemInHand?.blockKey ?: return
         if (blockId in service.config.nonReinforceableBlocks) return
 
-        val group = state.group?.let(service.groupsApi::getActiveGroup)
+        val group = state.group?.let(service.groupsService::getActiveGroup)
         val materialId = state.fortifyMaterial
         val material = service.config.material(materialId)
         val refusal = when {
@@ -72,7 +70,7 @@ class ReinforcementPlaceSystem(
                 reinforcementTranslation("error.nopermission").param("group", group.path)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
             // Asked before paying, so a refused placement costs nothing
-            else -> service.store.refusal(location, blockId, playerRef)
+            else -> service.hooks.reinforceRefusal(event.chunkGrid, event.footprint(), playerRef.uuid)
                 ?: if (service.consume(commandBuffer, chunk, index, materialId)) {
                     null
                 } else {
@@ -80,12 +78,12 @@ class ReinforcementPlaceSystem(
                 }
         }
         if (refusal != null) {
-            event.isCancelled = true
+            event.refuse()
             playerRef.sendMessage(refusal)
             return
         }
 
-        // The placement can still fail
+        // The placement can still fail, or join up with the block beside it and cover more than was asked about
         val target = Vector3i(event.targetBlock)
         val before = location.blockType?.id
         val ref = chunk.getReferenceTo(index)
@@ -93,7 +91,11 @@ class ReinforcementPlaceSystem(
             val placed = service.store.locate(event.chunkGrid, target)
                 ?.takeUnless { it.isLoading || it.isEmpty || it.blockType?.id == before }
                 ?.takeIf { service.store.get(it) == null }
-            if (placed != null) {
+            val stopped = placed?.let {
+                service.hooks.reinforceRefusal(it.grid, it.grid.footprintAt(it.origin), playerRef.uuid)
+            }
+            stopped?.let(playerRef::sendMessage)
+            if (placed != null && stopped == null) {
                 service.reinforce(placed, group!!.uuid, materialId!!, material!!.strength)
                 service.burst(playerRef, placed, materialId)
             } else if (ref.isValid) {

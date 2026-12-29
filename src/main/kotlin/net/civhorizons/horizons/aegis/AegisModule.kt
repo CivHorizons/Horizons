@@ -2,11 +2,18 @@ package net.civhorizons.horizons.aegis
 
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.aegis.data.AegisIndex
+import net.civhorizons.horizons.aegis.data.AegisRepository
+import net.civhorizons.horizons.aegis.data.AegisWriteDomain
+import net.civhorizons.horizons.aegis.model.Aegis
+import net.civhorizons.horizons.aegis.model.AegisKind
+import net.civhorizons.horizons.aegis.system.AegisChangeSystem
 import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
-import net.civhorizons.horizons.menu.MenuTab
+import net.civhorizons.horizons.aegis.ui.aegisTranslation
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
+import net.civhorizons.horizons.menu.ui.MenuTab
 
 /**
  * Aegis: reinforced blocks whose fields stop non-members building or claiming around them.
@@ -24,7 +31,7 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         val writes = database.writer.register(AegisWriteDomain)
 
         val reinforcement = horizons.reinforcementModule.service
-        service = AegisService(AegisIndex(), writes, horizons.groupsModule.api, reinforcement.store, config)
+        service = AegisService(AegisIndex(), writes, horizons.groupsModule.service, reinforcement.store, config)
 
         // Fields reach well past their own chunk, so every Aegis is loaded now. A failure stops the server rather
         // than leave fields down.
@@ -32,11 +39,13 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         service.load(loaded)
         LOGGER.atInfo().log("Loaded %d Aegis", loaded.size)
 
-        reinforcement.store.addListener(service)
-        reinforcement.store.addGuard(service)
+        reinforcement.hooks.addListener(service)
+        reinforcement.hooks.addGuard(service)
+        reinforcement.hooks.addFlowGuard(service)
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(AegisPlaceSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(AegisChangeSystem(service, systemMetrics))
         horizons.entityStoreRegistry.registerSystem(AegisUseSystem(service, systemMetrics))
 
         val menu = horizons.menuModule

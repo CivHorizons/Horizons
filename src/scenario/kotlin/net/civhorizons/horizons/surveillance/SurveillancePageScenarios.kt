@@ -1,7 +1,7 @@
 package net.civhorizons.horizons.surveillance
 
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.BLOCK
 import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.NO_BLOCKS

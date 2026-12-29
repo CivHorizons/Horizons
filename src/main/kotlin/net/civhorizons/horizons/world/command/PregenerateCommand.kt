@@ -13,7 +13,7 @@ import net.civhorizons.horizons.world.pregeneration.PregenerationProgress
 import net.civhorizons.horizons.world.pregeneration.PregenerationRun
 import net.civhorizons.horizons.world.pregeneration.PregenerationService
 import net.civhorizons.horizons.world.pregeneration.PregenerationService.StartResult
-import net.civhorizons.horizons.world.worldTranslation
+import net.civhorizons.horizons.world.ui.worldTranslation
 import kotlin.time.Duration
 
 /**

@@ -1,16 +1,23 @@
 package net.civhorizons.horizons.aegis
 
 import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import net.civhorizons.horizons.aegis.AegisConfig.AegisType
-import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.reinforcement.ReinforcementGuard
-import net.civhorizons.horizons.reinforcement.ReinforcementListener
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.aegis.data.AegisIndex
+import net.civhorizons.horizons.aegis.model.Aegis
+import net.civhorizons.horizons.aegis.model.AegisAction
+import net.civhorizons.horizons.aegis.model.AegisChange
+import net.civhorizons.horizons.aegis.model.AegisKind
+import net.civhorizons.horizons.aegis.model.AegisRules
+import net.civhorizons.horizons.aegis.ui.aegisTranslation
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.GroupsService
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.hook.FlowGuard
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementGuard
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.world.shape.baseBlockId
 import org.joml.Vector3i
@@ -19,16 +26,17 @@ import java.util.UUID
 /**
  * Aegis fields: which are where, and what they stop. Shared by the Aegis systems and pages.
  *
- * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread.
+ * Every Aegis is in [index] from startup. Each world's are only touched on that world's thread, except to see whether
+ * they stop a fluid.
  */
 @Suppress("TooManyFunctions")
 class AegisService(
     private val index: AegisIndex,
     private val writes: DatabaseWriter.Channel<BlockKey, AegisChange>,
-    val groupsApi: GroupsAPI,
+    val groupsService: GroupsService,
     val reinforcements: ReinforcementStore,
     val config: AegisConfig,
-) : ReinforcementListener, ReinforcementGuard {
+) : ReinforcementListener, ReinforcementGuard, FlowGuard {
 
     /**
      * A field that stopped something: the one that took the wear, or the nearest if every field was cooling down.
@@ -55,7 +63,7 @@ class AegisService(
      */
     fun find(key: BlockKey, id: UUID): Aegis? = at(key)?.takeIf { it.id == id }
 
-    fun group(aegis: Aegis): Group? = groupsApi.getGroup(aegis.group)?.takeUnless { it.deleted }
+    fun group(aegis: Aegis): Group? = groupsService.getGroup(aegis.group)?.takeUnless { it.deleted }
 
     /**
      * Every Aegis of [groups], in every world. Only change one on its own world's thread.
@@ -71,13 +79,21 @@ class AegisService(
     }
 
     /**
+     * The same as [stop] for a block covering all of [footprint], as the message telling [player] why. Only the first
+     * field it reaches into wears down.
+     */
+    fun refusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID?, action: AegisAction): Message? =
+        footprint.firstNotNullOfOrNull { stop(grid, it, player, action) }
+            ?.let { aegisTranslation("stopped.${action.name.lowercase()}").param("group", it.group.path) }
+
+    /**
      * If a field stops [player] doing [action] at [position], wear it down and say which. Null if nothing stops them.
      *
      * When several fields would, the nearest pays, unless it is cooling down: then the next nearest does. If all of
      * them are, the attempt is still stopped, and none pays.
      */
     @Suppress("ReturnCount")
-    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID, action: AegisAction): Stopped? {
+    fun stop(grid: ChunkGrid, position: Vector3i, player: UUID?, action: AegisAction): Stopped? {
         val world = grid.world.worldConfig.uuid
         val config = config
         val now = System.currentTimeMillis()
@@ -85,7 +101,7 @@ class AegisService(
         val (gone, candidates) = index.near(world, x, z).mapNotNull { entry ->
             val type = config.type(entry.aegis.kind)
             if (!AegisRules.contains(entry.key.pos, type, x, y, z)) return@mapNotNull null
-            val group = groupsApi.getGroup(entry.aegis.group) ?: return@mapNotNull null
+            val group = groupsService.getGroup(entry.aegis.group) ?: return@mapNotNull null
             if (!AegisRules.isUp(entry.aegis, type, group, now)) return@mapNotNull null
             if (!AegisRules.stops(type, group, player, action)) return@mapNotNull null
             Candidate(entry, type, group)
@@ -104,12 +120,6 @@ class AegisService(
     }
 
     private class Candidate(val entry: AegisIndex.Entry, val type: AegisType, val group: Group)
-
-    /**
-     * The message telling [player] that [stopped] kept them from doing [action].
-     */
-    fun stoppedMessage(stopped: Stopped, action: AegisAction): Message =
-        aegisTranslation("stopped.${action.name.lowercase()}").param("group", stopped.group.path)
 
     // Reinforcement decides ownership: an Aegis is active exactly while reinforced, and belongs to that group.
 
@@ -146,12 +156,37 @@ class AegisService(
         if (index.remove(key) != null) writes.enqueue(key, AegisChange.Delete)
     }
 
-    // Fields that stop reinforcing refuse it before reinforcement takes the player's material. Setting up an Aegis is
-    // reinforcing too.
+    // Fields that stop reinforcing refuse it here. Setting up an Aegis is reinforcing too.
 
-    override fun refuse(location: ReinforcementStore.Location, blockId: String?, player: PlayerRef): Message? =
-        stop(location.grid, location.origin, player.uuid, AegisAction.REINFORCE)
-            ?.let { stoppedMessage(it, AegisAction.REINFORCE) }
+    override fun reinforceRefusal(grid: ChunkGrid, footprint: Set<Vector3i>, player: UUID): Message? =
+        refusal(grid, footprint, player, AegisAction.REINFORCE)
+
+    // A block placed outside a field can still grow into it, and take its reinforcement along
+
+    override fun growthRefusal(
+        grid: ChunkGrid,
+        gained: Set<Vector3i>,
+        builder: UUID?,
+        isReinforced: Boolean,
+    ): Message? = listOfNotNull(AegisAction.PLACE, AegisAction.REINFORCE.takeIf { isReinforced })
+        .firstNotNullOfOrNull { refusal(grid, gained, builder, it) }
+
+    // Nobody is behind water that flows, so it costs the field nothing, and members' is stopped as well. Only the edge
+    // stops it: water that is already inside flows on.
+
+    override fun stopsFlow(grid: ChunkGrid, from: Vector3i, to: Vector3i): Boolean {
+        val fields = if (grid.isMainChunkGrid) index.near(grid.world.worldConfig.uuid, to.x, to.z) else emptyList()
+        return fields.any { entry ->
+            val type = config.type(entry.aegis.kind)
+            val center = entry.key.pos
+            AegisAction.PLACE in type.stops &&
+                AegisRules.contains(center, type, to.x, to.y, to.z) &&
+                !AegisRules.contains(center, type, from.x, from.y, from.z) &&
+                AegisRules.isUp(
+                    entry.aegis, type, groupsService.getGroup(entry.aegis.group), System.currentTimeMillis(),
+                )
+        }
+    }
 
     private fun save(key: BlockKey, aegis: Aegis) {
         writes.enqueue(key, AegisChange.Upsert(aegis.copy()))

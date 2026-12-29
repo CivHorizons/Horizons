@@ -1,0 +1,457 @@
+package net.civhorizons.horizons.groups
+
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.data.GroupRepository
+import net.civhorizons.horizons.groups.data.InviteRecord
+import net.civhorizons.horizons.groups.model.CreateGroupResult
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.groups.ui.groupsTranslation
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+// The single entry point other modules use for groups, so it intentionally carries every operation.
+@Suppress("TooManyFunctions")
+class GroupsService(
+    private val repository: GroupRepository,
+    private val writes: DatabaseWriter.Channel<UUID, Group>,
+    private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+    /**
+     * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
+     */
+    val maxSubgroupDepth: Int = GroupsConfig.DEFAULT_MAX_SUBGROUP_DEPTH,
+    /**
+     * How many top-level groups a player can own before they can't create more. See [GroupsConfig.maxTopLevelGroups].
+     */
+    val maxTopLevelGroups: Int = GroupsConfig.DEFAULT_MAX_TOP_LEVEL_GROUPS,
+) {
+
+    /**
+     * Every group in the universe, keyed by UUID, including deleted ones. This is the live copy: changes are
+     * saved to the database in the background.
+     */
+    private val groups = ConcurrentHashMap<UUID, Group>()
+
+    /**
+     * The UUID of every active group, by its parent and its name in lower case. Names are claimed here
+     * atomically, so two worlds can't give the same name to two siblings at once.
+     */
+    private val activeNames = ConcurrentHashMap<NameKey, UUID>()
+
+    /**
+     * Held while creating a top-level group, so a player can't pass the limit with two creations at once.
+     */
+    private val creationLock = Any()
+
+    /**
+     * Load every group from the database. Called once while the module sets up.
+     */
+    fun load() {
+        groups.putAll(repository.loadAll())
+        groups.values.forEach { group -> group.parentGroup = group.parent?.let(groups::get) }
+        groups.values.filterNot { it.deleted }.forEach { activeNames[NameKey.of(it)] = it.uuid }
+    }
+
+    /**
+     * Get a single group by UUID, even if it is deleted. Use this to resolve what a group owns, such as
+     * reinforcements, and check [Group.deleted] before letting anyone act through it.
+     */
+    fun getGroup(uuid: UUID): Group? {
+        return groups[uuid]
+    }
+
+    /**
+     * Get a group players can still interact with: one that isn't deleted.
+     */
+    fun getActiveGroup(uuid: UUID): Group? = getGroup(uuid)?.takeUnless { it.deleted }
+
+    /**
+     * Get an active group only if the player is on it. Group-scoped actions treat
+     * "not a member" the same as "doesn't exist" so UUIDs can't be probed.
+     */
+    fun getMemberGroup(player: PlayerRef, groupUuid: UUID): Group? = getMemberGroup(player.uuid, groupUuid)
+
+    fun getMemberGroup(player: UUID, groupUuid: UUID): Group? =
+        getActiveGroup(groupUuid)?.takeIf { it.isMember(player) }
+
+    /**
+     * Get every group in the universe, including deleted ones.
+     *
+     * Groups are already loaded when the module starts.
+     */
+    fun getGroups(): Map<UUID, Group> {
+        return groups
+    }
+
+    /**
+     * Active groups a player is on, directly or through a parent
+     */
+    fun getGroups(player: PlayerRef): Map<UUID, Group> = getGroups(player.uuid)
+
+    /**
+     * Active groups a player is on, directly or through a parent
+     */
+    fun getGroups(player: UUID): Map<UUID, Group> {
+        return getGroups().filterValues { !it.deleted && it.isMember(player) }
+    }
+
+    /**
+     * Active groups the player has a pending invite to
+     */
+    fun getInvitesFor(player: PlayerRef): Map<UUID, Group> {
+        return getGroups().filterValues { !it.deleted && it.invites.containsKey(player.uuid) }
+    }
+
+    /**
+     * The active subgroups directly below [group], by name.
+     */
+    fun getChildren(group: UUID): List<Group> =
+        groups.values.filter { !it.deleted && it.parent == group }.sortedBy { it.name.lowercase() }
+
+    /**
+     * How many players hold [role] on an active group of [group]'s tree, which shares its roles.
+     */
+    fun membersWithRole(group: Group, role: UUID): Int {
+        val top = group.topLevel
+        return groups.values
+            .filter { !it.deleted && it.topLevel === top }
+            .flatMap { tree -> tree.membership.filterValues { role in it.roles }.keys }
+            .toSet().size
+    }
+
+    /**
+     * The active group at [path], such as `Icenia/Vault/Doors`, ignoring case.
+     */
+    fun findByPath(path: String): Group? {
+        var found: UUID? = null
+        for (name in path.split(Group.PATH_SEPARATOR)) {
+            found = activeNames[NameKey(found, name.lowercase())] ?: return null
+        }
+        return found?.let(::getActiveGroup)
+    }
+
+    /**
+     * Create a new group with the default roles, Owner, Admin and Member, and the player as Owner.
+     *
+     * Fails if the name is invalid (see [Group.validateGroupName]) or another active group has it, or if the player
+     * already owns [maxTopLevelGroups].
+     */
+    fun createNewGroup(playerRef: PlayerRef, name: String): CreateGroupResult =
+        createNewGroup(playerRef.uuid, playerRef.username, name)
+
+    fun createNewGroup(creator: UUID, creatorName: String, name: String): CreateGroupResult {
+        val validName = Group.validateGroupName(name)
+            ?: return CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
+
+        return synchronized(creationLock) {
+            if (countOwnedTopLevelGroups(creator) >= maxTopLevelGroups) {
+                CreateGroupResult.Failed(GroupActionResult.Error.TOO_MANY_GROUPS)
+            } else {
+                addGroup(Group.createDefault(validName, creator, creatorName))
+            }
+        }
+    }
+
+    /**
+     * How many active top-level groups [player] is an Owner of, whether they created them or were made Owner later.
+     */
+    private fun countOwnedTopLevelGroups(player: UUID): Int = groups.values.count {
+        !it.deleted && it.parent == null && it.directRoleOf(player)?.kind == Group.GroupRole.Kind.OWNER
+    }
+
+    /**
+     * Create a subgroup called [name] below [parentUuid], with no members of its own: members of the parent
+     * already belong to it. The actor needs Manage Subgroups on the parent.
+     */
+    fun createSubgroup(actor: PlayerRef, parentUuid: UUID, name: String): CreateGroupResult =
+        createSubgroup(actor.uuid, parentUuid, name)
+
+    fun createSubgroup(actor: UUID, parentUuid: UUID, name: String): CreateGroupResult {
+        val parent = getMemberGroup(actor, parentUuid)
+            ?: return CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+        val validName = Group.validateGroupName(name)
+        // Held so the parent can't be deleted, or the actor's role changed, between the checks and the add
+        return synchronized(parent.topLevel) {
+            when {
+                parent.deleted -> CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+                !parent.hasPermission(actor, Permission.MANAGE_SUBGROUPS) ->
+                    CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION)
+                !canHaveSubgroups(parent) -> CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP)
+                validName == null -> CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME)
+                else -> addGroup(Group(name = validName, parent = parent.uuid))
+            }
+        }
+    }
+
+    /**
+     * True if [group] is shallow enough to have subgroups below it.
+     */
+    fun canHaveSubgroups(group: Group): Boolean = group.depth < maxSubgroupDepth
+
+    /**
+     * True if an active group below [parent], or an active top-level group if it's null, is called [name],
+     * ignoring case. Deleted groups don't keep their name.
+     */
+    fun isNameTaken(parent: UUID?, name: String): Boolean =
+        activeNames.containsKey(NameKey(parent, name.lowercase()))
+
+    /**
+     * Add a new group and save it, if its parent is active and no sibling has its name.
+     */
+    internal fun addGroup(group: Group): CreateGroupResult = when {
+        group.parent != null && getActiveGroup(group.parent) == null ->
+            CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND)
+        group.parent != null && group.ownRoles.isNotEmpty() ->
+            error("Subgroup ${group.name} has roles of its own: a tree's roles belong to its top-level group")
+        activeNames.putIfAbsent(NameKey.of(group), group.uuid) != null ->
+            CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN)
+        else -> {
+            group.parentGroup = group.parent?.let(groups::get)
+            synchronized(group.topLevel) {
+                groups[group.uuid] = group
+                save(group)
+            }
+            CreateGroupResult.Created(group)
+        }
+    }
+
+    fun invitePlayer(actor: PlayerRef, groupUuid: UUID, target: PlayerRef): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val result = mutate(group) {
+            group.invite(actor.uuid, target.uuid, target.username).also {
+                if (it == GroupActionResult.Success) logInvite(group, target.uuid)
+            }
+        }
+
+        if (result == GroupActionResult.Success) {
+            target.sendMessage(groupsTranslation("invite.received").param("name", group.path))
+        }
+        return result
+    }
+
+    fun acceptInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult =
+        acceptInvite(player.uuid, player.username, groupUuid)
+
+    fun acceptInvite(player: UUID, username: String, groupUuid: UUID): GroupActionResult {
+        val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
+        return mutate(group) {
+            closeInvite(group, player, { group.acceptInvite(player, username) }) {
+                it.copy(acceptedAt = System.currentTimeMillis())
+            }.also {
+                if (it != GroupActionResult.Success) return@also
+                supersedeInvitesBelow(group, player)
+                dropRedundantBelow(group, player)
+            }
+        }
+    }
+
+    /**
+     * Remove [player]'s memberships on the subgroups below [group] that no longer add to the role they inherit,
+     * now they belong to [group]. Higher roles stay. Call while holding the group's lock.
+     */
+    private fun dropRedundantBelow(group: Group, player: UUID) {
+        // Parents first, as whether a membership adds anything depends on those above it
+        groups.values
+            .filter { it !== group && !it.deleted && group in it.lineage && it.isDirectMember(player) }
+            .sortedBy { it.depth }
+            .forEach { subgroup -> if (subgroup.dropRedundantMembership(player)) save(subgroup) }
+    }
+
+    /**
+     * Close [player]'s invites to the subgroups below [group], which they now belong to through it. Call while
+     * holding the group's lock.
+     */
+    private fun supersedeInvitesBelow(group: Group, player: UUID) {
+        groups.values
+            .filter { it !== group && group in it.lineage && it.invites.containsKey(player) }
+            .forEach { subgroup ->
+                closeInvite(subgroup, player, { subgroup.supersedeInvite(player) }) {
+                    it.copy(supersededAt = System.currentTimeMillis())
+                }
+            }
+    }
+
+    fun declineInvite(player: PlayerRef, groupUuid: UUID): GroupActionResult {
+        val group = getActiveGroup(groupUuid) ?: return GroupActionResult.Error.NOT_INVITED
+        return mutate(group) {
+            closeInvite(group, player.uuid, { group.declineInvite(player.uuid) }) {
+                it.copy(declinedAt = System.currentTimeMillis())
+            }
+        }
+    }
+
+    fun revokeInvite(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) {
+            closeInvite(group, target, { group.revokeInvite(actor.uuid, target) }) {
+                it.copy(revokedAt = System.currentTimeMillis(), revokedBy = actor.uuid)
+            }
+        }
+    }
+
+    fun removeMember(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) { group.removeMember(actor.uuid, target) }
+    }
+
+    fun setMemberRole(
+                actor: PlayerRef,
+        groupUuid: UUID,
+        target: UUID,
+        role: UUID,
+    ): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) { group.setRole(actor.uuid, target, role) }
+    }
+
+    fun createRole(actor: PlayerRef, groupUuid: UUID, name: String): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val top = group.topLevel
+        return mutate(top) { top.createRole(actor.uuid, name) }
+    }
+
+    fun renameRole(
+                actor: PlayerRef,
+        groupUuid: UUID,
+        role: UUID,
+        name: String,
+    ): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val top = group.topLevel
+        return mutate(top) { top.renameRole(actor.uuid, role, name) }
+    }
+
+    fun setRolePermission(
+                actor: PlayerRef,
+        groupUuid: UUID,
+        role: UUID,
+        permission: Permission,
+        granted: Boolean,
+    ): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val top = group.topLevel
+        return mutate(top) { top.setRolePermission(actor.uuid, role, permission, granted) }
+    }
+
+    fun moveRole(actor: PlayerRef, groupUuid: UUID, role: UUID, up: Boolean): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val top = group.topLevel
+        return mutate(top) { top.moveRole(actor.uuid, role, up) }
+    }
+
+    fun deleteRole(actor: PlayerRef, groupUuid: UUID, role: UUID): GroupActionResult =
+        deleteRole(actor.uuid, groupUuid, role)
+
+    fun deleteRole(actor: UUID, groupUuid: UUID, role: UUID): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        val top = group.topLevel
+        return mutate(top) {
+            top.deleteRole(actor, role).also { result ->
+                if (result != GroupActionResult.Success) return@also
+                // Members on the rest of the tree lose the role too
+                groups.values
+                    .filter { it.topLevel === top && it !== top && it.membership.values.any { m -> role in m.roles } }
+                    .forEach {
+                        it.dropRole(role)
+                        save(it)
+                    }
+            }
+        }
+    }
+
+    /**
+     * Mark a group and every subgroup below it deleted. They stay loaded so whatever they own keeps resolving, but
+     * nobody can interact with them. See [Group.deleted] and [Group.canDelete].
+     */
+    fun deleteGroup(actor: PlayerRef, groupUuid: UUID): GroupActionResult = deleteGroup(actor.uuid, groupUuid)
+
+    fun deleteGroup(actor: UUID, groupUuid: UUID): GroupActionResult {
+        val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
+        return mutate(group) {
+            group.canDelete(actor).also {
+                if (it != GroupActionResult.Success) return@also
+                group.deleted = true
+                activeNames.remove(NameKey.of(group), group.uuid)
+                groups.values.filter { other -> !other.deleted && other !== group && group in other.lineage }
+                    .forEach { subgroup ->
+                        subgroup.deleted = true
+                        activeNames.remove(NameKey.of(subgroup), subgroup.uuid)
+                        save(subgroup)
+                    }
+            }
+        }
+    }
+
+    /**
+     * Store the player's current username on every group they're a direct member of, so offline members display
+     * by name.
+     */
+    fun refreshUsername(player: PlayerRef) {
+        getGroups(player).values
+            .filter { it.isDirectMember(player.uuid) && it.membership[player.uuid]?.username != player.username }
+            .forEach { group ->
+                mutate(group) {
+                    val membership = group.membership[player.uuid] ?: return@mutate GroupActionResult.Error.NOT_MEMBER
+                    group.membership[player.uuid] = membership.copy(username = player.username)
+                    GroupActionResult.Success
+                }
+            }
+    }
+
+    /**
+     * Apply [change] to the group while holding its tree's lock, then save it if the change succeeded. Another
+     * world may have deleted or replaced the group since it was looked up, so those groups aren't changed.
+     */
+    private fun mutate(
+        group: Group,
+        change: () -> GroupActionResult,
+    ): GroupActionResult = synchronized(group.topLevel) {
+        if (group.deleted || groups[group.uuid] !== group) return GroupActionResult.Error.NOT_FOUND
+
+        change().also { if (it == GroupActionResult.Success) save(group) }
+    }
+
+    /**
+     * Log [player]'s new pending invite to [group]. Call while holding the group's lock.
+     */
+    private fun logInvite(group: Group, player: UUID) {
+        val invite = group.invites[player] ?: return
+        inviteLog.enqueue(invite.id, InviteRecord(group.uuid, player, invite.copy()))
+    }
+
+    /**
+     * Run [change], which answers or withdraws [player]'s invite to [group], and log how it ended if it succeeded.
+     * Call while holding the group's lock.
+     */
+    private fun closeInvite(
+        group: Group,
+        player: UUID,
+        change: () -> GroupActionResult,
+        outcome: (InviteRecord) -> InviteRecord,
+    ): GroupActionResult {
+        val invite = group.invites[player]
+        return change().also { result ->
+            if (result == GroupActionResult.Success && invite != null) {
+                inviteLog.enqueue(invite.id, outcome(InviteRecord(group.uuid, player, invite.copy())))
+            }
+        }
+    }
+
+    /**
+     * Queue a snapshot of [group] for the database. Call while holding its lock, so the snapshot is consistent.
+     */
+    private fun save(group: Group) {
+        writes.enqueue(group.uuid, group.deepCopy())
+    }
+
+    /**
+     * A group's place among its siblings: its parent, or null at the top level, and its name in lower case.
+     */
+    private data class NameKey(val parent: UUID?, val name: String) {
+        companion object {
+            fun of(group: Group) = NameKey(group.parent, group.name.lowercase())
+        }
+    }
+}

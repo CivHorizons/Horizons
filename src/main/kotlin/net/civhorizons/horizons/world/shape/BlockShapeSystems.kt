@@ -8,8 +8,8 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 
 /**
  * Once a block is placed, any shaped block it touches, or that it is, takes the shape for its neighbours. The shaper

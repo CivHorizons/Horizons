@@ -1,0 +1,407 @@
+package net.civhorizons.horizons.groups
+
+import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
+import net.civhorizons.horizons.groups.data.GroupRepository
+import net.civhorizons.horizons.groups.data.GroupWriteDomain
+import net.civhorizons.horizons.groups.model.CreateGroupResult
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
+import net.civhorizons.horizons.metrics.testMetrics
+import org.junit.jupiter.api.Tag
+import java.util.UUID
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+@Tag("integration")
+class GroupsServiceTest {
+
+    private val alice = UUID.randomUUID()
+    private val bob = UUID.randomUUID()
+
+    private lateinit var writer: DatabaseWriter
+    private lateinit var service: GroupsService
+
+    @BeforeTest
+    fun setUp() {
+        TestDatabase.reset()
+        writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
+        service = GroupsService(
+            GroupRepository(TestDatabase.dataSource),
+            writer.register(GroupWriteDomain),
+            writer.register(GroupInviteWriteDomain),
+        )
+    }
+
+    /**
+     * A fresh service loaded from the database.
+     */
+    private fun reload(): GroupsService {
+        val other = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
+        return GroupsService(
+            GroupRepository(TestDatabase.dataSource),
+            other.register(GroupWriteDomain),
+            other.register(GroupInviteWriteDomain),
+        ).also { it.load() }
+    }
+
+    private fun create(creator: UUID, name: String): CreateGroupResult = service.createNewGroup(creator, "Player", name)
+
+    @Test
+    fun `a group name can only be taken once, ignoring case`() {
+        assertIs<CreateGroupResult.Created>(create(alice, "Icenia"))
+
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(bob, "icenia"))
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), create(alice, " ICENIA "))
+        assertEquals(1, service.getGroups().size)
+    }
+
+    @Test
+    fun `invalid group names are refused`() {
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, "Icenia/Vault"))
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, " "))
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME), create(alice, "New Icenia"))
+    }
+
+    @Test
+    fun `a deleted group's name is free again and both save`() {
+        val old = assertIs<CreateGroupResult.Created>(create(alice, "Pavia")).group
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, old.uuid))
+
+        val reused = assertIs<CreateGroupResult.Created>(create(bob, "Pavia")).group
+        assertTrue(writer.flushOnce())
+
+        val loaded = GroupRepository(TestDatabase.dataSource).loadAll()
+        assertTrue(loaded.getValue(old.uuid).deleted)
+        assertEquals("Pavia", loaded.getValue(reused.uuid).name)
+    }
+
+    // --- limit on top-level groups ---
+
+    private val limitReached = CreateGroupResult.Failed(GroupActionResult.Error.TOO_MANY_GROUPS)
+
+    /**
+     * Create top-level groups owned by [player] until they have as many as they can create.
+     */
+    private fun fillLimit(player: UUID): List<Group> =
+        List(service.maxTopLevelGroups) { created(create(player, "Town$it")) }
+
+    @Test
+    fun `a player at the limit can't create more top-level groups, but can create subgroups`() {
+        val towns = fillLimit(alice)
+
+        assertEquals(limitReached, create(alice, "Icenia"))
+        assertFalse(service.isNameTaken(null, "Icenia"))
+        assertIs<CreateGroupResult.Created>(service.createSubgroup(alice, towns.first().uuid, "Vault"))
+        assertIs<CreateGroupResult.Created>(create(bob, "Icenia"))
+    }
+
+    @Test
+    fun `subgroups and deleted groups don't count towards the limit`() {
+        val towns = fillLimit(alice)
+        created(service.createSubgroup(alice, towns.first().uuid, "Vault"))
+
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, towns.last().uuid))
+
+        assertIs<CreateGroupResult.Created>(create(alice, "Icenia"))
+        assertEquals(limitReached, create(alice, "Pavia"))
+    }
+
+    @Test
+    fun `groups a player was made Owner of count, and other memberships don't`() {
+        val icenia = created(create(bob, "Icenia"))
+        join(icenia, alice, "Admin")
+        val towns = fillLimit(alice)
+
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, towns.last().uuid))
+        assertEquals(GroupActionResult.Success, icenia.setRole(bob, alice, icenia.roles.first().uuid))
+
+        assertEquals(limitReached, create(alice, "Pavia"))
+    }
+
+    @Test
+    fun `a player over the limit keeps their groups`() {
+        val towns = fillLimit(alice)
+        val icenia = created(create(bob, "Icenia"))
+        join(icenia, alice, "Owner")
+
+        assertEquals(limitReached, create(alice, "Pavia"))
+        assertEquals((towns + icenia).toSet(), service.getGroups(alice).values.toSet())
+    }
+
+    // --- hierarchy ---
+
+    private fun subgroup(parent: Group, name: String): CreateGroupResult =
+        service.addGroup(Group(name = name, parent = parent.uuid))
+
+    private fun created(result: CreateGroupResult): Group = assertIs<CreateGroupResult.Created>(result).group
+
+    @Test
+    fun `subgroup names are unique among siblings only`() {
+        val icenia = created(create(alice, "Icenia"))
+        val pavia = created(create(bob, "Pavia"))
+        val roads = created(subgroup(icenia, "Roads"))
+
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NAME_TAKEN), subgroup(icenia, "ROADS"))
+        assertIs<CreateGroupResult.Created>(subgroup(pavia, "Roads"))
+        // A subgroup's name doesn't claim the top-level name
+        assertIs<CreateGroupResult.Created>(create(bob, "Roads"))
+        assertTrue(service.isNameTaken(icenia.uuid, "roads"))
+        assertEquals(listOf(roads), service.getChildren(icenia.uuid))
+    }
+
+    @Test
+    fun `a subgroup needs an active parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        service.deleteGroup(alice, icenia.uuid)
+
+        assertEquals(CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND), subgroup(icenia, "Roads"))
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND),
+            service.addGroup(Group(name = "Orphan", parent = UUID.randomUUID())),
+        )
+    }
+
+    @Test
+    fun `groups are found by path and know their path`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+
+        assertEquals(doors, service.findByPath("icenia/Vault/DOORS"))
+        assertEquals(icenia, service.findByPath("Icenia"))
+        assertNull(service.findByPath("Icenia/Doors"))
+        assertNull(service.findByPath("Vault"))
+        assertNull(service.findByPath("Icenia/Vault/"))
+        assertEquals("Icenia/Vault/Doors", doors.path)
+        assertEquals("Icenia", icenia.path)
+    }
+
+    @Test
+    fun `the tree saves and loads`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        created(subgroup(vault, "Doors"))
+        assertTrue(writer.flushOnce())
+
+        val reloaded = reload()
+        assertEquals(vault.uuid, reloaded.findByPath("Icenia/Vault/Doors")?.parent)
+        assertTrue(reloaded.isNameTaken(vault.uuid, "Doors"))
+    }
+
+    // --- shared roles ---
+
+    @Test
+    fun `a subgroup saves no roles and shares its top-level group's after loading`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        assertSame(icenia, doors.topLevel)
+        assertTrue(writer.flushOnce())
+
+        val roleRows = TestDatabase.dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT count(*) FROM group_role WHERE group_id = ANY(?)").use {
+                it.setArray(1, connection.createArrayOf("uuid", arrayOf(vault.uuid, doors.uuid)))
+                it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
+            }
+        }
+        assertEquals(0, roleRows)
+
+        val reloaded = reload()
+        val loadedDoors = reloaded.findByPath("Icenia/Vault/Doors")!!
+        assertSame(reloaded.findByPath("Icenia"), loadedDoors.topLevel)
+        assertEquals(listOf("Owner", "Admin", "Member"), loadedDoors.roles.map { it.name })
+    }
+
+    @Test
+    fun `a role's holders are counted across the tree`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val roads = created(subgroup(icenia, "Roads"))
+        val pavia = created(create(bob, "Pavia"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        val guard = icenia.roles.first { it.name == "Guard" }
+        val carol = UUID.randomUUID()
+        val asGuard = { name: String -> Group.GroupMembershipData(roles = setOf(guard.uuid), username = name) }
+        icenia.membership[bob] = asGuard("Bob")
+        vault.membership[bob] = asGuard("Bob")
+        vault.membership[carol] = asGuard("Carol")
+        roads.membership[alice] = asGuard("Alice")
+
+        // Bob counts once, and Roads is left out once it's deleted
+        assertEquals(3, service.membersWithRole(vault, guard.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, roads.uuid))
+        assertEquals(2, service.membersWithRole(icenia, guard.uuid))
+        assertEquals(0, service.membersWithRole(pavia, guard.uuid))
+    }
+
+    @Test
+    fun `deleting a role moves its holders across the tree to Member`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        val guard = icenia.roles.first { it.name == "Guard" }
+        vault.membership[bob] = Group.GroupMembershipData(roles = setOf(guard.uuid), username = "Bob")
+        assertTrue(writer.flushOnce())
+
+        assertEquals(GroupActionResult.Success, service.deleteRole(alice, icenia.uuid, guard.uuid))
+        assertEquals(icenia.memberRole(), vault.roleOf(bob))
+        assertTrue(writer.flushOnce())
+
+        val loadedVault = reload().findByPath("Icenia/Vault")!!
+        assertEquals(loadedVault.memberRole(), loadedVault.roleOf(bob))
+    }
+
+    // --- inherited memberships ---
+
+    @Test
+    fun `a player's groups include the subgroups they inherit, after loading too`() {
+        val icenia = created(create(alice, "Icenia"))
+        val bobAsMember = Group.GroupMembershipData(roles = setOf(icenia.memberRole()!!.uuid), username = "Bob")
+        val vault = Group(name = "Vault", parent = icenia.uuid).apply { membership[bob] = bobAsMember }
+        created(service.addGroup(vault))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        created(create(bob, "Pavia"))
+        assertTrue(writer.flushOnce())
+
+        val paths = { groups: GroupsService, player: UUID -> groups.getGroups(player).values.map { it.path }.toSet() }
+        assertEquals(setOf(icenia, vault, doors, roads), service.getGroups(alice).values.toSet())
+        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(service, bob))
+        assertEquals(setOf("Icenia/Vault", "Icenia/Vault/Doors", "Pavia"), paths(reload(), bob))
+    }
+
+    @Test
+    fun `joining a group closes invites to the subgroups below it`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        vault.invite(alice, bob, "Bob")
+        doors.invite(alice, bob, "Bob")
+        icenia.invite(alice, bob, "Bob")
+        roads.invite(alice, bob, "Bob")
+
+        assertEquals(GroupActionResult.Success, service.acceptInvite(bob, "Bob", vault.uuid))
+
+        assertTrue(vault.isDirectMember(bob))
+        assertFalse(doors.invites.containsKey(bob))
+        // Invites to the group itself, its parents and its siblings stay pending
+        assertTrue(icenia.invites.containsKey(bob))
+        assertTrue(roads.invites.containsKey(bob))
+    }
+
+    @Test
+    fun `joining a group drops memberships below it that add nothing, and keeps higher roles`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        val asRole = { name: String ->
+            Group.GroupMembershipData(roles = setOf(icenia.roles.first { it.name == name }.uuid), username = "Bob")
+        }
+        vault.membership[bob] = asRole("Member")
+        doors.membership[bob] = asRole("Member")
+        roads.membership[bob] = asRole("Admin")
+        icenia.invite(alice, bob, "Bob")
+
+        assertEquals(GroupActionResult.Success, service.acceptInvite(bob, "Bob", icenia.uuid))
+
+        assertFalse(vault.isDirectMember(bob))
+        assertFalse(doors.isDirectMember(bob))
+        assertTrue(roads.isDirectMember(bob))
+        assertEquals("Admin", roads.roleOf(bob)?.name)
+        assertTrue(writer.flushOnce())
+        assertFalse(reload().findByPath("Icenia/Vault")!!.isDirectMember(bob))
+    }
+
+    // --- creating and deleting subgroups ---
+
+    private fun join(group: Group, player: UUID, roleName: String = "Member") {
+        group.membership[player] = Group.GroupMembershipData(
+            roles = setOf(group.roles.first { it.name == roleName }.uuid),
+            username = "Player",
+        )
+    }
+
+    @Test
+    fun `creating a subgroup takes Manage Subgroups on the parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        val carol = UUID.randomUUID()
+        join(icenia, bob)
+
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.NO_PERMISSION),
+            service.createSubgroup(bob, icenia.uuid, "Roads"),
+        )
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.NOT_FOUND),
+            service.createSubgroup(carol, icenia.uuid, "Roads"),
+        )
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.INVALID_NAME),
+            service.createSubgroup(alice, icenia.uuid, "Roads/East"),
+        )
+
+        val roads = created(service.createSubgroup(alice, icenia.uuid, "Roads"))
+        assertEquals(icenia, roads.parentGroup)
+        assertTrue(roads.membership.isEmpty())
+        assertTrue(roads.isMember(bob))
+    }
+
+    @Test
+    fun `subgroups nest two levels below the top-level group`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
+
+        assertEquals(2, doors.depth)
+        assertEquals(
+            CreateGroupResult.Failed(GroupActionResult.Error.TOO_DEEP),
+            service.createSubgroup(alice, doors.uuid, "Hinges"),
+        )
+    }
+
+    @Test
+    fun `deleting a group deletes the subgroups below it and frees their names`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
+        val roads = created(service.createSubgroup(alice, icenia.uuid, "Roads"))
+
+        assertEquals(GroupActionResult.Success, service.deleteGroup(alice, vault.uuid))
+        assertTrue(vault.deleted && doors.deleted)
+        assertFalse(icenia.deleted || roads.deleted)
+        assertNull(service.findByPath("Icenia/Vault/Doors"))
+        assertIs<CreateGroupResult.Created>(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        assertTrue(writer.flushOnce())
+
+        val reloaded = reload()
+        assertTrue(reloaded.getGroup(doors.uuid)!!.deleted)
+        val paths = reloaded.getGroups(alice).values.map { it.path }.toSet()
+        assertEquals(setOf("Icenia", "Icenia/Roads", "Icenia/Vault"), paths)
+    }
+
+    @Test
+    fun `a subgroup is deleted by whoever manages subgroups on its parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(service.createSubgroup(alice, icenia.uuid, "Vault"))
+        val doors = created(service.createSubgroup(alice, vault.uuid, "Doors"))
+        icenia.createRole(alice, "Keeper")
+        val keeper = icenia.roles.first { it.name == "Keeper" }
+        icenia.setRolePermission(alice, keeper.uuid, Permission.MANAGE_SUBGROUPS, true)
+        join(vault, bob, "Keeper")
+
+        assertEquals(GroupActionResult.Error.NO_PERMISSION, service.deleteGroup(bob, vault.uuid))
+        assertEquals(GroupActionResult.Success, service.deleteGroup(bob, doors.uuid))
+        assertFalse(vault.deleted)
+    }
+}

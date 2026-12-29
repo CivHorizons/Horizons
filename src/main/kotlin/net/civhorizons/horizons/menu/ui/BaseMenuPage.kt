@@ -13,7 +13,6 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.menu.MenuModule
-import net.civhorizons.horizons.menu.menuTranslation
 
 /**
  * A page shown inside the full-screen Horizons menu: a bar of tabs across the top, a #Status line under it,

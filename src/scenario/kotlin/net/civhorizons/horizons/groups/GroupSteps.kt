@@ -1,8 +1,11 @@
 package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.Group.GroupRole
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.CreateGroupResult
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.ScenarioContext
@@ -10,12 +13,13 @@ import net.civhorizons.puppet.scenario.ScenarioContext
 /**
  * Scenario steps for groups.
  *
- * The setup steps change groups directly, through the groups API, as the menu would. The menu steps click through it.
+ * The setup steps change groups directly, through the groups service, as the menu would. The menu steps click through
+ * it.
  */
 @Suppress("TooManyFunctions")
 interface GroupSteps : ScenarioContext {
 
-    val groups: GroupsAPI get() = Horizons.instance.groupsModule.api
+    val groups: GroupsService get() = Horizons.instance.groupsModule.service
 
     /**
      * Create a group, then invite each of [members], who accept. The group is deleted when the scenario ends.

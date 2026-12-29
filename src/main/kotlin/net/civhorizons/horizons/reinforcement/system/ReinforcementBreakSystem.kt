@@ -8,11 +8,9 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
 
 /**
  * The final break of a block by an entity.
@@ -45,24 +43,15 @@ class ReinforcementBreakSystem(
 
         val location = service.store.locate(event.chunkGrid, event.targetBlock) ?: return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType())
-        if (location.isLoading) {
+        service.changeRefusal(location, playerRef?.uuid)?.let {
             event.isCancelled = true
-            playerRef?.sendMessage(reinforcementTranslation("loading"))
-            return
-        }
-        val existing = service.store.get(location) ?: return
-
-        val group = service.groupsApi.getGroup(existing.group)
-        val bypass = playerRef != null && service.players[playerRef.uuid].bypass
-
-        if (playerRef != null && ReinforcementRules.canBypass(group, playerRef.uuid, bypass)) {
-            service.store.remove(location)
-            service.refund(commandBuffer, chunk, index, existing.material, playerRef)
+            // A player without bypass breaking it in creative, replacing it, or picking it up.
+            playerRef?.sendMessage(it)
             return
         }
 
-        event.isCancelled = true
-        // A player without bypass breaking it in creative, replacing it, or picking it up.
-        playerRef?.sendMessage(reinforcementTranslation("break.reinforced"))
+        playerRef?.let { service.builders.startBuilding(event.chunkGrid.world, it) }
+        val removed = service.store.remove(location) ?: return
+        service.refund(commandBuffer, chunk, index, removed.material, playerRef)
     }
 }

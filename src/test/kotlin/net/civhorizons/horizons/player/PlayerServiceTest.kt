@@ -1,8 +1,11 @@
 package net.civhorizons.horizons.player
 
-import net.civhorizons.horizons.database.DatabaseWriter
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.player.data.HorizonsPlayer
+import net.civhorizons.horizons.player.data.PlayerRepository
+import net.civhorizons.horizons.player.data.PlayerWriteDomain
 import org.junit.jupiter.api.Tag
 import java.util.UUID
 import kotlin.test.BeforeTest

@@ -2,6 +2,8 @@ package net.civhorizons.horizons.surveillance
 
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
+import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.model.LogEntry
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
 import java.util.concurrent.CompletableFuture

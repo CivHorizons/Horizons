@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet
+import net.civhorizons.horizons.reinforcement.model.Protection
 import net.civhorizons.horizons.util.BlockPos
 import java.util.UUID
 
@@ -14,19 +15,22 @@ import java.util.UUID
  *
  * Postgres holds the reinforcements; this is the live copy for a loaded section. It's never saved with the chunk.
  * Each section starts [State.LOADING] and becomes [State.READY] once
- * [net.civhorizons.horizons.reinforcement.ReinforcementLoader] has filled it. While loading, nothing is known about
- * its blocks, so every block in it must be treated as protected.
+ * [net.civhorizons.horizons.reinforcement.data.ReinforcementLoader] has filled it. While loading, nothing is known
+ * about its blocks, so every block in it must be treated as protected.
  *
  * Added to sections by [net.civhorizons.horizons.reinforcement.system.EnsureReinforcementSectionSystem].
  *
- * Not thread safe. Only touch this on the world thread.
+ * Not thread safe, apart from [protectionOf]. Only touch the rest on the world thread.
  */
-class BlockReinforcementSection(var state: State = State.LOADING) : Component<ChunkStore> {
+class BlockReinforcementSection(state: State = State.LOADING) : Component<ChunkStore> {
 
     enum class State {
         LOADING,
         READY,
     }
+
+    var state: State = state
+        private set
 
     private var reinforcements: Short2ObjectMap<BlockReinforcement>? = null
 
@@ -47,12 +51,25 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
      */
     operator fun get(x: Int, y: Int, z: Int): BlockReinforcement? = reinforcements?.get(key(x, y, z))
 
+    /**
+     * Whether the block at world coordinates [x], [y], [z] is reinforced. Safe on any thread, for the parts of the
+     * game that tick off the world thread. Everything that changes the reinforcements takes the same lock.
+     */
+    @Synchronized
+    fun protectionOf(x: Int, y: Int, z: Int): Protection = when {
+        isLoading -> Protection.LOADING
+        get(x, y, z) != null -> Protection.REINFORCED
+        else -> Protection.NONE
+    }
+
+    @Synchronized
     fun put(x: Int, y: Int, z: Int, reinforcement: BlockReinforcement) {
         val map = reinforcements ?: Short2ObjectOpenHashMap<BlockReinforcement>().also { reinforcements = it }
         map.put(key(x, y, z), reinforcement)
         if (reinforcement.isDamaged) markCracked(x, y, z)
     }
 
+    @Synchronized
     fun remove(x: Int, y: Int, z: Int): BlockReinforcement? {
         val map = reinforcements ?: return null
         val removed = map.remove(key(x, y, z))
@@ -89,6 +106,7 @@ class BlockReinforcementSection(var state: State = State.LOADING) : Component<Ch
     /**
      * Replace the contents with what was loaded, keyed by world position, and mark the section ready.
      */
+    @Synchronized
     fun fill(entries: Map<BlockPos, BlockReinforcement>) {
         reinforcements = null
         cracks = null

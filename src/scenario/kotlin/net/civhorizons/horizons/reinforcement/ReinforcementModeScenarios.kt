@@ -6,7 +6,6 @@ import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
@@ -22,6 +21,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_R
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.REINFORCE_DONE
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite

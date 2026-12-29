@@ -4,7 +4,7 @@ import com.hypixel.hytale.server.core.command.system.CommandSender
 import com.hypixel.hytale.server.core.command.system.ParseResult
 import com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType
 import com.hypixel.hytale.server.core.command.system.suggestion.SuggestionResult
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 
 /**

@@ -7,16 +7,14 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Kind
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
-import net.civhorizons.horizons.groups.GroupActionResult
-import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.Group.GroupRole
-import net.civhorizons.horizons.groups.Group.GroupRole.Kind
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
-import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
 /**
@@ -39,7 +37,7 @@ class GroupRoleEditPage(
         commands.set("#BackButton.Text", groupsTranslation("ui.common.back"))
         events.bindAction("#BackButton", BACK)
 
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         val role = group?.findRole(roleUuid)
         if (group == null || role == null) {
             commands.set("#Body.Visible", false)
@@ -84,13 +82,14 @@ class GroupRoleEditPage(
             commands.set("$row #Description.Text", groupsTranslation("permission.$key.description"))
             commands.set("$row #CheckBox.Value", granted)
             commands.set("$row #CheckBox.Disabled", !editable)
-            // Bound even when disabled: if the client toggles anyway, the API rejects it and the refresh snaps it back
+            // Bound even when disabled: if the client toggles anyway, the service rejects it and the refresh snaps it
+            // back
             events.bindValueChanged("$row #CheckBox", TOGGLE, permission.name)
         }
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
@@ -110,14 +109,14 @@ class GroupRoleEditPage(
     }
 
     private fun rename(name: String) {
-        val result = groupsApi.renameRole(playerRef, selectedGroup, roleUuid, name)
+        val result = groupsService.renameRole(playerRef, selectedGroup, roleUuid, name)
         refresh(result.toMessage { groupsTranslation("ui.roleedit.renamed").param("role", name.trim()) })
     }
 
     private fun toggle(role: GroupRole, permission: Permission) {
         // Flip the stored value rather than trusting the client's checkbox state
         val granted = role.permissions[permission] != true
-        val result = groupsApi.setRolePermission(playerRef, selectedGroup, roleUuid, permission, granted)
+        val result = groupsService.setRolePermission(playerRef, selectedGroup, roleUuid, permission, granted)
         // Refresh either way so a rejected toggle snaps the checkbox back
         refresh((result as? GroupActionResult.Error)?.toMessage())
     }

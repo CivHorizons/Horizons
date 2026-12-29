@@ -8,16 +8,17 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.MaterialConfig
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.State
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.State
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
+import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
 
 /**
@@ -99,9 +100,7 @@ class ReinforcementDamageSystem(
         commandBuffer: CommandBuffer<EntityStore>,
         playerRef: PlayerRef?,
     ) {
-        val group = service.groupsApi.getGroup(existing.group)
-        val bypass = playerRef != null && service.players[playerRef.uuid].bypass
-        if (playerRef != null && ReinforcementRules.canBypass(group, playerRef.uuid, bypass)) {
+        if (service.canBypass(existing.group, playerRef?.uuid)) {
             // Let the member mine it like any other block, [[ReinforcementBreakSystem]] removes the reinforcement
             return
         }
@@ -143,7 +142,7 @@ class ReinforcementDamageSystem(
         @Suppress("ReturnCount")
         private fun reinforceNew(materialId: String, material: MaterialConfig) {
             val groupUuid = state.group
-            val group = groupUuid?.let(service.groupsApi::getActiveGroup)
+            val group = groupUuid?.let(service.groupsService::getActiveGroup)
             if (groupUuid == null || group == null) {
                 playerRef.sendMessage(reinforcementTranslation("error.nogroup"))
                 return
@@ -152,7 +151,8 @@ class ReinforcementDamageSystem(
                 playerRef.sendMessage(reinforcementTranslation("error.nopermission").param("group", group.path))
                 return
             }
-            service.store.refusal(location, location.blockType?.id, playerRef)?.let {
+            val footprint = location.grid.footprintAt(location.origin)
+            service.hooks.reinforceRefusal(location.grid, footprint, playerRef.uuid)?.let {
                 playerRef.sendMessage(it)
                 return
             }
@@ -171,7 +171,7 @@ class ReinforcementDamageSystem(
         // Upgrading, downgrading, or topping up a block already reinforced to a group the player can reinforce to
         @Suppress("ReturnCount")
         private fun replace(existing: BlockReinforcement, materialId: String, material: MaterialConfig) {
-            val group = service.groupsApi.getGroup(existing.group)
+            val group = service.groupsService.getGroup(existing.group)
             if (!ReinforcementRules.canReinforce(group, playerRef.uuid)) {
                 playerRef.sendMessage(reinforcementTranslation("reinforce.alreadyreinforced"))
                 return

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
+import net.civhorizons.horizons.menu.ui.MenuTab
 
 /**
  * The Horizons menu: a full-screen page with a tab per module, opened with its own key or a module's command.

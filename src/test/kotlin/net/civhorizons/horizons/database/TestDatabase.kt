@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.database
 
 import com.zaxxer.hikari.HikariDataSource
+import net.civhorizons.horizons.database.sql.Postgres
 import net.civhorizons.horizons.metrics.testMetrics
 import org.testcontainers.postgresql.PostgreSQLContainer
 

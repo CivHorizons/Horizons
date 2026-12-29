@@ -10,11 +10,13 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.aegis.AegisAction
 import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.aegis.model.AegisAction
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
+import net.civhorizons.horizons.util.footprint
+import net.civhorizons.horizons.util.refuse
 
 /**
  * Aegis fields stop non-members placing blocks inside them. Runs before reinforcement, so
@@ -40,8 +42,8 @@ class AegisPlaceSystem(
     ) {
         if (event.isCancelled || !event.chunkGrid.isMainChunkGrid) return
         val playerRef = chunk.getComponent(index, PlayerRef.getComponentType()) ?: return
-        val stopped = service.stop(event.chunkGrid, event.targetBlock, playerRef.uuid, AegisAction.PLACE) ?: return
-        event.isCancelled = true
-        playerRef.sendMessage(service.stoppedMessage(stopped, AegisAction.PLACE))
+        val refusal = service.refusal(event.chunkGrid, event.footprint(), playerRef.uuid, AegisAction.PLACE) ?: return
+        event.refuse()
+        playerRef.sendMessage(refusal)
     }
 }

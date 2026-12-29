@@ -17,9 +17,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.command.GroupArgType
 import net.civhorizons.horizons.menu.MenuModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
-import net.civhorizons.horizons.reinforcement.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.reinforcementTranslation
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.itemName
 
 /**
@@ -265,7 +265,7 @@ private class ModeSwitch(
     private fun activate(store: Store<EntityStore>, ref: Ref<EntityStore>, playerRef: PlayerRef) {
         val state = service.players[playerRef.uuid]
         val needsGroup = mode == Mode.FORTIFY || mode == Mode.REINFORCE
-        val group = state.group?.let(service.groupsApi::getActiveGroup)
+        val group = state.group?.let(service.groupsService::getActiveGroup)
         if (needsGroup && group == null) {
             playerRef.sendMessage(reinforcementTranslation("error.nogroup"))
             menu.open(ref, store, playerRef, ReinforcementModule.MENU_TAB)

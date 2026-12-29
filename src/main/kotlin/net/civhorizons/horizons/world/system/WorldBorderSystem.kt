@@ -16,7 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.core.util.EventTitleUtil
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.world.WorldConfig
-import net.civhorizons.horizons.world.worldTranslation
+import net.civhorizons.horizons.world.ui.worldTranslation
 import org.joml.Vector3d
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

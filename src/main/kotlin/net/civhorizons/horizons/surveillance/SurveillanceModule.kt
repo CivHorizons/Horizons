@@ -3,9 +3,14 @@ package net.civhorizons.horizons.surveillance
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
-import net.civhorizons.horizons.menu.MenuTab
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
+import net.civhorizons.horizons.menu.ui.MenuTab
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
+import net.civhorizons.horizons.surveillance.data.SurveillanceBlockWriteDomain
+import net.civhorizons.horizons.surveillance.data.SurveillanceLoader
+import net.civhorizons.horizons.surveillance.data.SurveillanceLogWriteDomain
+import net.civhorizons.horizons.surveillance.data.SurveillanceMuteWriteDomain
+import net.civhorizons.horizons.surveillance.data.SurveillanceRepository
 import net.civhorizons.horizons.surveillance.system.EnsureSurveillanceSectionSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceBreakSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceContainerSystem
@@ -14,7 +19,9 @@ import net.civhorizons.horizons.surveillance.system.SurveillanceEntrySystem
 import net.civhorizons.horizons.surveillance.system.SurveillancePlaceSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceSectionLoadSystem
 import net.civhorizons.horizons.surveillance.system.SurveillanceUseSystem
+import net.civhorizons.horizons.surveillance.task.SurveillanceCleanup
 import net.civhorizons.horizons.surveillance.ui.SurveillanceTabPage
+import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
 
 /**
  * Sentries and Sentinels: reinforced blocks that alert their group when someone comes near, and for Sentinels, log
@@ -55,7 +62,7 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         horizons.chunkStoreRegistry.registerSystem(EnsureSurveillanceSectionSystem(sectionType))
         horizons.chunkStoreRegistry.registerSystem(SurveillanceSectionLoadSystem(sectionType, loader))
 
-        val reinforcements = horizons.reinforcementModule.service.store
+        val reinforcement = horizons.reinforcementModule.service
         service = SurveillanceService(
             sectionType,
             blockWrites,
@@ -63,12 +70,12 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
             muteWrites,
             repository,
             database.loaderExecutor,
-            horizons.groupsModule.api,
-            reinforcements,
+            horizons.groupsModule.service,
+            reinforcement.store,
             config,
         )
         service.loadMutes(repository.loadMutes())
-        reinforcements.addListener(service)
+        reinforcement.hooks.addListener(service)
 
         val systemMetrics = horizons.metricsModule.systemMetrics
         val entry = SurveillanceEntrySystem(service)

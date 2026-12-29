@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.aegis
 
+import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.puppet.scenario.pos
 
 /**

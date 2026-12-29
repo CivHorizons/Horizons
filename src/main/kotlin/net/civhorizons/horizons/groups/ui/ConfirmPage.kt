@@ -10,7 +10,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import java.util.UUID
-import net.civhorizons.horizons.groups.groupsTranslation
 
 typealias PageAction = (Ref<EntityStore>, Store<EntityStore>) -> Unit
 

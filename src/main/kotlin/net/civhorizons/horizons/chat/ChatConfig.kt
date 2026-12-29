@@ -3,6 +3,7 @@ package net.civhorizons.horizons.chat
 import com.hypixel.hytale.codec.Codec
 import com.hypixel.hytale.codec.KeyedCodec
 import com.hypixel.hytale.codec.builder.BuilderCodec
+import net.civhorizons.horizons.chat.task.Announcements
 
 class ChatConfig(
     var announcements: Announcements = Announcements(),

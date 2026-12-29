@@ -10,15 +10,15 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedEntityEventSystem
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedEntityEventSystem
 import net.civhorizons.horizons.reinforcement.system.ReinforcementPlaceSystem
-import net.civhorizons.horizons.surveillance.LogAction
-import net.civhorizons.horizons.surveillance.LogDetail
-import net.civhorizons.horizons.surveillance.SurveillanceKind
 import net.civhorizons.horizons.surveillance.SurveillanceService
-import net.civhorizons.horizons.surveillance.displayName
-import net.civhorizons.horizons.surveillance.surveillanceTranslation
+import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.model.LogDetail
+import net.civhorizons.horizons.surveillance.model.SurveillanceKind
+import net.civhorizons.horizons.surveillance.ui.displayName
+import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
 import org.joml.Vector3i
 
 /**

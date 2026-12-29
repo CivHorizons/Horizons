@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.HorizonsScenarioContext
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.PageView

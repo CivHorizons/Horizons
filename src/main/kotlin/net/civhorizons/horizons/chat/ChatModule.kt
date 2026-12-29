@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.chat.command.GroupChatCommand
+import net.civhorizons.horizons.chat.event.LocalChatListener
+import net.civhorizons.horizons.chat.task.Announcements
 
 class ChatModule(horizons: Horizons) : HorizonsModule(horizons) {
 
@@ -14,20 +16,20 @@ class ChatModule(horizons: Horizons) : HorizonsModule(horizons) {
         private set
 
     override fun setup() {
-        val groupChat = GroupChat(horizons.groupsModule.api)
+        val chatService = ChatService(horizons.groupsModule.service)
         val localChatListener = LocalChatListener()
         horizons.eventRegistry.registerAsyncGlobal<String, PlayerChatEvent>(PlayerChatEvent::class.java) { future ->
             future.thenApply { event ->
                 // Chat goes to the sender's focused group, or stays local
-                if (!groupChat.onPlayerChat(event)) localChatListener.onPlayerChat(event)
+                if (!chatService.onPlayerChat(event)) localChatListener.onPlayerChat(event)
                 event
             }
         }
         horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
-            groupChat.unfocus(it.playerRef)
+            chatService.unfocus(it.playerRef)
         }
 
-        horizons.commandRegistry.registerCommand(GroupChatCommand(groupChat))
+        horizons.commandRegistry.registerCommand(GroupChatCommand(chatService))
 
         announcements = Announcements(config.announcements)
         announcements.start(horizons.taskRegistry)

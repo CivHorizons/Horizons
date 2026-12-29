@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.protocol.SoundCategory
+import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.inventory.ItemStack
@@ -12,14 +13,24 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil
 import com.hypixel.hytale.server.core.universe.world.SoundUtil
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.reinforcement.ReinforcementStore.Location
+import net.civhorizons.horizons.groups.GroupsService
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
+import net.civhorizons.horizons.reinforcement.connected.Builders
+import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
+import net.civhorizons.horizons.reinforcement.model.Protection
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
+import net.civhorizons.horizons.reinforcement.ui.ReinforcementEffects
+import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.itemName
 import org.joml.Vector3d
+import org.joml.Vector3i
 import java.util.UUID
 import kotlin.math.ceil
 
@@ -30,10 +41,13 @@ import kotlin.math.ceil
 @Suppress("TooManyFunctions")
 class ReinforcementService(
     val store: ReinforcementStore,
-    val groupsApi: GroupsAPI,
+    val hooks: ReinforcementHooks,
+    val groupsService: GroupsService,
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
 ) {
+
+    val builders = Builders()
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
@@ -45,10 +59,59 @@ class ReinforcementService(
         return !location.isEmpty && blockType.id !in config.nonReinforceableBlocks
     }
 
+    // For each of these, null for the player is something that isn't one, which no group lets through
+
+    /**
+     * Whether [player] breaks blocks reinforced to [group] as if they weren't reinforced.
+     */
+    fun canBypass(group: UUID, player: UUID?): Boolean =
+        player != null && ReinforcementRules.canBypass(groupsService.getGroup(group), player, players[player].bypass)
+
+    /**
+     * Why [player] may not open or use the block at [position], or null if its reinforcement doesn't stop them.
+     */
+    fun useRefusal(grid: ChunkGrid, position: Vector3i, player: UUID?): Message? =
+        locate(grid, position)?.let { location ->
+            refusal(location, "use.locked") {
+                player != null && ReinforcementRules.canAccess(groupsService.getGroup(it.group), player)
+            }
+        }
+
+    /**
+     * Why [player] may not change the block at [position] in one go, or null if its reinforcement doesn't stop them.
+     */
+    fun changeRefusal(grid: ChunkGrid, position: Vector3i, player: UUID?): Message? =
+        locate(grid, position)?.let { changeRefusal(it, player) }
+
+    /**
+     * The same for the block at [location].
+     */
+    fun changeRefusal(location: Location, player: UUID?): Message? =
+        refusal(location, "break.reinforced") { canBypass(it.group, player) }
+
+    private fun locate(grid: ChunkGrid, position: Vector3i): Location? =
+        if (grid.isMainChunkGrid) store.locate(grid, position) else null
+
+    @Suppress("ReturnCount")
+    private fun refusal(location: Location, reason: String, isAllowed: (BlockReinforcement) -> Boolean): Message? {
+        if (location.isLoading) return reinforcementTranslation("loading")
+        val existing = store.get(location) ?: return null
+        return if (isAllowed(existing)) null else reinforcementTranslation(reason)
+    }
+
+    /**
+     * Why [builder] may not make the block at [position] grow into [gained], or null if no other module stops them.
+     * Null for [builder] is a change no player is known to have caused.
+     */
+    fun growthRefusal(grid: ChunkGrid, position: Vector3i, gained: Set<Vector3i>, builder: UUID?): Message? {
+        val isReinforced = store.protectionAt(grid, position.x, position.y, position.z) != Protection.NONE
+        return hooks.growthRefusal(grid, gained, builder, isReinforced)
+    }
+
     /**
      * The active groups [player] can reinforce to, sorted by path.
      */
-    fun reinforceableGroups(player: UUID): List<Group> = groupsApi.getGroups().values
+    fun reinforceableGroups(player: UUID): List<Group> = groupsService.getGroups().values
         .filter { ReinforcementRules.canReinforce(it, player) }
         .sortedBy { it.path.lowercase() }
 
@@ -103,6 +166,11 @@ class ReinforcementService(
             .countItemStacks { it.itemId == itemId }
 
     /**
+     * Whether players get [itemId] back when they take away a reinforcement made with it.
+     */
+    fun refunds(itemId: String): Boolean = config.material(itemId)?.refund == true
+
+    /**
      * Give one [itemId] back, if the material refunds. Anything that doesn't fit is lost, and the player is told.
      */
     fun refund(
@@ -112,7 +180,7 @@ class ReinforcementService(
         itemId: String,
         playerRef: PlayerRef?,
     ) {
-        if (config.material(itemId)?.refund != true) return
+        if (!refunds(itemId)) return
         val inventory = InventoryComponent.getCombined(
             commandBuffer, chunk, index, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
         )
@@ -140,7 +208,7 @@ class ReinforcementService(
      * Describe a reinforcement for info mode.
      */
     fun describe(reinforcement: BlockReinforcement) = reinforcementTranslation("info.reinforced")
-        .param("group", groupsApi.getGroup(reinforcement.group)?.path ?: "?")
+        .param("group", groupsService.getGroup(reinforcement.group)?.path ?: "?")
         .param("material", itemName(reinforcement.material))
         .param("health", ceil(reinforcement.health).toInt())
         .param("max", ceil(reinforcement.maxHealth).toInt())

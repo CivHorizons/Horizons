@@ -5,14 +5,24 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.database.DatabaseWriter
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.GroupsAPI
-import net.civhorizons.horizons.reinforcement.ReinforcementListener
-import net.civhorizons.horizons.reinforcement.ReinforcementStore
+import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.GroupsService
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
-import net.civhorizons.horizons.surveillance.SurveillanceRules.State
+import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.reinforcement.hook.ReinforcementListener
 import net.civhorizons.horizons.surveillance.component.SurveillanceSection
+import net.civhorizons.horizons.surveillance.data.ListedBlock
+import net.civhorizons.horizons.surveillance.data.SurveillanceRepository
+import net.civhorizons.horizons.surveillance.model.LogAction
+import net.civhorizons.horizons.surveillance.model.LogEntry
+import net.civhorizons.horizons.surveillance.model.Mute
+import net.civhorizons.horizons.surveillance.model.SurveillanceBlock
+import net.civhorizons.horizons.surveillance.model.SurveillanceChange
+import net.civhorizons.horizons.surveillance.model.SurveillanceKind
+import net.civhorizons.horizons.surveillance.model.SurveillanceRules
+import net.civhorizons.horizons.surveillance.model.SurveillanceRules.State
+import net.civhorizons.horizons.surveillance.ui.surveillanceTranslation
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.BlockPos
 import net.civhorizons.horizons.util.SectionPos
@@ -35,7 +45,7 @@ class SurveillanceService(
     private val muteWrites: DatabaseWriter.Channel<Mute, Boolean>,
     private val repository: SurveillanceRepository,
     private val executor: Executor,
-    val groupsApi: GroupsAPI,
+    val groupsService: GroupsService,
     val reinforcements: ReinforcementStore,
     val config: SurveillanceConfig,
 ) : ReinforcementListener {
@@ -119,7 +129,7 @@ class SurveillanceService(
     fun isLoading(location: ReinforcementStore.Location): Boolean =
         location.grid.store.getComponent(location.sectionRef, sectionType)?.isLoading ?: true
 
-    fun group(block: SurveillanceBlock): Group? = groupsApi.getGroup(block.group)
+    fun group(block: SurveillanceBlock): Group? = groupsService.getGroup(block.group)
 
     fun state(block: SurveillanceBlock, now: Long = System.currentTimeMillis()): State =
         SurveillanceRules.state(block, group(block), now, config)

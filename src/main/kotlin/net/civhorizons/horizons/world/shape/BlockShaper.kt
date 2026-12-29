@@ -2,9 +2,9 @@ package net.civhorizons.horizons.world.shape
 
 import com.hypixel.hytale.protocol.BlockMaterial
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations
-import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
+import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.util.setState
 import org.joml.Vector3i
 import java.util.concurrent.ConcurrentHashMap
 
@@ -32,34 +32,28 @@ class BlockShaper {
      */
     fun reshapeAround(grid: ChunkGrid, position: Vector3i) {
         if (shaped.isEmpty()) return
-        val (x, y, z) = Triple(position.x, position.y, position.z)
+        val changed = Vector3i(position)
         grid.world.execute {
-            reshape(grid, x, y, z)
+            reshape(grid, changed)
             // The blocks whose faces touch it
-            BlockFace.entries.forEach { reshape(grid, x - it.dx, y - it.dy, z - it.dz) }
+            BlockFace.entries.forEach { reshape(grid, Vector3i(changed).sub(it.dx, it.dy, it.dz)) }
         }
     }
 
     @Suppress("ReturnCount")
-    private fun reshape(grid: ChunkGrid, x: Int, y: Int, z: Int) {
-        val sectionRef = grid.getChunkSectionReferenceAtBlock(x, y, z)?.takeIf { it.isValid } ?: return
-        val current = blockAt(grid, x, y, z) ?: return
+    private fun reshape(grid: ChunkGrid, position: Vector3i) {
+        val current = grid.blockTypeAt(position) ?: return
         val baseId = baseBlockId(current.id) ?: return
         if (baseId !in shaped) return
         val base = BlockType.getAssetMap().getAsset(baseId) ?: return
 
-        val covered = BlockFace.entries.filter { isSolid(blockAt(grid, x + it.dx, y + it.dy, z + it.dz)) }.toSet()
+        val covered = BlockFace.entries
+            .filter { isSolid(grid.blockTypeAt(Vector3i(position).add(it.dx, it.dy, it.dz))) }
+            .toSet()
         val state = FaceShape.stateFor(covered)
         val currentState = if (current.isState) base.getStateForBlock(current) else FaceShape.OPEN
         if (state == currentState) return
-        BlockOperations.setBlockInteractionState(grid, sectionRef, x, y, z, current, state, false)
-    }
-
-    private fun blockAt(grid: ChunkGrid, x: Int, y: Int, z: Int): BlockType? {
-        val blocks = grid.getChunkSectionReferenceAtBlock(x, y, z)
-            ?.takeIf { it.isValid }
-            ?.let { grid.store.getComponent(it, BlockSection.getComponentType()) }
-        return blocks?.let { BlockType.getAssetMap().getAsset(it.get(x, y, z)) }
+        grid.setState(position, current, state)
     }
 
     private fun isSolid(type: BlockType?): Boolean =

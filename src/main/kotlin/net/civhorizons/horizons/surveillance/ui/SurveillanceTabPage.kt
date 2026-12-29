@@ -8,17 +8,14 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindValueChanged
-import net.civhorizons.horizons.surveillance.ListedBlock
 import net.civhorizons.horizons.surveillance.SurveillanceModule
-import net.civhorizons.horizons.surveillance.SurveillanceRules
 import net.civhorizons.horizons.surveillance.SurveillanceService
-import net.civhorizons.horizons.surveillance.displayText
-import net.civhorizons.horizons.surveillance.shortName
-import net.civhorizons.horizons.surveillance.surveillanceTranslation
+import net.civhorizons.horizons.surveillance.data.ListedBlock
+import net.civhorizons.horizons.surveillance.model.SurveillanceRules
 import java.util.UUID
 
 /**
@@ -158,7 +155,7 @@ class SurveillanceTabPage(playerRef: PlayerRef, status: Message? = null) :
     private fun readableGroups(): List<Group> = playerGroups()
         .filter { SurveillanceRules.canOpen(it, playerRef.uuid) }
 
-    private fun playerGroups(): List<Group> = service.groupsApi.getGroups(playerRef.uuid).values
+    private fun playerGroups(): List<Group> = service.groupsService.getGroups(playerRef.uuid).values
         .filter { !it.deleted }
         .sortedBy { it.path.lowercase() }
 

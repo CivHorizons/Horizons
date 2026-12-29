@@ -4,6 +4,8 @@ import com.zaxxer.hikari.HikariDataSource
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
+import net.civhorizons.horizons.database.sql.Postgres
+import net.civhorizons.horizons.database.writer.DatabaseWriter
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
@@ -38,13 +40,13 @@ class DatabaseModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     override fun setup() {
         val config = config
-        val metricsApi = horizons.metricsModule.api
-        sectionLoadMetrics = SectionLoadMetrics(metricsApi)
-        pool = Postgres.createPool(config, metricsApi)
+        val metricsService = horizons.metricsModule.service
+        sectionLoadMetrics = SectionLoadMetrics(metricsService)
+        pool = Postgres.createPool(config, metricsService)
         Postgres.migrate(pool)
 
         loaderExecutor = Executors.newFixedThreadPool(LOADER_THREADS, numberedThreads("Horizons-DatabaseLoader"))
-        writer = DatabaseWriter(pool, config.flushIntervalMs.toLong(), metricsApi) { message, cause ->
+        writer = DatabaseWriter(pool, config.flushIntervalMs.toLong(), metricsService) { message, cause ->
             LOGGER.atSevere().withCause(cause).log(message)
         }.also { it.start() }
         LOGGER.atInfo().log("Connected to ${config.resolvedUrl()}")

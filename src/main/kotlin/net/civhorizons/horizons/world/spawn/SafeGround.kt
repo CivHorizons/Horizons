@@ -9,11 +9,13 @@ import com.hypixel.hytale.server.core.asset.type.fluid.Fluid
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk
 import com.hypixel.hytale.server.core.universe.world.chunk.heightmap.HeightmapColumn
-import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import com.hypixel.hytale.server.core.universe.world.storage.GetChunkFlags
+import net.civhorizons.horizons.util.blockTypeAt
+import net.civhorizons.horizons.util.sectionAt
+import org.joml.Vector3i
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -84,11 +86,10 @@ class SafeGround(private val world: World) {
     }
 
     private fun isHarmless(column: BlockColumn, y: Int, material: BlockMaterial): Boolean {
-        val section = chunkStore.getChunkSectionReferenceAtBlock(column.x, y, column.z)?.takeIf { it.isValid }
-        val type = section?.let { chunkStore.store.getComponent(it, BlockSection.getComponentType()) }
-            ?.let { BlockType.getAssetMap().getAsset(it.get(column.x, y, column.z)) }
-            ?: return false
-        val fluid = chunkStore.store.getComponent(section, FluidSection.getComponentType())
+        val position = Vector3i(column.x, y, column.z)
+        val type = chunkStore.blockTypeAt(position) ?: return false
+        val fluid = chunkStore.sectionAt(position)
+            ?.let { chunkStore.store.getComponent(it, FluidSection.getComponentType()) }
             ?.getFluidId(column.x, y, column.z) ?: Fluid.EMPTY_ID
 
         return type.material == material && fluid == Fluid.EMPTY_ID && !type.isTrigger && !isTree(type)

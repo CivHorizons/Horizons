@@ -9,15 +9,11 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.Horizons
-import net.civhorizons.horizons.aegis.AegisKind
 import net.civhorizons.horizons.aegis.AegisModule
-import net.civhorizons.horizons.aegis.AegisRules
 import net.civhorizons.horizons.aegis.AegisService
-import net.civhorizons.horizons.aegis.aegisTranslation
-import net.civhorizons.horizons.aegis.displayName
-import net.civhorizons.horizons.aegis.displayText
-import net.civhorizons.horizons.aegis.shortText
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.aegis.model.AegisKind
+import net.civhorizons.horizons.aegis.model.AegisRules
+import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.menu.ui.BaseMenuPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindValueChanged
@@ -118,7 +114,7 @@ class AegisTabPage(playerRef: PlayerRef, status: Message? = null) :
         AegisRules.State.DOWN -> "#d9594c"
     }
 
-    private fun manageableGroups(): List<Group> = service.groupsApi.getGroups(playerRef.uuid).values
+    private fun manageableGroups(): List<Group> = service.groupsService.getGroups(playerRef.uuid).values
         .filter { AegisRules.canManage(it, playerRef.uuid) }
 
     private companion object {

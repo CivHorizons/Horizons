@@ -1,6 +1,6 @@
 package net.civhorizons.horizons.groups.command
 
-import net.civhorizons.horizons.groups.Group
+import net.civhorizons.horizons.groups.model.Group
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals

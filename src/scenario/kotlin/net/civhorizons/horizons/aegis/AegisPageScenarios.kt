@@ -8,6 +8,7 @@ import net.civhorizons.horizons.aegis.AegisScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.aegis.AegisScenarioValues.PEDESTAL
 import net.civhorizons.horizons.aegis.AegisScenarioValues.STONE
 import net.civhorizons.horizons.aegis.AegisScenarioValues.USE_NOT_YOURS
+import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite

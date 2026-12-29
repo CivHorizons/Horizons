@@ -4,10 +4,10 @@ import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import net.civhorizons.horizons.metrics.SystemMetrics
-import net.civhorizons.horizons.metrics.TimedWorldEventSystem
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
+import net.civhorizons.horizons.metrics.system.SystemMetrics
+import net.civhorizons.horizons.metrics.system.TimedWorldEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 
 /**
  * Block damage with no entity behind it. Explosions. Their damage goes into the reinforcement instead of

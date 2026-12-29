@@ -10,6 +10,7 @@ internal object ReinforcementScenarioValues {
     const val BREAK_REINFORCED = "horizons-reinforcement.break.reinforced"
     const val BYPASS_OFF = "horizons-reinforcement.bypass.off"
     const val USE_LOCKED = "horizons-reinforcement.use.locked"
+    const val UPGRADE_BLOCKED = "horizons-reinforcement.upgrade.blocked"
     const val MODE_FORTIFY = "horizons-reinforcement.mode.fortify"
     const val MODE_REINFORCE = "horizons-reinforcement.mode.reinforce"
     const val MODE_INFO = "horizons-reinforcement.mode.info"

@@ -8,13 +8,11 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
-import net.civhorizons.horizons.groups.GroupActionResult
-import net.civhorizons.horizons.groups.groupsTranslation
-import net.civhorizons.horizons.groups.Group
-import net.civhorizons.horizons.groups.toMessage
 import java.util.UUID
 
 /**
@@ -43,7 +41,7 @@ class GroupInvitePage(
         events.bindAction("#BackButton", BACK)
         events.bindValueChanged("#SearchInput", SEARCH, capture = "#SearchInput.Value")
 
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             commands.set("#EmptyLabel.Visible", false)
             status = GroupActionResult.Error.NOT_FOUND.toMessage()
@@ -71,7 +69,7 @@ class GroupInvitePage(
     }
 
     override fun handleMainEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: MenuPageEvent) {
-        val group = groupsApi.getMemberGroup(playerRef, selectedGroup)
+        val group = groupsService.getMemberGroup(playerRef, selectedGroup)
         if (group == null) {
             navigate(ref, store, GroupsHomePage(playerRef, GroupActionResult.Error.NOT_FOUND.toMessage()))
             return
@@ -98,7 +96,7 @@ class GroupInvitePage(
             return
         }
 
-        when (val result = groupsApi.invitePlayer(playerRef, selectedGroup, target)) {
+        when (val result = groupsService.invitePlayer(playerRef, selectedGroup, target)) {
             GroupActionResult.Success -> {
                 val sent = groupsTranslation("ui.invite.sent").param("player", target.username)
                 navigate(ref, store, GroupDetailPage(playerRef, selectedGroup, sent))

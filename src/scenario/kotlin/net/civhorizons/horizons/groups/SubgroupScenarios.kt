@@ -2,6 +2,8 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.USE_LOCKED
 import net.civhorizons.horizons.scenario

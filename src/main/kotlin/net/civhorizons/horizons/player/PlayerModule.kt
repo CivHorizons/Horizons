@@ -3,6 +3,8 @@ package net.civhorizons.horizons.player
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.player.data.PlayerRepository
+import net.civhorizons.horizons.player.data.PlayerWriteDomain
 import net.civhorizons.horizons.player.event.FirstJoinListener
 
 /**

@@ -1,7 +1,9 @@
 package net.civhorizons.horizons.groups
 
-import net.civhorizons.horizons.groups.Group.GroupRole
-import net.civhorizons.horizons.groups.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.groups.model.Group.GroupRole
+import net.civhorizons.horizons.groups.model.Group.GroupRole.Permission
+import net.civhorizons.horizons.groups.model.GroupActionResult
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +18,7 @@ import kotlin.test.assertTrue
 class SubgroupTest : GroupFixture() {
 
     /**
-     * A subgroup of [top], linked as GroupsAPI would.
+     * A subgroup of [top], linked as GroupsService would.
      */
     private fun subgroup(parent: Group, name: String = "Vault"): Group =
         Group(name = name, parent = parent.uuid).also { it.parentGroup = parent }

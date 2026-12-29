@@ -10,10 +10,10 @@ import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection
 import com.hypixel.hytale.server.core.modules.time.TimeResource
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
-import net.civhorizons.horizons.reinforcement.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.component.CrackedSections
+import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 import java.time.Instant
 
 /**
