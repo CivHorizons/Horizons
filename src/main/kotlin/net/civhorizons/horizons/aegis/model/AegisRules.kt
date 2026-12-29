@@ -64,6 +64,13 @@ object AegisRules {
         action in type.stops && (player == null || !group.isMember(player))
 
     /**
+     * True if [player] is told when they are in a field of [kind] and [group]. Others never learn of a Vault, since it
+     * would give away what it hides.
+     */
+    fun isShownTo(kind: AegisKind, group: Group, player: UUID): Boolean =
+        kind != AegisKind.VAULT || group.isMember(player)
+
+    /**
      * Take what stopping [action] costs from [aegis]'s strength at [now]. True if that brought the field down.
      *
      * A field brought down takes its type's full strength as damage, so it stays down as it matures, until repaired.

@@ -8,8 +8,10 @@ import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.chat.ChatService
 import net.civhorizons.horizons.hud.model.HudStatus
 import net.civhorizons.horizons.hud.model.HudStatus.Reinforcing
@@ -24,11 +26,12 @@ import java.util.UUID
  * Keeps each player's [StatusHud] up to date.
  *
  * It looks every tick rather than being told of changes, because they come from many places: commands, the menu, the
- * inventory, the held item, and other players renaming, deleting or removing them from a group.
+ * inventory, the held item, where they walk, and other players renaming, deleting or removing them from a group.
  */
 class StatusHudSystem(
     private val reinforcements: ReinforcementService,
     private val chat: ChatService,
+    private val aegis: AegisService,
 ) : EntityTickingSystem<EntityStore>() {
 
     private val query: Query<EntityStore> = Query.and(Player.getComponentType(), PlayerRef.getComponentType())
@@ -57,6 +60,8 @@ class StatusHudSystem(
             reinforcing = reinforcing(store, ref, player, state),
             chatGroup = chat.focusedGroup(player)?.path,
             isBypassOff = !state.bypass,
+            field = store.getComponent(ref, TransformComponent.getComponentType())
+                ?.let { aegis.shownFields(store.externalData.world, it.position, player).firstOrNull() },
         )
     }
 

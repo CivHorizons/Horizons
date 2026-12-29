@@ -4,7 +4,7 @@ import net.civhorizons.horizons.aegis.AegisConfig
 import java.util.UUID
 
 /**
- * The three kinds of Aegis, each its own block. Their settings are in [AegisConfig].
+ * The three kinds of Aegis, each its own block, from the least protective to the most. Their settings are in [AegisConfig].
  */
 enum class AegisKind(val blockId: String) {
     // Claims wide land

@@ -3,6 +3,8 @@ package net.civhorizons.horizons.hud.ui
 import com.hypixel.hytale.server.core.entity.entities.player.hud.CustomUIHud
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
+import net.civhorizons.horizons.aegis.model.ShownField
+import net.civhorizons.horizons.aegis.ui.displayName
 import net.civhorizons.horizons.hud.model.HudStatus
 import net.civhorizons.horizons.hud.model.HudStatus.Reinforcing
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
@@ -44,6 +46,20 @@ class StatusHud(playerRef: PlayerRef, val world: String) : CustomUIHud(playerRef
 
         commands.set("#Chat.Visible", status.chatGroup != null)
         status.chatGroup?.let { commands.set("#ChatGroup.Text", shortenPath(it)) }
+
+        commands.set("#Field.Visible", status.field != null)
+        status.field?.let { write(it, commands) }
+    }
+
+    private fun write(field: ShownField, commands: UICommandBuilder) {
+        val path = field.path
+        commands.set("#FieldKind.Text", field.kind.displayName())
+        if (path != null) {
+            commands.set("#FieldGroup.Text", shortenPath(path))
+        } else {
+            commands.set("#FieldGroup.Text", hudTranslation("group.unknown"))
+        }
+        commands.set("#FieldGroup.Style.TextColor", if (path != null) GROUP_COLOR else RED)
     }
 
     private fun write(reinforcing: Reinforcing, commands: UICommandBuilder) {

@@ -16,7 +16,11 @@ class HudModule(horizons: Horizons) : HorizonsModule(horizons) {
         val listener = StatusHudListener()
         horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { listener.onPlayerReady(it) }
         horizons.entityStoreRegistry.registerSystem(
-            StatusHudSystem(horizons.reinforcementModule.service, horizons.chatModule.service),
+            StatusHudSystem(
+                horizons.reinforcementModule.service,
+                horizons.chatModule.service,
+                horizons.aegisModule.service,
+            ),
         )
         horizons.entityStoreRegistry.registerSystem(HitBlockHudSystem(horizons.reinforcementModule.service))
     }

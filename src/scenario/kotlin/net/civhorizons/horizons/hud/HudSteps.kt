@@ -2,6 +2,8 @@ package net.civhorizons.horizons.hud
 
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.universe.world.World
+import net.civhorizons.horizons.aegis.model.AegisKind
+import net.civhorizons.horizons.aegis.model.ShownField
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.hud.model.HudStatus
 import net.civhorizons.horizons.hud.ui.GROUP_COLOR
@@ -30,6 +32,15 @@ interface HudSteps : ScenarioContext {
             }.await()
             found?.status == status && found?.world == on.name
         }
+    }
+
+    /**
+     * Expect the puppet's HUD to show only that it is in a [kind] field of [group], and the group only if [isMember].
+     */
+    fun Actor.expectField(kind: AegisKind, group: Group, isMember: Boolean) {
+        expectHud(HudStatus(field = ShownField(kind, group.uuid, group.path.takeIf { isMember })))
+        val hud = expectHud(StatusHud.KEY)
+        hud.expectText("#FieldGroup", if (isMember) group.path else "Unknown Group")
     }
 
     /**
