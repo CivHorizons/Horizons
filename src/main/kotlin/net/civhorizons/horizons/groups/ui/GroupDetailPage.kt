@@ -65,6 +65,13 @@ class GroupDetailPage(
             events.bindAction("#NewSubgroupButton", NEW_SUBGROUP)
         }
 
+        val canMove = groupsService.moveDestinations(me, group).isNotEmpty()
+        commands.set("#MoveButton.Visible", canMove)
+        if (canMove) {
+            commands.set("#MoveButton.Text", groupsTranslation("ui.detail.move"))
+            events.bindAction("#MoveButton", MOVE)
+        }
+
         commands.set("#InviteButton.Visible", canInvite)
         commands.set("#DeleteButton.Visible", canDelete)
         commands.set("#RolesButton.Visible", canManageRoles)
@@ -200,6 +207,7 @@ class GroupDetailPage(
             INVITE -> navigate(ref, store, GroupInvitePage(playerRef, selectedGroup))
             ROLES -> navigate(ref, store, GroupRolesPage(playerRef, group.topLevel.uuid))
             NEW_SUBGROUP -> navigate(ref, store, GroupCreatePage(playerRef, parent = selectedGroup))
+            MOVE -> navigate(ref, store, GroupMovePage(playerRef, selectedGroup))
             DELETE -> confirmDelete(ref, store, group)
             REMOVE -> data.targetUuid()?.let { confirmRemove(ref, store, group, it) }
             SET_ROLE -> data.targetUuid()?.let { setRole(group, it, data.value) }
@@ -277,6 +285,7 @@ class GroupDetailPage(
         const val RESET = "Reset"
         const val REVOKE = "Revoke"
         const val ROLES = "Roles"
+        const val MOVE = "Move"
         const val NEW_SUBGROUP = "NewSubgroup"
     }
 }

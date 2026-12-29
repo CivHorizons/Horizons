@@ -13,6 +13,9 @@ error.invalidname=Group names must be between 1 and 32 characters, using only le
 error.nametaken=There is already a group with that name.
 error.toomanygroups=You can't create another group while you own {limit} or more. Subgroups don't count.
 error.toodeep=Subgroups can't be nested any deeper.
+error.alreadythere=That group is already there.
+error.movedintoitself=A group can't be moved into itself or one of its subgroups.
+error.othertoplevel=A group can only be moved within its top-level group.
 error.playeroffline=That player is no longer online.
 
 invite.received=You have been invited to join "{name}". Open /groups to respond.
@@ -60,6 +63,7 @@ ui.detail.removeconfirm.title=Remove Member
 ui.detail.removeconfirm.message=Remove {player} from "{name}"?
 ui.detail.roles=Roles
 ui.detail.newsubgroup=New Subgroup
+ui.detail.move=Move
 ui.detail.inherited=Inherited
 ui.detail.overridden=Overridden
 ui.detail.hideonmap=Hide Me on the Map
@@ -67,6 +71,17 @@ ui.detail.hideonmap.description=Members of this group and its subgroups can't se
 ui.detail.hideonmap.parent=You're hidden from "{name}", which covers its subgroups.
 ui.detail.hideonmap.hidden=You're now hidden from "{name}" on the map.
 ui.detail.hideonmap.shown="{name}" can see you on the map again.
+
+ui.move.title=Move {name}
+ui.move.note=The group's own members, its subgroups, and everything it owns, such as reinforcements, move with it.
+ui.move.destination=Move to
+ui.move.here={name} is here now
+ui.move.changes=What changes
+ui.move.pick=Pick a group to see what would change.
+ui.move.becomes={name} becomes
+ui.move.losing=Players losing access: {count}
+ui.move.gaining=Players gaining access: {count}
+ui.move.moved=The group is now "{name}".
 
 ui.roles.title=Roles
 ui.roles.members={count} members

@@ -1,0 +1,47 @@
+// A group another one can be moved below, or the one it's below now, which is disabled and says so in #Here
+Button #Button {
+  Anchor: (Bottom: 5);
+  Padding: (Horizontal: 12, Vertical: 8);
+  LayoutMode: Left;
+  Style: (
+    Default: (Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4)),
+    Hovered: (Background: (TexturePath: "../../Common/ContainerPanelLightPatch.png", Border: 4)),
+    Disabled: (Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4))
+  );
+
+  // One per level below the top-level group
+  Group #Indent1 {
+    Anchor: (Width: 16);
+    Visible: false;
+  }
+
+  Group #Indent2 {
+    Anchor: (Width: 16);
+    Visible: false;
+  }
+
+  // Shown on the picked group
+  Group #Marker {
+    Anchor: (Width: 3, Right: 8);
+    Background: #ffcc66;
+    Visible: false;
+  }
+
+  Group {
+    LayoutMode: Top;
+    FlexWeight: 1;
+
+    Label #Name {
+      Style: (RenderBold: true, TextColor: #ffffff);
+    }
+
+    Label #Detail {
+      Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+    }
+  }
+
+  Label #Here {
+    Style: (TextColor: #ffffff(0.5), RenderItalics: true, VerticalAlignment: Center);
+    Visible: false;
+  }
+}

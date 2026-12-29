@@ -104,6 +104,15 @@ object GroupWriteDomain : WriteDomain<UUID, Group> {
 
     override fun flush(connection: Connection, batch: Map<UUID, Group>) {
         val groups = parentsFirst(batch)
+        // Free the names of deleted and moved groups first, as another group in the batch may have taken one since.
+        // The upsert below brings the moved ones back.
+        connection.batch(
+            """
+            UPDATE horizons_group SET deleted = true, updated_at = now()
+            WHERE id = ? AND NOT deleted AND (? OR (name, parent_id) IS DISTINCT FROM (?, ?::uuid))
+            """.trimIndent(),
+            groups,
+        ) { arrayOf<Any?>(it.uuid, it.deleted, it.name, it.parent) }
         connection.batch(
             """
             INSERT INTO horizons_group AS g (id, name, parent_id, deleted) VALUES (?, ?, ?, ?)

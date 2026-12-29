@@ -1,0 +1,95 @@
+$C = "../../Common.ui";
+
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
+
+  Group #Body {
+    LayoutMode: Top;
+    FlexWeight: 1;
+
+    Label #DestinationLabel {
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Bottom: 6);
+    }
+
+    Group #DestinationList {
+      FlexWeight: 1;
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+    }
+
+    Label #ChangesLabel {
+      Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      Anchor: (Top: 12, Bottom: 6);
+    }
+
+    Group {
+      LayoutMode: Top;
+      Padding: (Full: 12);
+      Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+      // Shown until a group is picked, or says why the group can't be moved there
+      Label #Hint {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
+
+      Group #Changes {
+        LayoutMode: Top;
+        Visible: false;
+
+        // On lines of their own, as paths can be long
+        Label #OldPath {
+          Style: (TextColor: #ffffff(0.6), Wrap: true);
+        }
+
+        Label #NewPath {
+          Style: (RenderBold: true, TextColor: #ffcc66, Wrap: true);
+          Anchor: (Bottom: 8);
+        }
+
+        Group {
+          LayoutMode: Left;
+          Anchor: (Bottom: 8);
+
+          Label #Losing {
+            Style: (RenderBold: true);
+          }
+
+          Group {
+            Anchor: (Width: 28);
+          }
+
+          Label #Gaining {
+            Style: (RenderBold: true);
+          }
+        }
+
+        Label #Note {
+          Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+        }
+      }
+    }
+  }
+
+  Group {
+    Anchor: (Height: 12);
+  }
+
+  // A spacer group keeps the buttons apart: anchor margins don't in a right-aligned row
+  Group {
+    LayoutMode: Right;
+
+    $C.@TextButton #MoveButton {
+      @Text = "";
+    }
+
+    Group {
+      Anchor: (Width: 8);
+    }
+
+    $C.@CancelTextButton #CancelButton {
+      @Text = "";
+    }
+  }
+}
