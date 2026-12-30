@@ -2,6 +2,8 @@ package net.civhorizons.horizons.groups
 
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.data.GroupEvent
+import net.civhorizons.horizons.groups.data.GroupEventLog
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.InviteRecord
 import net.civhorizons.horizons.groups.model.CreateGroupResult
@@ -24,6 +26,7 @@ class GroupsService(
     private val repository: GroupRepository,
     private val writes: DatabaseWriter.Channel<UUID, Group>,
     private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
+    private val events: GroupEventLog,
     private val settingsWrites: DatabaseWriter.Channel<PlayerGroupSettings.Key, PlayerGroupSettings>,
     /**
      * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
@@ -282,6 +285,7 @@ class GroupsService(
             synchronized(group.topLevel) {
                 groups[group.uuid] = group
                 save(group)
+                group.membership.keys.forEach { events.joined(group, it) }
             }
             CreateGroupResult.Created(group)
         }
@@ -315,6 +319,7 @@ class GroupsService(
                 it.copy(acceptedAt = System.currentTimeMillis())
             }.also {
                 if (it != GroupActionResult.Success) return@also
+                events.joined(group, player)
                 supersedeInvitesBelow(group, player)
                 dropRedundantBelow(group, player)
             }
@@ -330,8 +335,11 @@ class GroupsService(
         groups.values
             .filter { it !== group && !it.deleted && group in it.lineage && it.isDirectMember(player) }
             .sortedBy { it.depth }
-            .forEach { subgroup -> if (subgroup.dropRedundantMembership(player)) save(subgroup) }
+            .forEach { subgroup -> if (dropRedundantMembership(subgroup, player, player)) save(subgroup) }
     }
+
+    private fun dropRedundantMembership(group: Group, actor: UUID, player: UUID): Boolean =
+        events.ending(GroupEvent.Kind.SUPERSEDED, group, actor, player) { group.dropRedundantMembership(player) }
 
     /**
      * Close [player]'s invites to the subgroups below [group], which they now belong to through it. Call while
@@ -365,9 +373,14 @@ class GroupsService(
         }
     }
 
-    fun removeMember(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult {
+    fun removeMember(actor: PlayerRef, groupUuid: UUID, target: UUID): GroupActionResult =
+        removeMember(actor.uuid, groupUuid, target)
+
+    fun removeMember(actor: UUID, groupUuid: UUID, target: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.removeMember(actor.uuid, target) }
+        return mutate(group) {
+            events.ending(GroupEvent.Kind.REMOVED, group, actor, target) { group.removeMember(actor, target) }
+        }
     }
 
     /**
@@ -379,13 +392,15 @@ class GroupsService(
     fun leaveGroup(player: UUID, groupUuid: UUID): GroupActionResult {
         val group = getMemberGroup(player, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
         return mutate(group) {
-            group.leave(player).also {
+            events.ending(GroupEvent.Kind.LEFT, group, player, player) { group.leave(player) }.also {
                 if (it != GroupActionResult.Success) return@also
                 // Deleted ones too, so they aren't back in one that an admin recovers
                 groups.values
                     .filter { other -> other !== group && group in other.lineage && other.isDirectMember(player) }
                     .forEach { subgroup ->
-                        subgroup.membership.remove(player)
+                        events.ending(GroupEvent.Kind.LEFT, subgroup, player, player) {
+                            subgroup.membership.remove(player)
+                        }
                         save(subgroup)
                     }
             }
@@ -398,14 +413,14 @@ class GroupsService(
     fun getSubgroupMemberships(player: UUID, group: Group): List<Group> =
         withSubgroups(group).filter { it !== group && it.isDirectMember(player) }.sortedBy { it.path.lowercase() }
 
-    fun setMemberRole(
-                actor: PlayerRef,
-        groupUuid: UUID,
-        target: UUID,
-        role: UUID,
-    ): GroupActionResult {
+    fun setMemberRole(actor: PlayerRef, groupUuid: UUID, target: UUID, role: UUID): GroupActionResult =
+        setMemberRole(actor.uuid, groupUuid, target, role)
+
+    fun setMemberRole(actor: UUID, groupUuid: UUID, target: UUID, role: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
-        return mutate(group) { group.setRole(actor.uuid, target, role) }
+        return mutate(group) {
+            events.changingRoles(mapOf(group to listOf(target)), actor) { group.setRole(actor, target, role) }
+        }
     }
 
     fun createRole(actor: PlayerRef, groupUuid: UUID, name: String): GroupActionResult {
@@ -450,15 +465,18 @@ class GroupsService(
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
         val top = group.topLevel
         return mutate(top) {
-            top.deleteRole(actor, role).also { result ->
-                if (result != GroupActionResult.Success) return@also
-                // Members on the rest of the tree lose the role too
-                groups.values
-                    .filter { it.topLevel === top && it !== top && it.membership.values.any { m -> role in m.roles } }
-                    .forEach {
+            // Members on the rest of the tree lose the role too
+            val holders = groups.values.filter { it.topLevel === top }
+                .associateWith { it.membership.filterValues { m -> role in m.roles }.keys }
+                .filterValues { it.isNotEmpty() }
+            events.changingRoles(holders, actor) {
+                top.deleteRole(actor, role).also { result ->
+                    if (result != GroupActionResult.Success) return@also
+                    holders.keys.filter { it !== top }.forEach {
                         it.dropRole(role)
                         save(it)
                     }
+                }
             }
         }
     }
@@ -475,10 +493,12 @@ class GroupsService(
             group.canDelete(actor).also {
                 if (it != GroupActionResult.Success) return@also
                 group.deleted = true
+                events.deleted(group, actor)
                 activeNames.remove(NameKey.of(group), group.uuid)
                 groups.values.filter { other -> !other.deleted && other !== group && group in other.lineage }
                     .forEach { subgroup ->
                         subgroup.deleted = true
+                        events.deleted(subgroup, actor)
                         activeNames.remove(NameKey.of(subgroup), subgroup.uuid)
                         save(subgroup)
                     }
@@ -559,7 +579,7 @@ class GroupsService(
                     keepHiddenOnMap(moving, destination)
                     group.moveTo(destination)
                     activeNames.remove(oldName, group.uuid)
-                    moving.forEach(::dropWhatParentsGrant)
+                    moving.forEach { dropWhatParentsGrant(it, actor) }
                     GroupActionResult.Success
                 }
             }
@@ -585,8 +605,8 @@ class GroupsService(
      * Remove the memberships on [group] that add nothing to what its parents grant, and close the invites of players
      * who belong through them. Call while holding the group's lock.
      */
-    private fun dropWhatParentsGrant(group: Group) {
-        val dropped = group.membership.keys.toList().filter(group::dropRedundantMembership)
+    private fun dropWhatParentsGrant(group: Group, actor: UUID) {
+        val dropped = group.membership.keys.toList().filter { dropRedundantMembership(group, actor, it) }
         if (dropped.isNotEmpty()) save(group)
         group.invites.keys.filter(group::isMember).forEach { player ->
             closeInvite(group, player, { group.supersedeInvite(player) }) {

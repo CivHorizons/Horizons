@@ -2,6 +2,8 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.data.GroupEventLog
+import net.civhorizons.horizons.groups.data.GroupEventWriteDomain
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
@@ -45,6 +47,7 @@ class GroupsServiceTest {
             GroupRepository(TestDatabase.dataSource),
             writer.register(GroupWriteDomain),
             writer.register(GroupInviteWriteDomain),
+            GroupEventLog(writer.register(GroupEventWriteDomain)),
             writer.register(PlayerGroupSettingsWriteDomain),
         )
         service.permissions.register(PermissionSection("groups", GroupPermission.entries, ::groupsTranslation))
@@ -59,6 +62,7 @@ class GroupsServiceTest {
             GroupRepository(TestDatabase.dataSource),
             other.register(GroupWriteDomain),
             other.register(GroupInviteWriteDomain),
+            GroupEventLog(other.register(GroupEventWriteDomain)),
             other.register(PlayerGroupSettingsWriteDomain),
         ).also { it.load() }
     }

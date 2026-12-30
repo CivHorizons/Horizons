@@ -1,0 +1,955 @@
+{
+  "uid": "horizons-group",
+  "title": "Group",
+  "description": "Read from the live database, so it doesn't refresh by itself. Covers the group and its subgroups",
+  "tags": [
+    "horizons"
+  ],
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "links": [
+    {
+      "type": "link",
+      "title": "Groups",
+      "url": "/d/horizons-groups/groups",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "type": "link",
+      "title": "Players",
+      "url": "/d/horizons-players/players",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "type": "link",
+      "title": "Gameplay",
+      "url": "/d/horizons-gameplay/gameplay",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "database",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "refresh": 1
+      },
+      {
+        "name": "group",
+        "label": "Group",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${database}"
+        },
+        "query": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n)\nSELECT path || CASE WHEN deleted THEN ' (deleted)' ELSE '' END AS __text, id::text AS __value\nFROM paths ORDER BY deleted, lower(path)",
+        "definition": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n)\nSELECT path || CASE WHEN deleted THEN ' (deleted)' ELSE '' END AS __text, id::text AS __value\nFROM paths ORDER BY deleted, lower(path)",
+        "refresh": 1,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Members",
+      "description": "Of the group, its subgroups and the groups above it",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT count(DISTINCT player_id) FROM group_member WHERE group_id IN (SELECT id FROM related)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Active members",
+      "description": "Online in the last 14 days",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT count(DISTINCT m.player_id) FROM group_member m JOIN player p ON p.id = m.player_id\nWHERE m.group_id IN (SELECT id FROM related) AND p.last_seen_at > now() - interval '14 days'",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Reinforcements",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT count(*) FROM reinforcement WHERE group_id IN (SELECT id FROM down)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Surveillance",
+      "description": "Sentries and Sentinels",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT count(*) FROM surveillance_block WHERE group_id IN (SELECT id FROM down)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Aegis",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT count(*) FROM aegis WHERE group_id IN (SELECT id FROM down)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Created",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT extract(epoch FROM created_at) * 1000 FROM horizons_group WHERE id = '$group'",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Deleted",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT extract(epoch FROM max(at)) * 1000 FROM group_event WHERE group_id = '$group' AND kind = 'DELETED'\n    AND EXISTS (SELECT 1 FROM horizons_group WHERE id = '$group' AND deleted)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Members",
+      "description": "Those of the group, its subgroups and the groups above it, by where they have a membership. Time played is in the time shown.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT m.player_id::text AS player_id, coalesce(p.username, m.username) AS \"Player\", r.name AS \"Role\", paths.path AS \"On\",\n    m.created_at AS \"Joined\", p.last_seen_at AS \"Last online\",\n    (SELECT sum(extract(epoch FROM coalesce(s.ended_at, now()) - s.started_at)) FROM player_session s WHERE s.player_id = m.player_id AND $__timeFilter(s.started_at)) AS \"Time played\"\nFROM group_member m JOIN paths ON paths.id = m.group_id JOIN group_role r ON r.id = m.role_id\nLEFT JOIN player p ON p.id = m.player_id\nWHERE m.group_id IN (SELECT id FROM related)\nORDER BY paths.path, r.rank, 2",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left",
+            "filterable": true,
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Player"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open player",
+                    "url": "/d/horizons-player/player?var-player=${__data.fields.player_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "player_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time played"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Joined"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last online"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Subgroups",
+      "description": "What each has itself",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT g.id::text AS group_id, g.path AS \"Group\", (SELECT count(*) FROM group_member m WHERE m.group_id = g.id) AS \"Own members\",\n    (SELECT count(*) FROM reinforcement r WHERE r.group_id = g.id) AS \"Reinforcements\",\n    (SELECT count(*) FROM surveillance_block b WHERE b.group_id = g.id) AS \"Surveillance\",\n    (SELECT count(*) FROM aegis a WHERE a.group_id = g.id) AS \"Aegis\"\nFROM paths g WHERE g.id IN (SELECT id FROM down) AND g.id <> '$group' ORDER BY g.path",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left",
+            "filterable": true,
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Group"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open group",
+                    "url": "/d/horizons-group/group?var-group=${__data.fields.group_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "group_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Members over time",
+      "description": "Those of a deleted group count until it was deleted. Those who left before this was recorded aren't counted. Days are in UTC.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT day AS time, (\n    SELECT count(DISTINCT player_id) FROM (\n        SELECT DISTINCT ON (group_id, player_id) group_id, player_id, is_member FROM group_event\n        WHERE group_id IN (SELECT id FROM all_related) AND kind <> 'DELETED' AND at < day + interval '1 day'\n        ORDER BY group_id, player_id, at DESC, kind = 'JOINED'\n    ) latest WHERE is_member AND NOT EXISTS (\n        SELECT 1 FROM group_event d JOIN horizons_group g ON g.id = d.group_id\n        WHERE d.group_id = latest.group_id AND d.kind = 'DELETED' AND g.deleted AND d.at < day + interval '1 day'\n    )\n) AS \"Members\"\nFROM generate_series(date_trunc('day', $__timeFrom()::timestamptz, 'UTC'), $__timeTo()::timestamptz, interval '1 day') day\nORDER BY day",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Time played by members each day",
+      "description": "By today's members, by the day they joined the server",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 15,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT date_trunc('day', s.started_at, 'UTC') AS time, sum(extract(epoch FROM coalesce(s.ended_at, now()) - s.started_at)) AS \"Time played\"\nFROM player_session s WHERE $__timeFilter(s.started_at)\n    AND s.player_id IN (SELECT player_id FROM group_member WHERE group_id IN (SELECT id FROM related))\nGROUP BY 1 ORDER BY 1",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Reinforcements by age",
+      "description": "Those standing now, by the day they were placed or last replaced",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 15,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT date_trunc('day', created_at, 'UTC') AS time, count(*) AS \"Reinforcements\"\nFROM reinforcement WHERE group_id IN (SELECT id FROM down) AND $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "History",
+      "description": "The newest 500 changes to the group, its subgroups and the groups above it, deleted ones too",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), up AS (\n    SELECT id, parent_id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id, g.parent_id FROM horizons_group g JOIN up ON g.id = up.parent_id\n), down AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN down ON g.parent_id = down.id\n    WHERE NOT g.deleted OR (SELECT deleted FROM horizons_group WHERE id = '$group')\n), related AS (SELECT id FROM up UNION SELECT id FROM down), ever AS (\n    SELECT id FROM horizons_group WHERE id = '$group'\n    UNION ALL\n    SELECT g.id FROM horizons_group g JOIN ever ON g.parent_id = ever.id\n), all_related AS (SELECT id FROM up UNION SELECT id FROM ever)\nSELECT e.player_id::text AS player_id, e.actor_id::text AS actor_id, e.at AS \"When\", paths.path AS \"Group\",\n    CASE kind WHEN 'JOINED' THEN 'Joined' WHEN 'LEFT' THEN 'Left' WHEN 'REMOVED' THEN 'Removed'\n        WHEN 'SUPERSEDED' THEN 'Belongs through a parent now' WHEN 'ROLE_CHANGED' THEN 'Role changed' WHEN 'DELETED' THEN 'Group deleted'\n    END AS \"What\", e.username AS \"Player\", e.previous_role AS \"Role before\", e.role AS \"Role after\", a.username AS \"By\"\nFROM group_event e JOIN paths ON paths.id = e.group_id LEFT JOIN player a ON a.id = e.actor_id\nWHERE e.group_id IN (SELECT id FROM all_related)\nORDER BY e.at DESC LIMIT 500",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left",
+            "filterable": true,
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Player"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open player",
+                    "url": "/d/horizons-player/player?var-player=${__data.fields.player_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "player_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "By"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open player",
+                    "url": "/d/horizons-player/player?var-player=${__data.fields.actor_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "actor_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      }
+    }
+  ]
+}

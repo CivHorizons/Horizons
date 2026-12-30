@@ -2,6 +2,8 @@ package net.civhorizons.horizons.groups
 
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.groups.data.GroupEventLog
+import net.civhorizons.horizons.groups.data.GroupEventWriteDomain
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
@@ -50,6 +52,7 @@ class GroupMoveTest {
         GroupRepository(TestDatabase.dataSource),
         writer.register(GroupWriteDomain),
         writer.register(GroupInviteWriteDomain),
+        GroupEventLog(writer.register(GroupEventWriteDomain)),
         writer.register(PlayerGroupSettingsWriteDomain),
     )
 

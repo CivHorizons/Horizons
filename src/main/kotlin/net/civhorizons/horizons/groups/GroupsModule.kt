@@ -4,6 +4,8 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerConnectEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.groups.data.GroupEventLog
+import net.civhorizons.horizons.groups.data.GroupEventWriteDomain
 import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
@@ -33,6 +35,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             GroupRepository(database.dataSource),
             database.writer.register(GroupWriteDomain),
             database.writer.register(GroupInviteWriteDomain),
+            GroupEventLog(database.writer.register(GroupEventWriteDomain)),
             database.writer.register(PlayerGroupSettingsWriteDomain),
             config.maxSubgroupDepth,
             config.maxTopLevelGroups,

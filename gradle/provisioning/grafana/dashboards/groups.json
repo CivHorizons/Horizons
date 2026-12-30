@@ -1,0 +1,344 @@
+{
+  "uid": "horizons-groups",
+  "title": "Groups",
+  "description": "Read from the live database, so it doesn't refresh by itself",
+  "tags": [
+    "horizons"
+  ],
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "links": [
+    {
+      "type": "link",
+      "title": "Players",
+      "url": "/d/horizons-players/players",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "type": "link",
+      "title": "Gameplay",
+      "url": "/d/horizons-gameplay/gameplay",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "database",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Groups",
+      "description": "A group and its subgroups count as one. Active members were online in the last 14 days. Click a name for more.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n), members AS (\n    SELECT top, count(DISTINCT m.player_id) AS members,\n        count(DISTINCT m.player_id) FILTER (WHERE p.last_seen_at > now() - interval '14 days') AS active,\n        max(p.last_seen_at) AS last_seen\n    FROM paths JOIN group_member m ON m.group_id = paths.id LEFT JOIN player p ON p.id = m.player_id\n    WHERE NOT paths.deleted GROUP BY top\n), reinforcements AS (\n    SELECT top, sum(n) AS n FROM (SELECT group_id, count(*) AS n FROM reinforcement GROUP BY group_id) r\n    JOIN paths ON paths.id = r.group_id WHERE NOT paths.deleted GROUP BY top\n), surveillance AS (\n    SELECT top, count(*) AS n FROM surveillance_block b JOIN paths ON paths.id = b.group_id\n    WHERE NOT paths.deleted GROUP BY top\n), fields AS (\n    SELECT top, count(*) AS n FROM aegis a JOIN paths ON paths.id = a.group_id WHERE NOT paths.deleted GROUP BY top\n), subgroups AS (\n    SELECT top, count(*) - 1 AS n FROM paths WHERE NOT deleted GROUP BY top\n)\nSELECT g.id::text AS group_id, g.name AS \"Group\", coalesce(members, 0) AS \"Members\", coalesce(active, 0) AS \"Active members\",\n    subgroups.n AS \"Subgroups\", coalesce(reinforcements.n, 0) AS \"Reinforcements\",\n    coalesce(surveillance.n, 0) AS \"Surveillance\", coalesce(fields.n, 0) AS \"Aegis\",\n    last_seen AS \"Last online\", g.created_at AS \"Created\"\nFROM horizons_group g JOIN subgroups ON subgroups.top = g.id LEFT JOIN members ON members.top = g.id\nLEFT JOIN reinforcements ON reinforcements.top = g.id LEFT JOIN surveillance ON surveillance.top = g.id\nLEFT JOIN fields ON fields.top = g.id\nWHERE g.parent_id IS NULL AND NOT g.deleted\nORDER BY active DESC NULLS LAST, members DESC NULLS LAST, g.name",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left",
+            "filterable": true,
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Group"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open group",
+                    "url": "/d/horizons-group/group?var-group=${__data.fields.group_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "group_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Group"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last online"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Created"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Joined and left each day",
+      "description": "Members of all groups. Those who left before this was recorded aren't known. Days are in UTC.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT date_trunc('day', at, 'UTC') AS time, count(*) FILTER (WHERE kind = 'JOINED') AS \"Joined\",\n    count(*) FILTER (WHERE kind = 'LEFT') AS \"Left\", count(*) FILTER (WHERE kind = 'REMOVED') AS \"Removed\"\nFROM group_event WHERE $__timeFilter(at) AND kind IN ('JOINED', 'LEFT', 'REMOVED')\nGROUP BY 1 ORDER BY 1",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Deleted groups",
+      "description": "The newest 200. What they reinforced stays reinforced.",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE paths AS (\n    SELECT id, id AS top, name AS path, deleted, created_at FROM horizons_group WHERE parent_id IS NULL\n    UNION ALL\n    SELECT g.id, p.top, p.path || '/' || g.name, g.deleted, g.created_at\n    FROM horizons_group g JOIN paths p ON g.parent_id = p.id\n)\nSELECT e.group_id::text AS group_id, e.actor_id::text AS actor_id, paths.path AS \"Group\", e.at AS \"Deleted\",\n    p.username AS \"By\", (SELECT count(*) FROM reinforcement r WHERE r.group_id = e.group_id) AS \"Reinforcements left\"\nFROM (SELECT * FROM group_event WHERE kind = 'DELETED' ORDER BY at DESC LIMIT 200) e\nJOIN paths ON paths.id = e.group_id LEFT JOIN player p ON p.id = e.actor_id\nWHERE paths.deleted ORDER BY e.at DESC",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "left",
+            "filterable": true,
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Group"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open group",
+                    "url": "/d/horizons-group/group?var-group=${__data.fields.group_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "group_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "By"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open player",
+                    "url": "/d/horizons-player/player?var-player=${__data.fields.actor_id}&var-database=${database}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "actor_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Deleted"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      }
+    }
+  ]
+}

@@ -145,7 +145,8 @@ class DatabaseWriter(
      */
     @Suppress("TooGenericExceptionCaught")
     internal fun flushOnce(): Boolean {
-        val batches = channels.map { it to it.take() }
+        // Last registered first: a change is enqueued after what it references, so that is in this flush too
+        val batches = channels.reversed().map { it to it.take() }.reversed()
         if (batches.all { (_, batch) -> batch.isEmpty() }) return true
 
         val start = System.nanoTime()
