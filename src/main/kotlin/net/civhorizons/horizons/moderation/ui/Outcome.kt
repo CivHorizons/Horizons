@@ -15,7 +15,10 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
     companion object {
         /**
          * What the penalty in [form] would do to a player called [name], or what is still to be picked.
+         *
+         * @param mayLift whether whoever gives a ban that replaces these could lift it again
          */
+        @Suppress("LongParameterList")
         fun of(
             form: PenaltyForm?,
             record: PlayerRecord,
@@ -23,6 +26,7 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
             name: String,
             text: ModerationText,
             now: Long = System.currentTimeMillis(),
+            mayLift: (replaced: List<Ban>, now: Long) -> Boolean,
         ): Outcome {
             val scope = form?.scope
             val penalty = form?.penalty
@@ -32,9 +36,15 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
                     Outcome(text.get("outcome.warning"), text.get("outcome.warning.detail", "name" to name), null, true)
                 penalty == null && !form.needsDays -> unfinished("outcome.pick.length", text)
                 scope == null -> unfinished("outcome.pick.scope", text)
-                else -> ofBan(penalty, scope, record, isOnline, name, text, now)
+                else -> ofBan(penalty, scope, record, isOnline, name, text, now, mayLift)
             }
         }
+
+        /**
+         * For a penalty that only admins may give.
+         */
+        fun adminsOnly(text: ModerationText) =
+            Outcome(text.get("outcome.adminsonly"), text.get("outcome.adminsonly.detail"), null, false)
 
         private fun unfinished(key: String, text: ModerationText) = Outcome(text.get(key), null, null, false)
 
@@ -50,6 +60,7 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
             name: String,
             text: ModerationText,
             now: Long,
+            mayLift: (replaced: List<Ban>, now: Long) -> Boolean,
         ): Outcome {
             val expiresAt = penalty?.expiresAt(now)
             val replaced = if (penalty == null) emptyList() else record.replacedBy(scope, expiresAt, now)
@@ -66,10 +77,14 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
                 replaces(replaced, text),
                 if (isOnline && scope.coversGame) text.get("outcome.kick", "name" to name) else null,
             )
+            val notes = listOfNotNull(
+                if (mayLift(replaced, now)) null else text.get("outcome.cantlift"),
+                if (scope.coversDiscord) text.get("outcome.discord") else null,
+            )
             return Outcome(
                 text.get(headline, "scope" to text.scopeText(scope), "date" to text.date(expiresAt ?: now)),
                 detail.joinToString(" "),
-                if (scope.coversDiscord) text.get("outcome.discord") else null,
+                notes.joinToString(" ").ifEmpty { null },
                 true,
             )
         }

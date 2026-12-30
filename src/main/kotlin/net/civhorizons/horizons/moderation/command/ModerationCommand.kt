@@ -12,7 +12,7 @@ import net.civhorizons.horizons.moderation.ModerationModule
 import net.civhorizons.horizons.moderation.ui.ModerationPage
 
 /**
- * `/moderation` opens the moderation page. For admins.
+ * `/moderation` opens the moderation page. For moderators and admins.
  */
 class ModerationCommand : AbstractPlayerCommand("moderation", "Look up, warn, ban and unban players") {
 

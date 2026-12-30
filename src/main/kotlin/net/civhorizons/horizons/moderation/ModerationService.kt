@@ -10,6 +10,7 @@ import net.civhorizons.horizons.moderation.model.Offense
 import net.civhorizons.horizons.moderation.model.Penalty
 import net.civhorizons.horizons.moderation.model.PlayerRecord
 import net.civhorizons.horizons.moderation.model.RecordEntry
+import net.civhorizons.horizons.moderation.model.StaffRank
 import net.civhorizons.horizons.moderation.model.Warning
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -17,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Bans and warnings, and everything done with them. Safe to use from any thread.
  *
- * It doesn't check who is asking: callers decide who may ban, and pass them as the issuer, or null for the server
- * itself.
+ * It doesn't check who is asking: callers decide who may ban, as [StaffRank] says, and pass them as the issuer, or null
+ * for the server itself.
  *
  * @param offenses the standard offenses, by id
  * @param onBan called after a ban is recorded, to put it into effect

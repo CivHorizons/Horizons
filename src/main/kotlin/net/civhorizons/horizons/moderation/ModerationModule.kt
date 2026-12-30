@@ -11,8 +11,10 @@ import net.civhorizons.horizons.moderation.data.BanWriteDomain
 import net.civhorizons.horizons.moderation.data.ModerationRepository
 import net.civhorizons.horizons.moderation.data.WarningWriteDomain
 import net.civhorizons.horizons.moderation.model.Ban
+import net.civhorizons.horizons.moderation.model.StaffRank
 import net.civhorizons.horizons.moderation.replacements.HorizonsBanProvider
 import net.civhorizons.horizons.moderation.replacements.disconnectMessage
+import java.util.UUID
 
 /**
  * Bans and warnings, and keeping banned players out.
@@ -40,7 +42,8 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         AccessControlModule.get().setBanProvider(HorizonsBanProvider(service))
 
-        PermissionsModule.registerPermission(PERMISSION, HytalePermissionsProvider.GROUP_ADMIN)
+        PermissionsModule.registerPermission(PERMISSION, HytalePermissionsProvider.GROUP_ADMIN, GROUP_MODERATOR)
+        PermissionsModule.registerPermission(ADMIN_PERMISSION, HytalePermissionsProvider.GROUP_ADMIN)
         horizons.commandRegistry.registerCommand(ModerationCommand())
     }
 
@@ -54,9 +57,33 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
 
     companion object {
         /**
-         * Lets a player see everyone's record and penalize them. Admins have it.
+         * Lets a player see everyone's record and penalize them, as far as [StaffRank.MODERATOR] goes. Moderators and
+         * admins have it.
          */
         const val PERMISSION = "horizons.moderation"
+
+        /**
+         * Makes a player with [PERMISSION] a [StaffRank.ADMIN]. Admins have it.
+         */
+        const val ADMIN_PERMISSION = "horizons.moderation.admin"
+
+        /**
+         * The permission group for moderators. It doesn't include what other players can do, so they need to be in
+         * Hytale's Adventurer group as well.
+         */
+        const val GROUP_MODERATOR = "horizons:Moderator"
+
+        /**
+         * The rank of [player] now, whether or not they are online, or null if they aren't staff.
+         */
+        fun rankOf(player: UUID): StaffRank? {
+            val permissions = PermissionsModule.get()
+            return when {
+                !permissions.hasPermission(player, PERMISSION) -> null
+                permissions.hasPermission(player, ADMIN_PERMISSION) -> StaffRank.ADMIN
+                else -> StaffRank.MODERATOR
+            }
+        }
 
         val LOGGER = Horizons.LOGGER.getSubLogger("ModerationModule")
     }

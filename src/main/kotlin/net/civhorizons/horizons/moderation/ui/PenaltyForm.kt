@@ -85,6 +85,15 @@ class PenaltyForm(val offense: Offense?) {
         return count?.let { Penalty.TemporaryBan(it.days) }
     }
 
+    /**
+     * The translation key of what keeps [penalty], as read from this form, from being given, or null if nothing does.
+     */
+    fun problem(penalty: Penalty?): String? = when {
+        penalty == null -> if (needsDays) "error.days" else "outcome.pick"
+        penalty != Penalty.Warning && scope == null -> "outcome.pick.scope"
+        else -> null
+    }
+
     private companion object {
         const val MAX_DAYS = 99_999
     }

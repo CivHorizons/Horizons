@@ -54,10 +54,11 @@ class ModerationPage(playerRef: PlayerRef, private var selected: Subject? = null
 
     private fun renderRecord(commands: UICommandBuilder, events: UIEventBuilder) {
         val subject = selected
+        val liftable = subject?.let(::liftableBans).orEmpty()
         // It may have ended or been lifted by someone else since
-        if (subject == null || service.getActiveBans(subject.id).none { it.id == lifting }) lifting = null
+        if (lifting !in liftable) lifting = null
 
-        val canPenalize = subject != null && subject.id != playerRef.uuid
+        val canPenalize = subject != null && mayPenalize(subject)
         commands.set("#PenalizeButton.Visible", canPenalize && lifting == null)
         commands.set("#PenalizeInsteadButton.Visible", canPenalize && lifting != null)
         commands.set("#MainTitle.Text", subject?.let(text::player) ?: text.get("title"))
@@ -67,8 +68,20 @@ class ModerationPage(playerRef: PlayerRef, private var selected: Subject? = null
             commands.setOptional("#SummaryDetail", text.get("record.pick"))
         } else {
             val isOnline = names.isOnline(subject.id)
-            record.render(service.getRecord(subject.id), text.player(subject), isOnline, lifting, commands, events)
+            record.render(
+                service.getRecord(subject.id), text.player(subject), isOnline, liftable, lifting, commands, events,
+            )
         }
+    }
+
+    /**
+     * The active bans of [subject] that whoever has the page open may lift.
+     */
+    private fun liftableBans(subject: Subject): Set<UUID> {
+        val rank = rank ?: return emptySet()
+        val record = service.getRecord(subject.id)
+        val now = System.currentTimeMillis()
+        return record.activeBans(now).filter { rank.mayLift(it, record, playerRef.uuid, now) }.map { it.id }.toSet()
     }
 
     override fun handleEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: ModerationPageEvent) {
@@ -114,10 +127,14 @@ class ModerationPage(playerRef: PlayerRef, private var selected: Subject? = null
         val ban = data.targetUuid() ?: return
         val reason = data.value?.trim()?.take(MAX_LIFT_REASON)?.ifEmpty { null }
         lifting = null
-        when (val result = service.unban(subject.id, ban, playerRef.uuid, reason)) {
-            is ModerationResult.Success -> update(text.get("lift.done", "name" to text.player(subject)))
-            is ModerationResult.Error -> update(errorText(result))
+        val isActive = service.getActiveBans(subject.id).any { it.id == ban }
+        val message = if (isActive && ban !in liftableBans(subject)) text.get("error.lift") else {
+            when (val result = service.unban(subject.id, ban, playerRef.uuid, reason)) {
+                is ModerationResult.Success -> text.get("lift.done", "name" to text.player(subject))
+                is ModerationResult.Error -> errorText(result)
+            }
         }
+        update(message)
     }
 
     private fun lookUp(ref: Ref<EntityStore>, store: Store<EntityStore>) {
@@ -129,7 +146,7 @@ class ModerationPage(playerRef: PlayerRef, private var selected: Subject? = null
         names.lookUp(name).whenComplete { found, _ ->
             world.execute {
                 val isWaiting = lookup == Lookup.RUNNING && search == name
-                if (isWaiting && isOpen(ref) && isAllowed()) showLookedUp(found)
+                if (isWaiting && isOpen(ref) && isAllowed) showLookedUp(found)
             }
         }
     }
