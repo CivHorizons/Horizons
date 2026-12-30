@@ -1,0 +1,63 @@
+package net.civhorizons.horizons.moderation
+
+import com.hypixel.hytale.server.core.io.ConnectionRegistry
+import com.hypixel.hytale.server.core.modules.accesscontrol.AccessControlModule
+import com.hypixel.hytale.server.core.permissions.PermissionsModule
+import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
+import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.moderation.command.ModerationCommand
+import net.civhorizons.horizons.moderation.data.BanWriteDomain
+import net.civhorizons.horizons.moderation.data.ModerationRepository
+import net.civhorizons.horizons.moderation.data.WarningWriteDomain
+import net.civhorizons.horizons.moderation.model.Ban
+import net.civhorizons.horizons.moderation.replacements.HorizonsBanProvider
+import net.civhorizons.horizons.moderation.replacements.disconnectMessage
+
+/**
+ * Bans and warnings, and keeping banned players out.
+ *
+ * If the bans can't be loaded, or the config has an offense that can't be used, setup throws and stops the server.
+ */
+class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
+
+    val config: ModerationConfig by configFile("Config/Moderation", ModerationConfig.CODEC)
+
+    lateinit var service: ModerationService
+        private set
+
+    override fun setup() {
+        val database = horizons.databaseModule
+        service = ModerationService(
+            ModerationRepository(database.dataSource),
+            database.writer.register(BanWriteDomain),
+            database.writer.register(WarningWriteDomain),
+            config.readOffenses(),
+            ::removeFromGame,
+        )
+        val (bans, warnings) = service.load()
+        LOGGER.atInfo().log("Loaded %d bans and %d warnings", bans, warnings)
+
+        AccessControlModule.get().setBanProvider(HorizonsBanProvider(service))
+
+        PermissionsModule.registerPermission(PERMISSION, HytalePermissionsProvider.GROUP_ADMIN)
+        horizons.commandRegistry.registerCommand(ModerationCommand())
+    }
+
+    /**
+     * Disconnect a player who was just banned. The ban is already recorded, so one who is still logging in is either
+     * disconnected here or refused by [HorizonsBanProvider].
+     */
+    private fun removeFromGame(ban: Ban) {
+        if (ban.scope.coversGame) ConnectionRegistry.get().disconnect(ban.player, ban.disconnectMessage())
+    }
+
+    companion object {
+        /**
+         * Lets a player see everyone's record and penalize them. Admins have it.
+         */
+        const val PERMISSION = "horizons.moderation"
+
+        val LOGGER = Horizons.LOGGER.getSubLogger("ModerationModule")
+    }
+}

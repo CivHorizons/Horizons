@@ -1,0 +1,28 @@
+$C = "../../Common.ui";
+
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
+
+  $C.@TextField #SearchInput {
+    @Anchor = (Bottom: 8);
+    MaxLength: 32;
+  }
+
+  Label #LookupHeadline {
+    Style: (RenderBold: true, TextColor: #ffcc66, Wrap: true);
+    Visible: false;
+  }
+
+  Label #LookupMessage {
+    Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+    Anchor: (Bottom: 8);
+    Visible: false;
+  }
+
+  Group #PlayerList {
+    FlexWeight: 1;
+    LayoutMode: TopScrolling;
+    ScrollbarStyle: $C.@DefaultScrollbarStyle;
+  }
+}

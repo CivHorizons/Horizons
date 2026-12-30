@@ -34,20 +34,33 @@ class PlayerServiceTest {
 
     @Test
     fun `a player is new only on their first join`() {
-        assertTrue(service.join(id, now = 1_800_000_000_000L))
-        assertFalse(service.join(id, now = 1_800_000_100_000L))
-        assertEquals(HorizonsPlayer(id, 1_800_000_000_000L), service[id])
+        assertTrue(service.join(id, "Alice", now = 1_800_000_000_000L))
+        assertFalse(service.join(id, "Alice", now = 1_800_000_100_000L))
+        assertEquals(HorizonsPlayer(id, 1_800_000_000_000L, "Alice"), service[id])
     }
 
     @Test
     fun `a player is saved and still known after a restart`() {
-        service.join(id, now = 1_800_000_000_000L)
+        service.join(id, "Alice", now = 1_800_000_000_000L)
         flush()
 
-        assertEquals(mapOf(id to HorizonsPlayer(id, 1_800_000_000_000L)), repository.loadAll())
+        assertEquals(mapOf(id to HorizonsPlayer(id, 1_800_000_000_000L, "Alice")), repository.loadAll())
 
         val restarted = PlayerService(writer.register(PlayerWriteDomain))
         restarted.load(repository.loadAll())
-        assertFalse(restarted.join(id))
+        assertFalse(restarted.join(id, "Alice"))
+    }
+
+    @Test
+    fun `a player who comes back with a new name is found by it`() {
+        service.join(id, "Alice", now = 1_800_000_000_000L)
+        service.join(id, "Bobby", now = 1_800_000_100_000L)
+        service.join(UUID.randomUUID(), "Carol")
+        flush()
+
+        val restarted = PlayerService(writer.register(PlayerWriteDomain))
+        restarted.load(repository.loadAll())
+        assertEquals(listOf(HorizonsPlayer(id, 1_800_000_000_000L, "Bobby")), restarted.search("BOB"))
+        assertEquals(emptyList(), restarted.search("alice"))
     }
 }

@@ -1,0 +1,68 @@
+$C = "../../Common.ui";
+
+// The moderation screens: a list to pick from on the left, and what it's about on the right
+$C.@PageOverlay {
+  Background: #000000(0.7);
+  LayoutMode: Middle;
+
+  Group {
+    Anchor: (Width: 1200, Height: 890);
+    LayoutMode: Top;
+
+    // Always takes its space, so a message doesn't move the panels
+    Group {
+      Anchor: (Height: 40);
+
+      Label #Status {
+        Style: (TextColor: #ffcc66, FontSize: 17, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+
+    Group {
+      Anchor: (Height: 850);
+      LayoutMode: Left;
+
+      $C.@DecoratedContainer {
+        Anchor: (Width: 410);
+
+        #Title {
+          $C.@Title #SideTitle {}
+        }
+
+        #Content {
+          LayoutMode: Top;
+
+          Group #Side {
+            FlexWeight: 1;
+            LayoutMode: Top;
+          }
+        }
+      }
+
+      Group {
+        Anchor: (Width: 30);
+      }
+
+      $C.@Container {
+        FlexWeight: 1;
+
+        #Title {
+          $C.@Title #MainTitle {
+            @Alignment = Start;
+          }
+        }
+
+        #Content {
+          LayoutMode: Top;
+
+          Group #Main {
+            FlexWeight: 1;
+            LayoutMode: Top;
+          }
+        }
+      }
+    }
+  }
+}
+
+$C.@BackButton {}

@@ -1,0 +1,131 @@
+$C = "../../Common.ui";
+
+// A ban or warning on a player's record. An active ban opens up to be lifted.
+Group {
+  Anchor: (Bottom: 5);
+  Padding: (Horizontal: 12, Vertical: 8);
+  LayoutMode: Top;
+  Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+  Group {
+    LayoutMode: Left;
+
+    Label #Type {
+      Anchor: (Width: 130);
+      Style: (RenderBold: true);
+    }
+
+    Label #Offense {
+      FlexWeight: 1;
+      Style: (RenderBold: true);
+    }
+
+    Label #State {
+      Style: (RenderBold: true);
+    }
+  }
+
+  Label #Reason {
+    Style: (Wrap: true);
+  }
+
+  Label #Notes {
+    Style: (TextColor: #ffcc66(0.8), Wrap: true);
+  }
+
+  Group {
+    LayoutMode: Left;
+
+    Group {
+      FlexWeight: 1;
+      LayoutMode: Top;
+
+      Label #Given {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
+
+      Label #Lifted {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
+
+      Label #DiscordNote {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
+    }
+
+    $C.@SmallSecondaryTextButton #LiftButton {
+      @Text = "";
+    }
+  }
+
+  Group #Lift {
+    LayoutMode: Top;
+    Visible: false;
+
+    Group {
+      Anchor: (Top: 10, Bottom: 10, Height: 1);
+      Background: #2b3542;
+    }
+
+    Group {
+      LayoutMode: Left;
+      Anchor: (Bottom: 6);
+
+      Group {
+        LayoutMode: Middle;
+        Anchor: (Width: 22);
+
+        Group {
+          Anchor: (Width: 14, Height: 14);
+          Background: "../../Hud/Horizons/Lock.png";
+        }
+      }
+
+      Label #LiftReasonHeader {
+        FlexWeight: 1;
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      }
+
+      Label #LiftOptional {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+      }
+    }
+
+    $C.@TextField #LiftReason {
+      @Anchor = (Bottom: 10);
+      MaxLength: 500;
+    }
+
+    Label #LiftHeadline {
+      Style: (RenderBold: true, TextColor: #ffcc66, Wrap: true);
+    }
+
+    Label #LiftRemaining {
+      Style: (Wrap: true);
+    }
+
+    Label #LiftReplaced {
+      Style: (Wrap: true);
+    }
+
+    Group {
+      Anchor: (Height: 10);
+    }
+
+    Group {
+      LayoutMode: Right;
+
+      $C.@TextButton #LiftConfirmButton {
+        @Text = "";
+      }
+
+      Group {
+        Anchor: (Width: 8);
+      }
+
+      $C.@CancelTextButton #LiftCancelButton {
+        @Text = "";
+      }
+    }
+  }
+}

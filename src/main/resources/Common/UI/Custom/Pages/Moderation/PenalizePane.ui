@@ -1,0 +1,192 @@
+$C = "../../Common.ui";
+
+@Header = Label {
+  Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+  Anchor: (Top: 6, Bottom: 6);
+};
+
+// The game's own doesn't keep its height as text is typed
+@TextArea = MultilineTextField {
+  Anchor: (Height: 64);
+  Style: $C.@DefaultInputFieldStyle;
+  PlaceholderStyle: $C.@DefaultInputFieldPlaceholderStyle;
+  Background: $C.@InputBoxBackground;
+  AutoGrow: false;
+  Padding: (Horizontal: 10, Vertical: 8);
+  ScrollbarStyle: $C.@DefaultScrollbarStyle;
+};
+
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
+
+  // Shown until an offense is picked
+  Label #Hint {
+    FlexWeight: 1;
+    Style: (TextColor: #ffffff(0.5), RenderItalics: true, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+  }
+
+  Group #Form {
+    FlexWeight: 1;
+    LayoutMode: Top;
+    Visible: false;
+
+    @Header #CasesHeader {}
+
+    Group #CaseList {
+      FlexWeight: 1;
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+    }
+
+    @Header #PenaltyHeader {}
+
+    Group #PenaltyTiles {
+      LayoutMode: Top;
+    }
+
+    Group #Length {
+      LayoutMode: Top;
+      Visible: false;
+
+      @Header #LengthHeader {}
+
+      Group {
+        LayoutMode: Left;
+
+        Group #LengthTiles {
+          FlexWeight: 1;
+          LayoutMode: Top;
+        }
+
+        Group #Days {
+          LayoutMode: Left;
+          Visible: false;
+
+          $C.@TextField #DaysInput {
+            @Anchor = (Width: 80);
+            MaxLength: 5;
+          }
+
+          Label #DaysLabel {
+            Anchor: (Left: 8);
+            Style: (VerticalAlignment: Center);
+          }
+        }
+      }
+    }
+
+    Group #Scope {
+      LayoutMode: Top;
+      Visible: false;
+
+      @Header #ScopeHeader {}
+
+      Group #ScopeTiles {
+        LayoutMode: Top;
+      }
+
+      // In place of the tiles when there is nothing to choose
+      Label #ScopeText {
+        Style: (RenderBold: true);
+      }
+    }
+
+    Group {
+      LayoutMode: Left;
+      Anchor: (Top: 6, Bottom: 6);
+
+      Label #ReasonHeader {
+        FlexWeight: 1;
+        Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+      }
+
+      Label #ReasonRequired {
+        Style: (TextColor: #ffcc66);
+      }
+    }
+
+    @TextArea #ReasonInput {
+      MaxLength: 500;
+    }
+
+    Group {
+      Anchor: (Height: 10);
+    }
+
+    // In a panel of its own, so it isn't mistaken for the reason
+    Group {
+      LayoutMode: Top;
+      Padding: (Full: 10);
+      Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+      Group {
+        LayoutMode: Left;
+        Anchor: (Bottom: 6);
+
+        Group {
+          LayoutMode: Middle;
+          Anchor: (Width: 22);
+
+          Group {
+            Anchor: (Width: 14, Height: 14);
+            Background: "../../Hud/Horizons/Lock.png";
+          }
+        }
+
+        Label #NotesHeader {
+          FlexWeight: 1;
+          Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+        }
+
+        Label #NotesOptional {
+          Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+        }
+      }
+
+      @TextArea #NotesInput {
+        MaxLength: 1000;
+      }
+    }
+
+    @Header #OutcomeHeader {}
+
+    Group {
+      LayoutMode: Top;
+      Padding: (Full: 12);
+      Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+      Label #OutcomeHeadline {
+        Style: (RenderBold: true, TextColor: #ffcc66, Wrap: true);
+      }
+
+      Label #OutcomeDetail {
+        Style: (Wrap: true);
+      }
+
+      Label #OutcomeNote {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+      }
+    }
+  }
+
+  Group {
+    Anchor: (Height: 12);
+  }
+
+  Group {
+    LayoutMode: Right;
+
+    $C.@TextButton #SubmitButton {
+      @Text = "";
+    }
+
+    Group {
+      Anchor: (Width: 8);
+    }
+
+    $C.@CancelTextButton #CancelButton {
+      @Text = "";
+    }
+  }
+}

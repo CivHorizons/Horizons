@@ -1,0 +1,38 @@
+$C = "../../Common.ui";
+
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
+
+  Label #Summary {
+    Style: (RenderBold: true);
+  }
+
+  Label #SummaryDetail {
+    Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
+  }
+
+  Group #EntryList {
+    FlexWeight: 1;
+    LayoutMode: TopScrolling;
+    ScrollbarStyle: $C.@DefaultScrollbarStyle;
+  }
+
+  Group {
+    Anchor: (Height: 12);
+  }
+
+  Group {
+    LayoutMode: Right;
+
+    $C.@TextButton #PenalizeButton {
+      @Text = "";
+    }
+
+    // Takes the other's place while a ban is being lifted, so there is one main button
+    $C.@SecondaryTextButton #PenalizeInsteadButton {
+      @Text = "";
+      Visible: false;
+    }
+  }
+}

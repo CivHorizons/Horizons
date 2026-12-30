@@ -19,14 +19,25 @@ class PlayerService(private val writes: DatabaseWriter.Channel<UUID, HorizonsPla
     operator fun get(id: UUID): HorizonsPlayer? = players[id]
 
     /**
-     * Record [id] as a player, if they aren't one already.
+     * The players whose last known name contains [text], ignoring case, by name.
+     */
+    fun search(text: String): List<HorizonsPlayer> =
+        players.values.filter { it.username?.contains(text, ignoreCase = true) == true }
+            .sortedBy { it.username?.lowercase() }
+
+    /**
+     * Record [id] as a player if they aren't one already, and [username] as their name.
      *
      * @return true if they are new
      */
-    fun join(id: UUID, now: Long = System.currentTimeMillis()): Boolean {
-        val player = HorizonsPlayer(id, now)
-        if (players.putIfAbsent(id, player) != null) return false
-        writes.enqueue(id, player)
-        return true
+    fun join(id: UUID, username: String, now: Long = System.currentTimeMillis()): Boolean {
+        var isNew = false
+        players.compute(id) { _, known ->
+            isNew = known == null
+            val player = known?.copy(username = username) ?: HorizonsPlayer(id, now, username)
+            if (player != known) writes.enqueue(id, player)
+            player
+        }
+        return isNew
     }
 }

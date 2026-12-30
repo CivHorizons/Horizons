@@ -1,0 +1,4 @@
+Label #Header {
+  Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);
+  Anchor: (Top: 8, Bottom: 6);
+}
