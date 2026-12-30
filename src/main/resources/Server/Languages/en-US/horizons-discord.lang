@@ -1,0 +1,3 @@
+link.code=To link your Discord account, enter /link {code} in our Discord within {minutes} minutes. Don't share this code with anyone.
+link.waiting=Still getting your code. Please wait a moment.
+link.failed=Something went wrong, so you didn't get a code. Please try again.

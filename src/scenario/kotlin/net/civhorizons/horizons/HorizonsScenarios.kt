@@ -15,6 +15,7 @@ import net.civhorizons.horizons.aegis.FrontierScenarios
 import net.civhorizons.horizons.aegis.VaultScenarios
 import net.civhorizons.horizons.chat.AnnouncementScenarios
 import net.civhorizons.horizons.chat.ChatScenarios
+import net.civhorizons.horizons.discord.LinkScenarios
 import net.civhorizons.horizons.groups.GroupInviteScenarios
 import net.civhorizons.horizons.groups.GroupLeaveScenarios
 import net.civhorizons.horizons.groups.GroupLifecycleScenarios
@@ -123,5 +124,6 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(BanScenarios())
         scenarios.suite(ModerationPageScenarios())
         scenarios.suite(WelcomeScenarios())
+        scenarios.suite(LinkScenarios())
     }
 }

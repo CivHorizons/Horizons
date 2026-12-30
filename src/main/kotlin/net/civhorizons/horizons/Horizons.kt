@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.util.Config
 import net.civhorizons.horizons.aegis.AegisModule
 import net.civhorizons.horizons.chat.ChatModule
 import net.civhorizons.horizons.database.DatabaseModule
+import net.civhorizons.horizons.discord.DiscordModule
 import net.civhorizons.horizons.groups.GroupsModule
 import net.civhorizons.horizons.hud.HudModule
 import net.civhorizons.horizons.menu.MenuModule
@@ -47,6 +48,7 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val worldModule = add(WorldModule(this))
     val chatModule = add(ChatModule(this))
     val hudModule = add(HudModule(this))
+    val discordModule = add(DiscordModule(this))
 
     // Last, so metrics can only be read once every module has registered theirs
     val metricsModule = add(MetricsModule(this))
