@@ -32,8 +32,9 @@ object TestDatabase {
         dataSource.connection.use { connection ->
             connection.createStatement().use {
                 it.execute(
-                    "TRUNCATE player, player_ban, player_warning, aegis, surveillance_log, surveillance_block, " +
-                        "reinforcement, group_player_settings, group_invite, group_member, group_role, horizons_group",
+                    "TRUNCATE player, player_ban, player_warning, discord_link_code, aegis, surveillance_log, " +
+                        "surveillance_block, reinforcement, group_player_settings, group_invite, group_member, " +
+                        "group_role, horizons_group",
                 )
             }
         }

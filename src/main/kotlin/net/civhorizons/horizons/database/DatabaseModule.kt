@@ -30,7 +30,7 @@ class DatabaseModule(horizons: Horizons) : HorizonsModule(horizons) {
         private set
 
     /**
-     * For reads off the world thread, such as loading the reinforcements of a chunk section.
+     * For short database work off the game threads, such as loading the reinforcements of a chunk section.
      */
     lateinit var loaderExecutor: ExecutorService
         private set
