@@ -59,6 +59,7 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
         offenses.forEachIndexed { index, offense ->
             commands.set("#OffenseList[$index] #Marker.Visible", form?.offense == offense)
         }
+        commands.set("#CustomOffense.Visible", rank?.mayGive(offense = null, penalty = null) == true)
         commands.set("$CUSTOM_ROW #Marker.Visible", form != null && form.offense == null)
         commands.set("#Hint.Visible", form == null)
         commands.set("#Form.Visible", form != null)
@@ -93,7 +94,15 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
     }
 
     private fun renderOutcome(form: PenaltyForm?, commands: UICommandBuilder) {
-        val outcome = Outcome.of(form, service.getRecord(subject.id), names.isOnline(subject.id), name, text)
+        val rank = rank
+        val outcome = if (form != null && rank?.mayGive(form.offense, form.penalty) != true) {
+            Outcome.adminsOnly(text)
+        } else {
+            val record = service.getRecord(subject.id)
+            Outcome.of(form, record, names.isOnline(subject.id), name, text) { replaced, now ->
+                rank?.mayLiftAfterReplacing(replaced, record, playerRef.uuid, now) == true
+            }
+        }
         commands.set("#OutcomeHeadline.Text", outcome.headline)
         commands.setOptional("#OutcomeDetail", outcome.detail)
         commands.setOptional("#OutcomeNote", outcome.note)
@@ -139,9 +148,9 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
         val reason = data.reason.orEmpty().trim().take(MAX_REASON)
         val problem = when {
             subject.id == playerRef.uuid -> "error.self"
-            penalty == null -> if (form.needsDays) "error.days" else "outcome.pick"
-            penalty != Penalty.Warning && form.scope == null -> "outcome.pick.scope"
-            else -> null
+            !mayPenalize(subject) -> "error.staff"
+            rank?.mayGive(form.offense, penalty) != true -> "outcome.adminsonly"
+            else -> form.problem(penalty)
         }
         if (penalty == null || problem != null) return update(problem?.let { text.get(it) })
 

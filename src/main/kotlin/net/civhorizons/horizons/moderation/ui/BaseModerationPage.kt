@@ -15,6 +15,7 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.moderation.ModerationModule
 import net.civhorizons.horizons.moderation.ModerationService
 import net.civhorizons.horizons.moderation.model.ModerationResult
+import net.civhorizons.horizons.moderation.model.StaffRank
 
 /**
  * A moderation screen: a list to pick from on the left, what it's about on the right, and a status line above.
@@ -36,7 +37,7 @@ abstract class BaseModerationPage(playerRef: PlayerRef, protected var status: St
         store: Store<EntityStore>,
     ) {
         commands.append("Pages/Moderation/ModerationLayout.ui")
-        if (isAllowed()) {
+        if (isAllowed) {
             buildPanes(commands, events)
             render(commands, events)
         } else {
@@ -61,7 +62,7 @@ abstract class BaseModerationPage(playerRef: PlayerRef, protected var status: St
     // A failed action must never break the page. Log it and tell the player.
     @Suppress("TooGenericExceptionCaught")
     final override fun handleDataEvent(ref: Ref<EntityStore>, store: Store<EntityStore>, data: ModerationPageEvent) {
-        if (!isAllowed()) return rebuild()
+        if (!isAllowed) return rebuild()
         try {
             handleEvent(ref, store, data)
         } catch (e: Exception) {
@@ -71,7 +72,15 @@ abstract class BaseModerationPage(playerRef: PlayerRef, protected var status: St
         }
     }
 
-    protected fun isAllowed(): Boolean = playerRef.hasPermission(ModerationModule.PERMISSION)
+    /**
+     * The rank of whoever has the page open, or null if they are no longer staff.
+     */
+    protected val rank: StaffRank? get() = ModerationModule.rankOf(playerRef.uuid)
+
+    protected val isAllowed: Boolean get() = rank != null
+
+    protected fun mayPenalize(subject: Subject): Boolean =
+        subject.id != playerRef.uuid && rank?.mayPenalize(ModerationModule.rankOf(subject.id)) == true
 
     protected fun isOpen(ref: Ref<EntityStore>): Boolean =
         ref.isValid && ref.store.getComponent(ref, Player.getComponentType())?.pageManager?.customPage === this

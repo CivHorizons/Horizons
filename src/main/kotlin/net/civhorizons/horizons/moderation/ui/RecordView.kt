@@ -16,12 +16,15 @@ class RecordView(private val text: ModerationText, private val entries: EntryTex
 
     /**
      * @param name what to call the player
+     * @param liftable the active bans that can be lifted from here
      * @param lifting the active ban whose card is open to be lifted, if any
      */
+    @Suppress("LongParameterList")
     fun render(
         record: PlayerRecord,
         name: String,
         isOnline: Boolean,
+        liftable: Set<UUID>,
         lifting: UUID?,
         commands: UICommandBuilder,
         events: UIEventBuilder,
@@ -36,7 +39,7 @@ class RecordView(private val text: ModerationText, private val entries: EntryTex
             val row = list.entry(ban)
             if (ban.id == lifting) {
                 renderLift(row, ban, record, name, now, commands, events)
-            } else {
+            } else if (ban.id in liftable) {
                 commands.set("$row #LiftButton.Visible", true)
                 commands.set("$row #LiftButton.Text", text.get("lift.button"))
                 events.bind("$row #LiftButton", LIFT, ban.id.toString())

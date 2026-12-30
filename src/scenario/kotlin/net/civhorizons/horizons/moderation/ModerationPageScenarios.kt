@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProv
 import com.hypixel.hytale.server.core.universe.Universe
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsScenarioContext
+import net.civhorizons.horizons.moderation.ModerationModule.Companion.GROUP_MODERATOR
 import net.civhorizons.horizons.moderation.model.BanScope
 import net.civhorizons.horizons.moderation.model.Offense
 import net.civhorizons.horizons.moderation.model.Penalty
@@ -17,7 +18,7 @@ import net.civhorizons.puppet.scenario.Scenarios
 import kotlin.time.Duration.Companion.days
 
 /**
- * Admins looking up, penalizing and unbanning players on the moderation page.
+ * Staff looking up, penalizing and unbanning players on the moderation page.
  *
  * Clicking fills in every field a button sends with the same value, so reasons, notes and days are equal here.
  * Records outlast a run, so these only look at what is newest on them.
@@ -28,14 +29,14 @@ class ModerationPageScenarios : ScenarioSuite {
     private val service get() = Horizons.instance.moderationModule.service
 
     @Scenario
-    fun `only admins can open the moderation page, and not act on it once they no longer are`() = scenario {
+    fun `only staff can open the moderation page, and not act on it once they no longer are`() = scenario {
         val staff = puppet("Staff")
         val player = puppet("Player")
         cleanUpAfter(player)
         staff.command("moderation")
         staff.expectNoPage()
 
-        makeAdmin(staff)
+        addToGroup(staff, GROUP_ADMIN)
         val page = staff.openModeration()
         page.pick(player)
         page.click("#PenalizeButton")
@@ -57,7 +58,7 @@ class ModerationPageScenarios : ScenarioSuite {
         val staff = puppet("Staff")
         val player = puppet("Player")
         cleanUpAfter(player)
-        makeAdmin(staff)
+        addToGroup(staff, GROUP_ADMIN)
         val (offense, index) = standardWeekBan()
 
         val page = staff.openModeration()
@@ -105,7 +106,7 @@ class ModerationPageScenarios : ScenarioSuite {
         val staff = puppet("Staff")
         val player = puppet("Player")
         cleanUpAfter(player)
-        makeAdmin(staff)
+        addToGroup(staff, GROUP_ADMIN)
         action("${player.name} is banned from Discord for 2 days") {
             val end = System.currentTimeMillis() + 2.days.inWholeMilliseconds
             service.ban(player.uuid, player.name, BanScope.DISCORD, "Spamming", staff.uuid, end)
@@ -133,7 +134,7 @@ class ModerationPageScenarios : ScenarioSuite {
     @Scenario
     fun `an admin can't penalize themselves, and is offered to look up a name nobody has`() = scenario {
         val staff = puppet("Staff")
-        makeAdmin(staff)
+        addToGroup(staff, GROUP_ADMIN)
 
         val page = staff.openModeration()
         page.pick(staff)
@@ -143,6 +144,102 @@ class ModerationPageScenarios : ScenarioSuite {
         page.click("#SearchInput", "Nobody Has This Name")
         page.expectText("#LookupMessage", "No known player matches \"Nobody Has This Name\".")
         page.expectText("#PlayerList[0] #Name", "Look up Nobody Has This Name")
+    }
+
+    @Scenario
+    fun `a moderator gives standard penalties short of permanent, and lifts only their own bans`() = scenario {
+        val staff = puppet("Staff")
+        val player = puppet("Player")
+        cleanUpAfter(player)
+        addToGroup(staff, GROUP_MODERATOR)
+        val offense = service.offenses.values.first {
+            Penalty.Warning in it.penalties && Penalty.PermanentBan in it.penalties
+        }
+        action("an admin bans ${player.name} from Discord") {
+            service.ban(player.uuid, player.name, BanScope.DISCORD, "Spamming", issuer = null)
+        }
+
+        val page = staff.openModeration()
+        page.pick(player)
+        page.expectText("#Summary", "Banned from Discord")
+        page.expectShown("#EntryList[1] #LiftButton", shown = false)
+
+        page.click("#PenalizeButton")
+        staff.expectPage("PenalizePage")
+        page.expectShown("#CustomOffense", shown = false)
+        page.choose(page.selectorFor("\"${offense.id}\"", "#OffenseList"))
+        page.chooseTile("#PenaltyTiles", "${offense.penalties.indexOf(Penalty.PermanentBan)}")
+        page.expectText("#OutcomeHeadline", "Only admins can give this penalty.")
+        page.chooseTile("#PenaltyTiles", "${offense.penalties.indexOf(Penalty.Warning)}")
+        page.click("#SubmitButton", "Be nice")
+        staff.expectPage("ModerationPage")
+        page.expectTextContaining("#Status", "Gave ${player.name} a warning")
+
+        action("${staff.name} bans ${player.name} from the game") {
+            val end = System.currentTimeMillis() + 2.days.inWholeMilliseconds
+            service.ban(player.uuid, player.name, BanScope.GAME, "Cheating", staff.uuid, end)
+        }
+        page.pick(player)
+        page.expectText("#Summary", "Banned from the game and Discord")
+        page.expectShown("#EntryList[1] #LiftButton", shown = false)
+        page.click("#EntryList[2] #LiftButton")
+        page.expectText("#EntryList[2] #LiftHeadline", "${player.name} can join the game again at once")
+        page.click("#EntryList[2] #LiftConfirmButton", "Wrong player")
+        page.expectText("#Summary", "Banned from Discord")
+    }
+
+    @Scenario
+    fun `a moderator can replace an admin's ban, but not lift their own after that`() = scenario {
+        val staff = puppet("Staff")
+        val player = puppet("Player")
+        cleanUpAfter(player)
+        addToGroup(staff, GROUP_MODERATOR)
+        action("an admin bans ${player.name} from Discord for 2 days") {
+            val end = System.currentTimeMillis() + 2.days.inWholeMilliseconds
+            service.ban(player.uuid, player.name, BanScope.DISCORD, "Spamming", issuer = null, expiresAt = end)
+        }
+        val both = service.offenses.values.first {
+            Penalty.TemporaryBan(7.days) in it.penalties && BanScope.GAME_AND_DISCORD in it.scopes
+        }
+
+        val page = staff.openModeration()
+        page.pick(player)
+        page.expectText("#Summary", "Banned from Discord")
+        page.click("#PenalizeButton")
+        staff.expectPage("PenalizePage")
+        page.choose(page.selectorFor("\"${both.id}\"", "#OffenseList"))
+        page.chooseTile("#PenaltyTiles", "${both.penalties.indexOf(Penalty.TemporaryBan(7.days))}")
+        if (both.scopes.size > 1) page.chooseTile("#ScopeTiles", BanScope.GAME_AND_DISCORD.name)
+        page.expectTextContaining("#OutcomeNote", "You can't lift it yourself")
+        page.click("#SubmitButton", "Broke a rule")
+        staff.expectPage("ModerationPage")
+        page.expectText("#EntryList[1] #Type", "Ban, 7 days")
+        page.expectShown("#EntryList[1] #LiftButton", shown = false)
+    }
+
+    @Scenario
+    fun `a moderator can't penalize staff`() = scenario {
+        val staff = puppet("Staff")
+        val other = puppet("Player")
+        cleanUpAfter(other)
+        addToGroup(staff, GROUP_MODERATOR)
+
+        val page = staff.openModeration()
+        page.pick(other)
+        page.expectShown("#PenalizeButton")
+        page.click("#PenalizeButton")
+        staff.expectPage("PenalizePage")
+        val offense = service.offenses.values.first { Penalty.Warning in it.penalties }
+        page.choose(page.selectorFor("\"${offense.id}\"", "#OffenseList"))
+        page.chooseTile("#PenaltyTiles", "${offense.penalties.indexOf(Penalty.Warning)}")
+
+        addToGroup(other, GROUP_MODERATOR)
+        page.click("#SubmitButton", "Be nice")
+        page.expectText("#Status", "Only admins can penalize staff.")
+        page.click("#CancelButton")
+        staff.expectPage("ModerationPage")
+        page.expectText("#MainTitle", other.name)
+        page.expectShown("#PenalizeButton", shown = false)
     }
 
     private fun Actor.openModeration(): PageView {
@@ -159,10 +256,10 @@ class ModerationPageScenarios : ScenarioSuite {
         return offense to offense.penalties.indexOf(week)
     }
 
-    private fun HorizonsScenarioContext.makeAdmin(player: Actor) {
+    private fun HorizonsScenarioContext.addToGroup(player: Actor, group: String) {
         // Puppets keep the same id between runs
-        onCleanUp { PermissionsModule.get().removeUserFromGroup(player.uuid, GROUP_ADMIN) }
-        action("${player.name} is an admin") { PermissionsModule.get().addUserToGroup(player.uuid, GROUP_ADMIN) }
+        onCleanUp { PermissionsModule.get().removeUserFromGroup(player.uuid, group) }
+        action("${player.name} is in $group") { PermissionsModule.get().addUserToGroup(player.uuid, group) }
     }
 
     private fun HorizonsScenarioContext.cleanUpAfter(player: Actor) = onCleanUp {
