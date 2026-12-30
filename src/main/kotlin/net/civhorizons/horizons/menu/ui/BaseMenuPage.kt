@@ -2,11 +2,9 @@ package net.civhorizons.horizons.menu.ui
 
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
-import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -28,7 +26,7 @@ abstract class BaseMenuPage(
     playerRef: PlayerRef,
     private val tabId: String,
     protected var status: Message? = null,
-) : InteractiveCustomUIPage<MenuPageEvent>(playerRef, CustomPageLifetime.CanDismiss, MenuPageEvent.CODEC) {
+) : HorizonsPage<MenuPageEvent>(playerRef, MenuPageEvent.CODEC) {
 
     protected val menu: MenuModule get() = Horizons.instance.menuModule
 
@@ -71,7 +69,14 @@ abstract class BaseMenuPage(
         } catch (e: Exception) {
             MenuModule.LOGGER.atSevere().withCause(e)
                 .log("Error handling %s action %s", javaClass.simpleName, data.action)
-            showStatus(menuTranslation("error.unexpected"))
+            val message = menuTranslation("error.unexpected")
+            if (isOpen(ref)) {
+                showStatus(message)
+            } else {
+                // It failed while opening another page, which had already closed this one
+                status = message
+                navigate(ref, store, this)
+            }
         }
     }
 

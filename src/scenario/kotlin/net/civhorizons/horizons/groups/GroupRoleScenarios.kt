@@ -121,7 +121,10 @@ class GroupRoleScenarios : ScenarioSuite {
             role(group, guard.uuid) == "Gatekeeper"
         }
 
-        owner.click(edit.selectorFor("\"groups\"", "#PermissionList[", "#SectionHeader"))
+        val header = edit.selectorFor("\"groups\"", "#PermissionList[", "#SectionHeader")
+        owner.click(header)
+        // The server ignores clicks until the client has the opened section
+        edit.expectShown(header.replace("#SectionHeader", "#Rows"))
         val inviteToggle = "\"${GroupPermission.INVITE_MEMBERS.name}\""
         owner.click(edit.selectorFor(inviteToggle, "#PermissionList[", "#CheckBox"))
         eventually("Gatekeeper may invite", explain = { "It may not" }) {

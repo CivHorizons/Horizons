@@ -2,15 +2,14 @@ package net.civhorizons.horizons.surveillance.ui
 
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
-import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime
 import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.groups.model.Group
+import net.civhorizons.horizons.menu.ui.HorizonsPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.bindValueChanged
@@ -41,7 +40,7 @@ class SurveillancePage(
     private val world: World,
     private val key: BlockKey,
     private val blockId: UUID,
-) : InteractiveCustomUIPage<MenuPageEvent>(playerRef, CustomPageLifetime.CanDismiss, MenuPageEvent.CODEC) {
+) : HorizonsPage<MenuPageEvent>(playerRef, MenuPageEvent.CODEC) {
 
     /**
      * Which entries the log shows.

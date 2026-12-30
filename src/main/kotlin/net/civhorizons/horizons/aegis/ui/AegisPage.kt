@@ -2,9 +2,7 @@ package net.civhorizons.horizons.aegis.ui
 
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
-import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime
 import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.inventory.ItemStack
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
@@ -18,6 +16,7 @@ import net.civhorizons.horizons.aegis.AegisService
 import net.civhorizons.horizons.aegis.model.Aegis
 import net.civhorizons.horizons.aegis.model.AegisRules
 import net.civhorizons.horizons.aegis.model.AegisRules.State
+import net.civhorizons.horizons.menu.ui.HorizonsPage
 import net.civhorizons.horizons.menu.ui.MenuPageEvent
 import net.civhorizons.horizons.menu.ui.bindAction
 import net.civhorizons.horizons.menu.ui.menuTranslation
@@ -39,7 +38,7 @@ class AegisPage(
     private val world: World,
     private val key: BlockKey,
     private val aegisId: UUID,
-) : InteractiveCustomUIPage<MenuPageEvent>(playerRef, CustomPageLifetime.CanDismiss, MenuPageEvent.CODEC) {
+) : HorizonsPage<MenuPageEvent>(playerRef, MenuPageEvent.CODEC) {
 
     private var status: Message? = null
 
