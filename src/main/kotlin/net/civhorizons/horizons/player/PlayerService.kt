@@ -26,7 +26,7 @@ class PlayerService(private val writes: DatabaseWriter.Channel<UUID, HorizonsPla
             .sortedBy { it.username?.lowercase() }
 
     /**
-     * Record [id] as a player if they aren't one already, and [username] as their name.
+     * Record [id] as a player if they aren't one already, with [username] as their name, seen [now].
      *
      * @return true if they are new
      */
@@ -34,10 +34,20 @@ class PlayerService(private val writes: DatabaseWriter.Channel<UUID, HorizonsPla
         var isNew = false
         players.compute(id) { _, known ->
             isNew = known == null
-            val player = known?.copy(username = username) ?: HorizonsPlayer(id, now, username)
+            val player = known?.copy(username = username, lastSeenAt = now)
+                ?: HorizonsPlayer(id, now, username, lastSeenAt = now)
             if (player != known) writes.enqueue(id, player)
             player
         }
         return isNew
+    }
+
+    /**
+     * Record that [id] was online at [now], if they are a player.
+     */
+    fun seen(id: UUID, now: Long) {
+        players.computeIfPresent(id) { _, player ->
+            player.copy(lastSeenAt = now).also { if (it != player) writes.enqueue(id, it) }
+        }
     }
 }
