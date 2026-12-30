@@ -36,7 +36,7 @@ class PlayerServiceTest {
     fun `a player is new only on their first join`() {
         assertTrue(service.join(id, "Alice", now = 1_800_000_000_000L))
         assertFalse(service.join(id, "Alice", now = 1_800_000_100_000L))
-        assertEquals(HorizonsPlayer(id, 1_800_000_000_000L, "Alice"), service[id])
+        assertEquals(HorizonsPlayer(id, 1_800_000_000_000L, "Alice", 1_800_000_100_000L), service[id])
     }
 
     @Test
@@ -44,7 +44,8 @@ class PlayerServiceTest {
         service.join(id, "Alice", now = 1_800_000_000_000L)
         flush()
 
-        assertEquals(mapOf(id to HorizonsPlayer(id, 1_800_000_000_000L, "Alice")), repository.loadAll())
+        val saved = HorizonsPlayer(id, 1_800_000_000_000L, "Alice", 1_800_000_000_000L)
+        assertEquals(mapOf(id to saved), repository.loadAll())
 
         val restarted = PlayerService(writer.register(PlayerWriteDomain))
         restarted.load(repository.loadAll())
@@ -60,7 +61,8 @@ class PlayerServiceTest {
 
         val restarted = PlayerService(writer.register(PlayerWriteDomain))
         restarted.load(repository.loadAll())
-        assertEquals(listOf(HorizonsPlayer(id, 1_800_000_000_000L, "Bobby")), restarted.search("BOB"))
+        val bobby = HorizonsPlayer(id, 1_800_000_000_000L, "Bobby", 1_800_000_100_000L)
+        assertEquals(listOf(bobby), restarted.search("BOB"))
         assertEquals(emptyList(), restarted.search("alice"))
     }
 }
