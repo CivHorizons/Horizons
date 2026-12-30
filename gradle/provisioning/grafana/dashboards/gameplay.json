@@ -1,0 +1,1019 @@
+{
+  "uid": "horizons-gameplay",
+  "title": "Gameplay",
+  "description": "Read from the live database, so it doesn't refresh by itself",
+  "tags": [
+    "horizons"
+  ],
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-14d/d",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "database",
+        "label": "Database",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "refresh": 1
+      },
+      {
+        "name": "metrics",
+        "label": "Metrics",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Players",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "Players this week",
+      "description": "Different players in the last 7 days",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT count(*) FROM player WHERE last_seen_at > now() - interval '7 days'",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "New this week",
+      "description": "Players who joined for the first time in the last 7 days",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT count(*) FROM player WHERE created_at > now() - interval '7 days'",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Came back",
+      "description": "Of the players who first joined in the time shown, the share who played again more than a day later. Leaves out those from the last 7 days, who may still do so.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT avg((EXISTS (\n    SELECT FROM player_session s WHERE s.player_id = p.id AND s.started_at > p.created_at + interval '1 day'\n))::int)\nFROM player p\nWHERE $__timeFilter(p.created_at) AND p.created_at < now() - interval '7 days'\n    -- Earlier players may have come back before sessions were recorded\n    AND p.created_at >= (SELECT min(started_at) FROM player_session)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Typical session",
+      "description": "Half of the sessions in the time shown were longer than this",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM coalesce(s.ended_at, now()) - s.started_at)) FROM player_session s WHERE $__timeFilter(s.started_at)",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Players each day",
+      "description": "New players are on their first day. Days are in UTC.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT day AS time, count(*) FILTER (WHERE created_at >= day) AS \"New\",\n    count(*) FILTER (WHERE created_at < day) AS \"Returning\"\nFROM (\n    SELECT DISTINCT date_trunc('day', s.started_at, 'UTC') AS day, s.player_id, p.created_at\n    FROM player_session s JOIN player p ON p.id = s.player_id\n    WHERE $__timeFilter(s.started_at)\n) days\nGROUP BY day ORDER BY day",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Time played each day",
+      "description": "Of all players together, by the day they joined",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT date_trunc('day', s.started_at, 'UTC') AS time, sum(extract(epoch FROM coalesce(s.ended_at, now()) - s.started_at)) AS \"Time played\"\nFROM player_session s WHERE $__timeFilter(s.started_at)\nGROUP BY 1 ORDER BY 1",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Groups",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "title": "Active groups",
+      "description": "Groups with a member who was online in the last 14 days. A group and its subgroups count as one.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE tree AS (\n    SELECT id, id AS top FROM horizons_group WHERE parent_id IS NULL AND NOT deleted\n    UNION ALL\n    SELECT g.id, tree.top FROM horizons_group g JOIN tree ON g.parent_id = tree.id WHERE NOT g.deleted\n), sizes AS (\n    SELECT tree.top, count(DISTINCT m.player_id) AS members,\n        bool_or(p.last_seen_at > now() - interval '14 days') AS active\n    FROM tree JOIN group_member m ON m.group_id = tree.id LEFT JOIN player p ON p.id = m.player_id\n    GROUP BY tree.top\n)\nSELECT count(*) FROM sizes WHERE active",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Inactive groups",
+      "description": "Groups none of whose members were online in the last 14 days",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE tree AS (\n    SELECT id, id AS top FROM horizons_group WHERE parent_id IS NULL AND NOT deleted\n    UNION ALL\n    SELECT g.id, tree.top FROM horizons_group g JOIN tree ON g.parent_id = tree.id WHERE NOT g.deleted\n), sizes AS (\n    SELECT tree.top, count(DISTINCT m.player_id) AS members,\n        bool_or(p.last_seen_at > now() - interval '14 days') AS active\n    FROM tree JOIN group_member m ON m.group_id = tree.id LEFT JOIN player p ON p.id = m.player_id\n    GROUP BY tree.top\n)\nSELECT count(*) FROM sizes WHERE active IS NOT TRUE",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Subgroups",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT count(*) FROM horizons_group WHERE parent_id IS NOT NULL AND NOT deleted",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Players in a group",
+      "description": "Of the players online in the last 14 days",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT avg((EXISTS (\n    SELECT FROM group_member m JOIN horizons_group g ON g.id = m.group_id WHERE m.player_id = p.id AND NOT g.deleted\n))::int)\nFROM player p WHERE p.last_seen_at > now() - interval '14 days'",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "-",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "title": "Sizes of active groups",
+      "description": "How many groups have this many members, with those of their subgroups",
+      "type": "bargauge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "WITH RECURSIVE tree AS (\n    SELECT id, id AS top FROM horizons_group WHERE parent_id IS NULL AND NOT deleted\n    UNION ALL\n    SELECT g.id, tree.top FROM horizons_group g JOIN tree ON g.parent_id = tree.id WHERE NOT g.deleted\n), sizes AS (\n    SELECT tree.top, count(DISTINCT m.player_id) AS members,\n        bool_or(p.last_seen_at > now() - interval '14 days') AS active\n    FROM tree JOIN group_member m ON m.group_id = tree.id LEFT JOIN player p ON p.id = m.player_id\n    GROUP BY tree.top\n)\nSELECT size AS \"Size\", count(sizes.top) AS \"Groups\"\nFROM (VALUES (1, '1 member', 1, 1), (2, '2 to 5', 2, 5), (3, '6 to 10', 6, 10), (4, '11 to 20', 11, 20), (5, 'More than 20', 21, 1000000))\n    AS b(place, size, low, high)\nLEFT JOIN sizes ON active AND members BETWEEN low AND high\nGROUP BY place, size ORDER BY place",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true,
+          "limit": 20
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Protection",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "title": "Reinforced blocks",
+      "description": "Now, by material",
+      "type": "bargauge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT replace(material, 'Horizons_Reinforcement_', '') AS \"Material\", coalesce(blocks, 0) AS \"Blocks\"\nFROM unnest(ARRAY['Horizons_Reinforcement_Basic', 'Horizons_Reinforcement_Reinforced', 'Horizons_Reinforcement_Fortified'])\n    WITH ORDINALITY k(material, place)\nFULL JOIN (SELECT material, count(*) AS blocks FROM reinforcement GROUP BY material) r USING (material)\nORDER BY place, material",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true,
+          "limit": 20
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Surveillance blocks",
+      "description": "Active now",
+      "type": "bargauge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT initcap(kind) AS \"Kind\", count(b.id) AS \"Blocks\"\nFROM unnest(ARRAY['SENTRY', 'SENTINEL']) WITH ORDINALITY k(kind, place) LEFT JOIN surveillance_block b USING (kind)\nGROUP BY kind, place ORDER BY place",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true,
+          "limit": 20
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Aegis",
+      "description": "Active now",
+      "type": "bargauge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${database}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 23,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${database}"
+          },
+          "rawSql": "SELECT initcap(kind) AS \"Kind\", count(a.id) AS \"Aegis\"\nFROM unnest(ARRAY['FRONTIER', 'CITADEL', 'VAULT']) WITH ORDINALITY k(kind, place) LEFT JOIN aegis a USING (kind)\nGROUP BY kind, place ORDER BY place",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true,
+          "limit": 20
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Reinforcements placed",
+      "description": "Including those that replaced another. Each hour shows once it is over.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "interval": "1h",
+          "legendFormat": "{{name}}",
+          "expr": "label_replace(sum by (material) (increase(horizons_reinforcements_placed_total{job=\"horizons\"}[$__interval])), \"name\", \"$1\", \"material\", \"(?:Horizons_Reinforcement_)?(.*)\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": -1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Reinforcements hit",
+      "description": "Hits and explosions that did damage. Each hour shows once it is over.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "interval": "1h",
+          "legendFormat": "{{name}}",
+          "expr": "label_replace(sum by (material) (increase(horizons_reinforcement_hits_total{job=\"horizons\"}[$__interval])), \"name\", \"$1\", \"material\", \"(?:Horizons_Reinforcement_)?(.*)\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": -1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Reinforcements broken",
+      "description": "Broken through by damage, not taken away by members. Each hour shows once it is over.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "interval": "1h",
+          "legendFormat": "{{name}}",
+          "expr": "label_replace(sum by (material) (increase(horizons_reinforcements_broken_total{job=\"horizons\"}[$__interval])), \"name\", \"$1\", \"material\", \"(?:Horizons_Reinforcement_)?(.*)\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
+            "barAlignment": -1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

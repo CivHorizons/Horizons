@@ -108,6 +108,7 @@ class ReinforcementDamageSystem(
         }
 
         val brokenThrough = ReinforcementRules.applyDamage(existing, event.damage)
+        if (event.damage > 0f) service.metrics.damaged(existing.material, brokenThrough)
         playerRef?.let { service.hits.record(it.uuid, location.grid.world.name, existing) }
         // The block's own damage mirrors the reinforcement. Cracks show how much is left
         event.damage = ReinforcementRules.crackDamage(event.currentDamage, existing)

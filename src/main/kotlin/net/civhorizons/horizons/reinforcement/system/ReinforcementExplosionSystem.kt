@@ -30,7 +30,9 @@ class ReinforcementExplosionSystem(
         val existing = service.store.get(location) ?: return
 
         val damage = event.damage * service.config.explosionDamageMultiplier
-        if (ReinforcementRules.applyDamage(existing, damage)) {
+        val brokenThrough = ReinforcementRules.applyDamage(existing, damage)
+        if (damage > 0f) service.metrics.damaged(existing.material, brokenThrough)
+        if (brokenThrough) {
             service.store.remove(location)
             event.damage = 0f
         } else {

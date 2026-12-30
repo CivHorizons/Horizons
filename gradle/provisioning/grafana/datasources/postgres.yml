@@ -1,0 +1,14 @@
+apiVersion: 1
+
+datasources:
+  - name: Postgres
+    uid: postgres
+    type: grafana-postgresql-datasource
+    url: 127.0.0.1:5432
+    user: horizons
+    jsonData:
+      database: horizons
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: horizons

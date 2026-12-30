@@ -8,6 +8,7 @@ import com.hypixel.hytale.builtin.adventure.farming.config.stages.PrefabFarmingS
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.interaction.OpenProcessingBenchInteraction
 import com.hypixel.hytale.codec.lookup.Priority
+import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.farming.FarmingStageData
 import com.hypixel.hytale.server.core.asset.type.fluid.DefaultFluidTicker
@@ -35,6 +36,7 @@ import net.civhorizons.horizons.reinforcement.data.ReinforcementRepository
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.data.ReinforcementWriteDomain
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
+import net.civhorizons.horizons.reinforcement.metrics.ReinforcementMetrics
 import net.civhorizons.horizons.reinforcement.model.ReinforcementPermission
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockPhysicsSystems
 import net.civhorizons.horizons.reinforcement.replacements.HorizonsBlockStateFarmingStageData
@@ -101,25 +103,13 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             horizons.groupsModule.service,
             ReinforcementPlayerState(),
             config,
+            ReinforcementMetrics(horizons.metricsModule.service, config.materials.keys),
         )
 
         HorizonsBlockPhysicsSystems.removeVanilla(ChunkStore.REGISTRY)
         horizons.chunkStoreRegistry.registerSystem(HorizonsBlockPhysicsSystems.Ticking(service.store))
 
-        val systemMetrics = horizons.metricsModule.systemMetrics
-        horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementExplosionSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(ReinforcementChangeSystem(service, systemMetrics))
-        horizons.entityStoreRegistry.registerSystem(BenchUpgradeSystem())
-        val infoSparkles = ReinforcementInfoSparkleSystem(service, sectionType)
-        horizons.entityStoreRegistry.registerSystem(infoSparkles)
-
-        horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
-            infoSparkles.forget(it.playerRef.uuid)
-        }
+        registerEntitySystems(sectionType)
 
         addRattles()
         replaceVanilla()
@@ -140,6 +130,23 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         val commands = horizons.commandRegistry
         commands.registerCommand(ReinforceCommand(menu, service))
         ReinforceCommand.shortcuts(menu, service).forEach(commands::registerCommand)
+    }
+
+    private fun registerEntitySystems(sectionType: ComponentType<ChunkStore, BlockReinforcementSection>) {
+        val systemMetrics = horizons.metricsModule.systemMetrics
+        horizons.entityStoreRegistry.registerSystem(ReinforcementDamageSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementExplosionSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementBreakSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementPlaceSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementUseSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(ReinforcementChangeSystem(service, systemMetrics))
+        horizons.entityStoreRegistry.registerSystem(BenchUpgradeSystem())
+        val infoSparkles = ReinforcementInfoSparkleSystem(service, sectionType)
+        horizons.entityStoreRegistry.registerSystem(infoSparkles)
+
+        horizons.eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) {
+            infoSparkles.forget(it.playerRef.uuid)
+        }
     }
 
     /**

@@ -26,6 +26,7 @@ import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
+import net.civhorizons.horizons.reinforcement.metrics.ReinforcementMetrics
 import net.civhorizons.horizons.reinforcement.model.Protection
 import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ui.LockedRattle
@@ -50,6 +51,7 @@ class ReinforcementService(
     val groupsService: GroupsService,
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
+    val metrics: ReinforcementMetrics,
 ) {
 
     val builders = Builders()
@@ -138,6 +140,7 @@ class ReinforcementService(
             createdAt = System.currentTimeMillis(),
         )
         store.put(location, reinforcement)
+        metrics.placed(material)
         return reinforcement
     }
 
