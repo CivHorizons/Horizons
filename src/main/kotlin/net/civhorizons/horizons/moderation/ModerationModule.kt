@@ -2,8 +2,11 @@ package net.civhorizons.horizons.moderation
 
 import com.hypixel.hytale.server.core.io.ConnectionRegistry
 import com.hypixel.hytale.server.core.modules.accesscontrol.AccessControlModule
+import com.hypixel.hytale.server.core.permissions.PermissionsModule
+import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.moderation.command.ModerationCommand
 import net.civhorizons.horizons.moderation.data.BanWriteDomain
 import net.civhorizons.horizons.moderation.data.ModerationRepository
 import net.civhorizons.horizons.moderation.data.WarningWriteDomain
@@ -36,6 +39,9 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
         LOGGER.atInfo().log("Loaded %d bans and %d warnings", bans, warnings)
 
         AccessControlModule.get().setBanProvider(HorizonsBanProvider(service))
+
+        PermissionsModule.registerPermission(PERMISSION, HytalePermissionsProvider.GROUP_ADMIN)
+        horizons.commandRegistry.registerCommand(ModerationCommand())
     }
 
     /**
@@ -47,6 +53,11 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
     }
 
     companion object {
+        /**
+         * Lets a player see everyone's record and penalize them. Admins have it.
+         */
+        const val PERMISSION = "horizons.moderation"
+
         val LOGGER = Horizons.LOGGER.getSubLogger("ModerationModule")
     }
 }

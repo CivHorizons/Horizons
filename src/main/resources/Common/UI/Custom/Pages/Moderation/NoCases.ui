@@ -1,0 +1,3 @@
+Label #None {
+  Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+}

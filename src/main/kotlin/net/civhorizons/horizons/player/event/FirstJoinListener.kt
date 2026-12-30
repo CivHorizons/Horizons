@@ -12,12 +12,12 @@ import net.civhorizons.horizons.player.WelcomeConfig
 import net.civhorizons.horizons.util.onWorldThread
 
 /**
- * Records players when they first join, and gives them the welcome book.
+ * Records players and their names when they join, and gives them the welcome book the first time.
  */
 class FirstJoinListener(private val service: PlayerService, private val config: WelcomeConfig) {
 
     fun onPlayerReady(event: PlayerReadyEvent) = event.onWorldThread { playerRef ->
-        if (service.join(playerRef.uuid)) {
+        if (service.join(playerRef.uuid, playerRef.username)) {
             giveWelcomeBook(event.playerRef, playerRef)
         }
     }

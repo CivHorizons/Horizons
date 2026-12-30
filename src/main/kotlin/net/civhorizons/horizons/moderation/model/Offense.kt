@@ -15,7 +15,15 @@ data class Offense(val id: String, val name: String, val scopes: Set<BanScope>, 
  * What a player is given for an [Offense].
  */
 sealed interface Penalty {
+    /**
+     * When it ends by itself if given at [now], or null for never.
+     */
+    fun expiresAt(now: Long): Long? = null
+
     data object Warning : Penalty
-    data class TemporaryBan(val length: Duration) : Penalty
+    data class TemporaryBan(val length: Duration) : Penalty {
+        override fun expiresAt(now: Long): Long = now + length.inWholeMilliseconds
+    }
+
     data object PermanentBan : Penalty
 }

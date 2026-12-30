@@ -73,11 +73,14 @@ class ModerationService(
         records.keys.mapNotNull { getGameBan(it, now) }
 
     /**
+     * Every player who is banned from anything now.
+     */
+    fun getBannedPlayers(now: Long = System.currentTimeMillis()): Set<UUID> =
+        records.filterValues { it.activeBans(now).isNotEmpty() }.keys
+
+    /**
      * Give a player one of the standard penalties for an offense: a warning, or a ban as from [ban]. Whoever gives it
      * picks which, weighing how serious it was and what the player did before.
-     *
-     * Unlike with [ban], the player may already be banned. The new ban replaces shorter ones it fully covers, and runs
-     * beside any others. It's refused only if it would add nothing to them.
      *
      * @param username the player's name, if known
      * @param penalty one of the offense's [Offense.penalties]
@@ -104,19 +107,18 @@ class ModerationService(
             if (scope == null || scope !in offense.scopes) {
                 ModerationResult.Error.NOT_STANDARD
             } else {
-                giveBan(player, username, scope, reason, issuer, expiresAt, notes, offense, now, ::replaceShorter)
+                ban(player, username, scope, reason, issuer, expiresAt, notes, offense, now)
             }
 
         return when (penalty) {
             Penalty.Warning -> warn(player, username, reason, issuer, notes, offense, now)
-            is Penalty.TemporaryBan -> ban(expiresAt = now + penalty.length.inWholeMilliseconds)
-            Penalty.PermanentBan -> ban(expiresAt = null)
+            is Penalty.TemporaryBan, Penalty.PermanentBan -> ban(penalty.expiresAt(now))
         }
     }
 
     /**
-     * Ban a player, and remove them from the game if the ban covers it. A player already banned from anything
-     * [scope] covers can't be banned from it again: lift that ban first.
+     * Ban a player, and remove them from the game if the ban covers it. It replaces the bans [PlayerRecord.replacedBy]
+     * says it does, and is refused if it would add nothing to the ones they are under.
      *
      * @param username the player's name, if known
      * @param reason why, as told to the player
@@ -135,28 +137,6 @@ class ModerationService(
         notes: String? = null,
         offense: Offense? = null,
         now: Long = System.currentTimeMillis(),
-    ): ModerationResult<Ban> =
-        giveBan(player, username, scope, reason, issuer, expiresAt, notes, offense, now) { active, ban ->
-            if (active.any { it.scope.overlaps(ban.scope) }) null else emptyList()
-        }
-
-    /**
-     * Record a ban and put it into effect.
-     *
-     * @param replaced picks which of the player's active bans the new one replaces, or null to refuse it
-     */
-    @Suppress("LongParameterList")
-    private fun giveBan(
-        player: UUID,
-        username: String?,
-        scope: BanScope,
-        reason: String,
-        issuer: UUID?,
-        expiresAt: Long?,
-        notes: String?,
-        offense: Offense?,
-        now: Long,
-        replaced: (active: List<Ban>, ban: Ban) -> List<Ban>?,
     ): ModerationResult<Ban> {
         when {
             reason.isBlank() -> ModerationResult.Error.NO_REASON
@@ -169,13 +149,15 @@ class ModerationService(
             issuer, now, expiresAt,
         )
         val result = change(player) { record ->
-            val ended = replaced(record.activeBans(now), ban)
+            val ended = record.replacedBy(scope, expiresAt, now)
                 ?: return@change record to ModerationResult.Error.ALREADY_BANNED
             // Before the ones it replaces, so a crash in between can't leave the player with no ban
             banWrites.enqueue(ban.id, ban)
             val bans = record.bans.map {
                 if (it !in ended) return@map it
-                it.copy(lift = BanLift(issuer, now, REPLACED)).also { lifted -> banWrites.enqueue(lifted.id, lifted) }
+                val lifted = it.copy(lift = BanLift(issuer, now, BanLift.REPLACED))
+                banWrites.enqueue(lifted.id, lifted)
+                lifted
             }
             record.copy(bans = bans + ban) to ModerationResult.Success(ban)
         }
@@ -253,11 +235,6 @@ class ModerationService(
 
     private companion object {
         /**
-         * The lift reason of a ban that a harsher one took the place of.
-         */
-        const val REPLACED = "Replaced by a harsher ban"
-
-        /**
          * The end of the year 9999. Postgres rejects times too far beyond it, which would lose the ban at the next
          * restart.
          */
@@ -268,15 +245,4 @@ class ModerationService(
          */
         fun String.storable(): String = replace("\u0000", "")
     }
-}
-
-/**
- * The [active] bans that [ban] covers and outlasts, or null if they already do everything it would.
- */
-private fun replaceShorter(active: List<Ban>, ban: Ban): List<Ban>? {
-    val asLong = active.filterNot { ban.outlasts(it) }
-    val addsGame = ban.scope.coversGame && asLong.none { it.scope.coversGame }
-    val addsDiscord = ban.scope.coversDiscord && asLong.none { it.scope.coversDiscord }
-    if (!addsGame && !addsDiscord) return null
-    return active.filter { ban.outlasts(it) && ban.scope.covers(it.scope) }
 }

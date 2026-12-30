@@ -1,0 +1,42 @@
+// One choice in a row of them, sharing the width evenly
+Group {
+  FlexWeight: 1;
+  LayoutMode: Left;
+
+  Button #Button {
+    FlexWeight: 1;
+    Padding: (Horizontal: 12, Vertical: 8);
+    LayoutMode: Left;
+    Style: (
+      Default: (Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4)),
+      Hovered: (
+        Background: (TexturePath: "../../Common/ContainerPanelLightPatch.png", Border: 4)
+      )
+    );
+
+    // Shown on the picked one
+    Group #Marker {
+      Anchor: (Width: 3, Right: 8);
+      Background: #ffcc66;
+      Visible: false;
+    }
+
+    Group {
+      LayoutMode: Top;
+      FlexWeight: 1;
+
+      Label #Name {
+        Style: (RenderBold: true);
+      }
+
+      Label #Detail {
+        Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+      }
+    }
+  }
+
+  // Keeps the tiles apart: anchor margins don't
+  Group {
+    Anchor: (Width: 5);
+  }
+}

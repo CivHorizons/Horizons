@@ -15,9 +15,11 @@ data class Warning(
     val id: UUID,
     val player: UUID,
     val username: String?,
-    val offense: String?,
-    val reason: String,
-    val notes: String?,
-    val issuer: UUID?,
-    val createdAt: Long,
-) : RecordEntry
+    override val offense: String?,
+    override val reason: String,
+    override val notes: String?,
+    override val issuer: UUID?,
+    override val createdAt: Long,
+) : RecordEntry {
+    override val penalty: Penalty get() = Penalty.Warning
+}

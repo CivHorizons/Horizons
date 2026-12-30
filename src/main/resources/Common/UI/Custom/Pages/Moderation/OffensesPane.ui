@@ -1,0 +1,21 @@
+$C = "../../Common.ui";
+
+Group {
+  FlexWeight: 1;
+  LayoutMode: Top;
+
+  Group #OffenseList {
+    FlexWeight: 1;
+    LayoutMode: TopScrolling;
+    ScrollbarStyle: $C.@DefaultScrollbarStyle;
+  }
+
+  Group {
+    Anchor: (Height: 10);
+  }
+
+  // Outside the list, so it's always in view
+  Group #CustomOffense {
+    LayoutMode: Top;
+  }
+}

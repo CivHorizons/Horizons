@@ -97,13 +97,23 @@ class ModerationServiceTest {
     }
 
     @Test
-    fun `a banned player can't be banned again until the ban is over`() {
+    fun `a banned player can't be given a ban that adds nothing, until theirs is over`() {
         val first = success(ban(expiresAt = NOW + 100))
-        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(now = NOW + 50))
-        val second = success(ban(now = NOW + 100))
+        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(expiresAt = NOW + 100, now = NOW + 50))
+        val second = success(ban(expiresAt = NOW + 200, now = NOW + 100))
 
         assertEquals(listOf(first, second), enforced)
         assertEquals(PlayerRecord(listOf(first, second)), reloaded())
+    }
+
+    @Test
+    fun `a longer ban without a standard offense replaces a shorter one too`() {
+        val first = success(ban(expiresAt = NOW + 100))
+        val second = success(ban(now = NOW + 50))
+
+        assertEquals(listOf(second), service.getActiveBans(player, NOW + 50))
+        val record = service.getRecord(player)
+        assertEquals(listOf(first.id), record.replacedWhenGiven(second).map { it.id })
     }
 
     @Test
@@ -115,7 +125,7 @@ class ModerationServiceTest {
         success(service.unban(player, game.id, staff, now = NOW))
         assertNull(service.getGameBan(player, NOW))
         assertEquals(listOf(discord), service.getActiveBans(player, NOW))
-        assertEquals(ModerationResult.Error.ALREADY_BANNED, ban(BanScope.GAME_AND_DISCORD))
+        assertEquals(setOf(player), service.getBannedPlayers(NOW))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.moderation.model
 
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * What a ban keeps a player out of.
@@ -13,8 +14,13 @@ enum class BanScope(val coversGame: Boolean, val coversDiscord: Boolean) {
     fun covers(other: BanScope): Boolean =
         (coversGame || !other.coversGame) && (coversDiscord || !other.coversDiscord)
 
-    fun overlaps(other: BanScope): Boolean =
-        coversGame && other.coversGame || coversDiscord && other.coversDiscord
+    companion object {
+        /**
+         * The scope that covers exactly these, or null if neither.
+         */
+        fun of(coversGame: Boolean, coversDiscord: Boolean): BanScope? =
+            entries.find { it.coversGame == coversGame && it.coversDiscord == coversDiscord }
+    }
 }
 
 /**
@@ -33,21 +39,23 @@ data class Ban(
     val player: UUID,
     val username: String?,
     val scope: BanScope,
-    val offense: String?,
-    val reason: String,
-    val notes: String?,
-    val issuer: UUID?,
-    val createdAt: Long,
+    override val offense: String?,
+    override val reason: String,
+    override val notes: String?,
+    override val issuer: UUID?,
+    override val createdAt: Long,
     val expiresAt: Long?,
     val lift: BanLift? = null,
 ) : RecordEntry {
+    override val penalty: Penalty
+        get() = expiresAt?.let { Penalty.TemporaryBan((it - createdAt).milliseconds) } ?: Penalty.PermanentBan
+
     fun isActive(now: Long): Boolean = lift == null && (expiresAt == null || now < expiresAt)
 
     /**
-     * Whether this ban ends later than [other], if neither is lifted.
+     * Whether this ban ends before one that runs until [expiry], or never if null.
      */
-    fun outlasts(other: Ban): Boolean =
-        other.expiresAt != null && (expiresAt == null || expiresAt > other.expiresAt)
+    fun endsBefore(expiry: Long?): Boolean = expiresAt != null && (expiry == null || expiresAt < expiry)
 }
 
 /**
@@ -55,4 +63,11 @@ data class Ban(
  *
  * @param by the player who lifted it, or null for the server itself or if unknown
  */
-data class BanLift(val by: UUID?, val at: Long, val reason: String?)
+data class BanLift(val by: UUID?, val at: Long, val reason: String?) {
+    companion object {
+        /**
+         * The reason given for a ban that a longer one took the place of.
+         */
+        const val REPLACED = "Replaced by a harsher ban"
+    }
+}
