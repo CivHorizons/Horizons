@@ -297,6 +297,43 @@ class GroupsServiceTest {
         assertEquals(loadedVault.memberRole(), loadedVault.roleOf(bob))
     }
 
+    @Test
+    fun `deleting a role drops memberships below that then add nothing, so they don't outlast the parent's`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        join(icenia, bob)
+        join(vault, bob, "Guard")
+
+        val guard = icenia.roles.first { it.name == "Guard" }
+        assertEquals(GroupActionResult.Success, service.deleteRole(alice, icenia.uuid, guard.uuid))
+        assertFalse(vault.isDirectMember(bob))
+        assertEquals("Member", vault.roleOf(bob)?.name)
+        assertTrue(writer.flushOnce())
+        assertFalse(reload().findByPath("Icenia/Vault")!!.isDirectMember(bob))
+
+        assertEquals(GroupActionResult.Success, service.removeMember(alice, icenia.uuid, bob))
+        assertFalse(vault.isMember(bob))
+    }
+
+    @Test
+    fun `deleting a role keeps the highest membership of those who don't belong through a parent`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        join(vault, bob, "Guard")
+        join(doors, bob, "Guard")
+        join(roads, bob, "Admin")
+
+        val guard = icenia.roles.first { it.name == "Guard" }
+        assertEquals(GroupActionResult.Success, service.deleteRole(alice, icenia.uuid, guard.uuid))
+        assertEquals("Member", vault.directRoleOf(bob)?.name)
+        assertFalse(doors.isDirectMember(bob))
+        assertEquals("Admin", roads.directRoleOf(bob)?.name)
+    }
+
     // --- inherited memberships ---
 
     @Test
@@ -358,6 +395,88 @@ class GroupsServiceTest {
         assertEquals("Admin", roads.roleOf(bob)?.name)
         assertTrue(writer.flushOnce())
         assertFalse(reload().findByPath("Icenia/Vault")!!.isDirectMember(bob))
+    }
+
+    private fun setRole(service: GroupsService, group: Group, role: String): GroupActionResult =
+        service.setMemberRole(alice, group.uuid, bob, group.roles.first { it.name == role }.uuid)
+
+    @Test
+    fun `a promotion drops memberships below it that add nothing, so a demotion doesn't bring them back`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        join(icenia, bob)
+        assertEquals(GroupActionResult.Success, setRole(service, vault, "Admin"))
+        assertTrue(writer.flushOnce())
+
+        assertEquals(GroupActionResult.Success, setRole(service, icenia, "Admin"))
+        assertFalse(vault.isDirectMember(bob))
+        assertEquals("Admin", vault.roleOf(bob)?.name)
+        assertTrue(writer.flushOnce())
+
+        val reloaded = reload()
+        for ((groups, name) in listOf(service to "running", reloaded to "reloaded")) {
+            assertEquals(GroupActionResult.Success, setRole(groups, groups.findByPath("Icenia")!!, "Member"), name)
+            assertEquals("Member", groups.findByPath("Icenia/Vault")!!.roleOf(bob)?.name, name)
+        }
+    }
+
+    @Test
+    fun `a promotion keeps higher roles below it, and a refused one drops nothing`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val roads = created(subgroup(icenia, "Roads"))
+        join(icenia, bob)
+        join(vault, bob, "Owner")
+        // Already adds nothing, as joining Icenia would have dropped it
+        join(roads, bob)
+
+        assertEquals(
+            GroupActionResult.Error.ROLE_NOT_FOUND,
+            service.setMemberRole(alice, icenia.uuid, bob, UUID.randomUUID()),
+        )
+        assertTrue(roads.isDirectMember(bob))
+
+        assertEquals(GroupActionResult.Success, setRole(service, icenia, "Admin"))
+        assertEquals("Owner", vault.directRoleOf(bob)?.name)
+        assertFalse(roads.isDirectMember(bob))
+    }
+
+    @Test
+    fun `a promotion on a subgroup drops nested memberships, but not those above or beside it`() {
+        val icenia = created(create(alice, "Icenia"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val doors = created(subgroup(vault, "Doors"))
+        val roads = created(subgroup(icenia, "Roads"))
+        join(icenia, bob)
+        join(doors, bob, "Admin")
+        join(roads, bob, "Admin")
+
+        assertEquals(GroupActionResult.Success, setRole(service, vault, "Admin"))
+        assertFalse(doors.isDirectMember(bob))
+        assertTrue(icenia.isDirectMember(bob))
+        assertTrue(roads.isDirectMember(bob))
+
+        // Now Vault's adds nothing either
+        assertEquals(GroupActionResult.Success, setRole(service, icenia, "Admin"))
+        assertFalse(vault.isDirectMember(bob))
+        assertFalse(roads.isDirectMember(bob))
+        assertEquals("Admin", doors.roleOf(bob)?.name)
+    }
+
+    @Test
+    fun `a demotion keeps roles below it that are still higher, and drops those it now matches`() {
+        val icenia = created(create(alice, "Icenia"))
+        assertEquals(GroupActionResult.Success, icenia.createRole(alice, "Guard"))
+        val vault = created(subgroup(icenia, "Vault"))
+        val roads = created(subgroup(icenia, "Roads"))
+        join(icenia, bob, "Admin")
+        join(vault, bob, "Owner")
+        join(roads, bob, "Guard")
+
+        assertEquals(GroupActionResult.Success, setRole(service, icenia, "Guard"))
+        assertEquals("Owner", vault.directRoleOf(bob)?.name)
+        assertFalse(roads.isDirectMember(bob))
+        assertEquals("Guard", roads.roleOf(bob)?.name)
     }
 
     // --- creating and deleting subgroups ---
