@@ -7,18 +7,28 @@ import net.civhorizons.horizons.moderation.model.Ban
 import net.civhorizons.horizons.moderation.model.BanScope
 import net.civhorizons.horizons.moderation.model.ModerationResult
 import java.time.Instant
+import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import com.hypixel.hytale.server.core.modules.accesscontrol.ban.Ban as HytaleBan
 
 /**
  * Has Hytale use Horizons' bans instead of `bans.json`: at login, in the asset editor, and in `/ban` and `/unban`.
  * Bans that only cover Discord don't exist here.
+ *
+ * @param notice what a banned player is shown
  */
-class HorizonsBanProvider(private val service: ModerationService) : BanProvider {
+class HorizonsBanProvider(
+    private val service: ModerationService,
+    private val notice: (Ban) -> Message,
+) : BanProvider {
 
     override fun hasBan(uuid: UUID): Boolean = service.getGameBan(uuid) != null
 
     override fun getBan(uuid: UUID): HytaleBan? = service.getGameBan(uuid)?.toHytale()
+
+    override fun getDisconnectReason(uuid: UUID): CompletableFuture<Optional<Message>> =
+        CompletableFuture.completedFuture(Optional.ofNullable(service.getGameBan(uuid)?.let(notice)))
 
     override fun getBans(): Collection<HytaleBan> = service.getGameBans().map { it.toHytale() }
 
@@ -47,12 +57,6 @@ class HorizonsBanProvider(private val service: ModerationService) : BanProvider 
         const val DEFAULT_REASON = "No reason."
     }
 }
-
-/**
- * What a banned player is shown when they're removed or refused. Hytale's own text, as a player who is still
- * connecting doesn't have Horizons' translations.
- */
-fun Ban.disconnectMessage(): Message = toHytale().disconnectReason
 
 private fun Ban.toHytale() = HytaleBan(
     player,

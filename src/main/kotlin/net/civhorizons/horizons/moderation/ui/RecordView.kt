@@ -6,6 +6,7 @@ import net.civhorizons.horizons.moderation.model.Ban
 import net.civhorizons.horizons.moderation.model.BanScope
 import net.civhorizons.horizons.moderation.model.PlayerRecord
 import net.civhorizons.horizons.moderation.model.RecordEntry
+import net.civhorizons.horizons.moderation.model.Warning
 import net.civhorizons.horizons.moderation.ui.ModerationPageEvent.Companion.bind
 import java.util.UUID
 
@@ -162,10 +163,15 @@ class RecordView(private val text: ModerationText, private val entries: EntryTex
                     text.get("entry.lift.reason", date, staff, "reason" to lift.reason)
                 }
             })
+            commands.setOptional("$row #Confirmed", (entry as? Warning)?.let(::confirmed))
             val needsDiscord = ban != null && ban.isActive(now) && ban.scope.coversDiscord
             commands.setOptional("$row #DiscordNote", if (needsDiscord) text.get("entry.discord") else null)
             return row
         }
+
+        private fun confirmed(warning: Warning): String =
+            warning.confirmedAt?.let { text.get("entry.confirmed", "date" to text.date(it)) }
+                ?: text.get("entry.unconfirmed")
 
         private fun given(entry: RecordEntry): String {
             val date = "date" to text.date(entry.createdAt)

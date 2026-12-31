@@ -33,6 +33,7 @@ class ModerationServiceTest {
     private val staff = UUID.randomUUID()
     private val offenses = ModerationConfig().readOffenses()
     private val enforced = mutableListOf<Ban>()
+    private val told = mutableListOf<Warning>()
 
     private lateinit var writer: DatabaseWriter
     private lateinit var service: ModerationService
@@ -41,6 +42,7 @@ class ModerationServiceTest {
     fun setUp() {
         TestDatabase.reset()
         enforced.clear()
+        told.clear()
         writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         service = newService()
     }
@@ -51,6 +53,7 @@ class ModerationServiceTest {
         writer.register(WarningWriteDomain),
         offenses,
         enforced::add,
+        told::add,
     )
 
     private fun ban(
@@ -104,6 +107,30 @@ class ModerationServiceTest {
 
         assertEquals(listOf(first, second), enforced)
         assertEquals(PlayerRecord(listOf(first, second)), reloaded())
+    }
+
+    @Test
+    fun `a player is told about a warning until they confirm it`() {
+        val first = success(service.warn(player, "Alice", "Spamming", staff, now = NOW))
+        val second = success(service.warn(player, "Alice", "Spamming again", staff, now = NOW + 1))
+        assertEquals(listOf(first, second), told)
+        assertEquals(listOf(first, second), reloaded().unconfirmedWarnings())
+
+        service.confirm(player, first.id, NOW + 2)
+        service.confirm(player, first.id, NOW + 3)
+
+        val record = reloaded()
+        assertEquals(listOf(second), record.unconfirmedWarnings())
+        assertEquals(listOf(first.copy(confirmedAt = NOW + 2), second), record.warnings)
+    }
+
+    @Test
+    fun `nobody can confirm another player's warning`() {
+        val warning = success(service.warn(player, "Alice", "Spamming", staff, now = NOW))
+
+        service.confirm(staff, warning.id, NOW + 1)
+
+        assertEquals(listOf(warning), reloaded().unconfirmedWarnings())
     }
 
     @Test

@@ -1,7 +1,9 @@
 package net.civhorizons.horizons.moderation
 
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.io.ConnectionRegistry
 import com.hypixel.hytale.server.core.modules.accesscontrol.AccessControlModule
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule
 import com.hypixel.hytale.server.core.permissions.PermissionsModule
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import net.civhorizons.horizons.Horizons
@@ -13,7 +15,10 @@ import net.civhorizons.horizons.moderation.data.WarningWriteDomain
 import net.civhorizons.horizons.moderation.model.Ban
 import net.civhorizons.horizons.moderation.model.StaffRank
 import net.civhorizons.horizons.moderation.replacements.HorizonsBanProvider
-import net.civhorizons.horizons.moderation.replacements.disconnectMessage
+import net.civhorizons.horizons.moderation.task.WarningDelivery
+import net.civhorizons.horizons.moderation.ui.BanNotice
+import net.civhorizons.horizons.moderation.ui.ModerationText
+import net.civhorizons.horizons.util.onWorldThread
 import java.util.UUID
 
 /**
@@ -28,19 +33,31 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
     lateinit var service: ModerationService
         private set
 
+    private lateinit var banNotice: BanNotice
+    private lateinit var warnings: WarningDelivery
+
     override fun setup() {
         val database = horizons.databaseModule
+        val offenses = config.readOffenses()
+        banNotice = BanNotice(ModerationText(I18nModule.DEFAULT_LANGUAGE), offenses, config.appealUrl)
         service = ModerationService(
             ModerationRepository(database.dataSource),
             database.writer.register(BanWriteDomain),
             database.writer.register(WarningWriteDomain),
-            config.readOffenses(),
-            ::removeFromGame,
+            offenses,
+            onBan = ::removeFromGame,
+            onWarn = { warnings.deliver(it.player) },
         )
-        val (bans, warnings) = service.load()
-        LOGGER.atInfo().log("Loaded %d bans and %d warnings", bans, warnings)
+        val (banCount, warningCount) = service.load()
+        LOGGER.atInfo().log("Loaded %d bans and %d warnings", banCount, warningCount)
 
-        AccessControlModule.get().setBanProvider(HorizonsBanProvider(service))
+        AccessControlModule.get().setBanProvider(HorizonsBanProvider(service, banNotice::message))
+
+        warnings = WarningDelivery(service)
+        warnings.start(horizons.taskRegistry)
+        horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { event ->
+            event.onWorldThread { warnings.deliverAfterReady(it.uuid) }
+        }
 
         PermissionsModule.registerPermission(PERMISSION, HytalePermissionsProvider.GROUP_ADMIN, GROUP_MODERATOR)
         PermissionsModule.registerPermission(ADMIN_PERMISSION, HytalePermissionsProvider.GROUP_ADMIN)
@@ -52,7 +69,7 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
      * disconnected here or refused by [HorizonsBanProvider].
      */
     private fun removeFromGame(ban: Ban) {
-        if (ban.scope.coversGame) ConnectionRegistry.get().disconnect(ban.player, ban.disconnectMessage())
+        if (ban.scope.coversGame) ConnectionRegistry.get().disconnect(ban.player, banNotice.message(ban))
     }
 
     companion object {

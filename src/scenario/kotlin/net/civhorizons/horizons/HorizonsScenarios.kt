@@ -30,6 +30,7 @@ import net.civhorizons.horizons.hud.StatusHudScenarios
 import net.civhorizons.horizons.menu.MenuScenarios
 import net.civhorizons.horizons.moderation.BanScenarios
 import net.civhorizons.horizons.moderation.ModerationPageScenarios
+import net.civhorizons.horizons.moderation.WarningScenarios
 import net.civhorizons.horizons.player.SessionScenarios
 import net.civhorizons.horizons.player.WelcomeScenarios
 import net.civhorizons.horizons.reinforcement.ReinforcementAccessScenarios
@@ -126,6 +127,7 @@ class HorizonsScenarios : ScenarioCatalog {
 
         scenarios.suite(BanScenarios())
         scenarios.suite(ModerationPageScenarios())
+        scenarios.suite(WarningScenarios())
         scenarios.suite(WelcomeScenarios())
         scenarios.suite(SessionScenarios())
         scenarios.suite(LinkScenarios())

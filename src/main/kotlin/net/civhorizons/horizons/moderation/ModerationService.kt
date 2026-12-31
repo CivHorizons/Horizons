@@ -23,13 +23,16 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param offenses the standard offenses, by id
  * @param onBan called after a ban is recorded, to put it into effect
+ * @param onWarn called after a warning is recorded, to tell the player
  */
+@Suppress("TooManyFunctions")
 class ModerationService(
     private val repository: ModerationRepository,
     private val banWrites: DatabaseWriter.Channel<UUID, Ban>,
     private val warningWrites: DatabaseWriter.Channel<UUID, Warning>,
     val offenses: Map<String, Offense>,
     private val onBan: (Ban) -> Unit,
+    private val onWarn: (Warning) -> Unit,
 ) {
 
     private val records = ConcurrentHashMap<UUID, PlayerRecord>()
@@ -188,7 +191,7 @@ class ModerationService(
     }
 
     /**
-     * Put a warning on a player's record. The player isn't told yet (#100).
+     * Put a warning on a player's record, and tell them. They are told again until they [confirm] it.
      *
      * @param username the player's name, if known
      * @param reason why, as told to the player
@@ -211,9 +214,23 @@ class ModerationService(
             UUID.randomUUID(), player, username?.storable(), offense?.id, reason.storable(), notes?.storable(), issuer,
             now,
         )
-        return change(player) { record ->
+        val result = change(player) { record ->
             warningWrites.enqueue(warning.id, warning)
             record.copy(warnings = record.warnings + warning) to ModerationResult.Success(warning)
+        }
+        onWarn(warning)
+        return result
+    }
+
+    /**
+     * Record that [player] read one of their warnings. Does nothing if they already had.
+     */
+    fun confirm(player: UUID, warning: UUID, now: Long = System.currentTimeMillis()) {
+        records.computeIfPresent(player) { _, record ->
+            val unread = record.unconfirmedWarnings().find { it.id == warning } ?: return@computeIfPresent record
+            val confirmed = unread.copy(confirmedAt = now)
+            warningWrites.enqueue(confirmed.id, confirmed)
+            record.copy(warnings = record.warnings.map { if (it.id == warning) confirmed else it })
         }
     }
 
