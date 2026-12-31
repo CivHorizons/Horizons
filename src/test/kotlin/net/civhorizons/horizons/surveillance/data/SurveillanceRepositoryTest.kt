@@ -5,6 +5,7 @@ import com.hypixel.hytale.logger.HytaleLogger
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.metrics.SectionLoadMetrics
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
@@ -36,6 +37,7 @@ class SurveillanceRepositoryTest {
     private lateinit var writer: DatabaseWriter
     private lateinit var blocks: DatabaseWriter.Channel<BlockKey, SurveillanceChange>
     private lateinit var logs: DatabaseWriter.Channel<UUID, LogEntry>
+    private lateinit var deletedWorlds: DatabaseWriter.Channel<UUID, Unit>
 
     @BeforeTest
     fun setUp() {
@@ -44,6 +46,7 @@ class SurveillanceRepositoryTest {
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         blocks = writer.register(SurveillanceBlockWriteDomain)
         logs = writer.register(SurveillanceLogWriteDomain)
+        deletedWorlds = writer.register(DeletedWorldDomain("surveillance_block"))
     }
 
     private fun block(name: String = "Gate", lastVisit: Long = now) = SurveillanceBlock(
@@ -178,5 +181,30 @@ class SurveillanceRepositoryTest {
 
         assertEquals(listOf("A", "B"), repository.listForGroups(listOf(group.uuid)).map { it.block.name })
         assertTrue(repository.listForGroups(listOf(UUID.randomUUID())).isEmpty())
+    }
+
+    @Test
+    fun `a deleted world's blocks and logs go, saved or still pending, and other worlds keep theirs`() {
+        val saved = place(0, 0, 0)
+        val kept = block("Elsewhere")
+        val keptKey = BlockKey(UUID.randomUUID(), 0, 0, 0)
+        blocks.enqueue(keptKey, SurveillanceChange.Upsert(kept))
+        log(saved, now)
+        log(kept, now)
+        flush()
+        assertEquals(1, repository.loadLog(saved.id, 10).size)
+
+        place(0, 0, 0, saved.copy(name = "Renamed"))
+        val pending = place(1, 0, 0)
+        log(saved, now + 1)
+        log(pending, now + 1)
+        log(kept, now + 1)
+        deletedWorlds.enqueue(world, Unit)
+        flush()
+
+        assertEquals(listOf(keptKey.world), repository.listForGroups(listOf(group.uuid)).map { it.world })
+        assertTrue(repository.loadLog(saved.id, 10).isEmpty())
+        assertTrue(repository.loadLog(pending.id, 10).isEmpty())
+        assertEquals(2, repository.loadLog(kept.id, 10).size)
     }
 }

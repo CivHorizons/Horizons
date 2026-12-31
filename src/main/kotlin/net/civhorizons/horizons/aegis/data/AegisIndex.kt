@@ -54,6 +54,13 @@ class AegisIndex {
     }
 
     /**
+     * Remove every Aegis in [world], once its thread has stopped for good.
+     */
+    fun removeWorld(world: UUID) {
+        worlds.remove(world)
+    }
+
+    /**
      * Every Aegis of [groups], in every world. Read from another world's thread, an Aegis may be a moment out of date.
      */
     fun ofGroups(groups: Set<UUID>): List<Entry> =

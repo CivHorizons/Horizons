@@ -56,6 +56,7 @@ import net.civhorizons.horizons.world.HorizonsWorldGenScenarios
 import net.civhorizons.horizons.world.PvpScenarios
 import net.civhorizons.horizons.world.RandomSpawnScenarios
 import net.civhorizons.horizons.world.UncraftableItemsScenarios
+import net.civhorizons.horizons.world.WorldDeletionScenarios
 import net.civhorizons.puppet.scenario.ScenarioCatalog
 import net.civhorizons.puppet.scenario.ScenarioRegistry
 
@@ -121,6 +122,7 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(PvpScenarios())
         scenarios.suite(HorizonsWorldGenScenarios())
         scenarios.suite(RandomSpawnScenarios())
+        scenarios.suite(WorldDeletionScenarios())
 
         scenarios.suite(BanScenarios())
         scenarios.suite(ModerationPageScenarios())

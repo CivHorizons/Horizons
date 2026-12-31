@@ -3,6 +3,7 @@ package net.civhorizons.horizons.surveillance
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
 import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
 import net.civhorizons.horizons.menu.ui.MenuTab
@@ -49,6 +50,9 @@ class SurveillanceModule(horizons: Horizons) : HorizonsModule(horizons) {
         val database = horizons.databaseModule
         val blockWrites = database.writer.register(SurveillanceBlockWriteDomain)
         val logWrites = database.writer.register(SurveillanceLogWriteDomain)
+        // Their log entries go with them
+        val deletedWorlds = database.writer.register(DeletedWorldDomain("surveillance_block"))
+        horizons.worldModule.deletions.onDeleted { deletedWorlds.enqueue(it, Unit) }
         val repository = SurveillanceRepository(database.dataSource)
 
         loader = SurveillanceLoader(
