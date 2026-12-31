@@ -64,6 +64,10 @@ internal object GroupsSidebar {
             commands.set("$row #Marker.Visible", group.uuid == selected)
             events.bindAction(row, OPEN, group.uuid.toString())
         }
+
+        // Every page draws the list anew, scrolled to the top
+        val selectedRow = groups.indexOfFirst { it.uuid == selected }
+        if (selectedRow >= 0) commands.set("#SidebarGroupList.ScrollChildIndexIntoView", selectedRow)
     }
 
     private fun buildInvites(
