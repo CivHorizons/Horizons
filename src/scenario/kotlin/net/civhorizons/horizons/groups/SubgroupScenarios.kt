@@ -150,6 +150,20 @@ class SubgroupScenarios : ScenarioSuite {
         expectMember(keep, citizen, Group.DEFAULT_MEMBER_ROLE)
     }
 
+    @Scenario
+    fun `a role on a subgroup doesn't outlast a promotion and demotion on its parent`() = scenario {
+        val owner = puppet("Owner")
+        val citizen = puppet("Citizen", near = owner)
+        val keep = owner.createGroup("Keep", citizen)
+        val vault = owner.createSubgroup(keep, "Vault")
+        owner.assignRole(vault, citizen, Group.DEFAULT_ADMIN_ROLE)
+
+        owner.assignRole(keep, citizen, Group.DEFAULT_ADMIN_ROLE)
+        expectMember(vault, citizen, Group.DEFAULT_ADMIN_ROLE)
+        owner.assignRole(keep, citizen, Group.DEFAULT_MEMBER_ROLE)
+        expectMember(vault, citizen, Group.DEFAULT_MEMBER_ROLE)
+    }
+
     private companion object {
 
         val KEEP_CHEST = pos(-3, 1, 0)

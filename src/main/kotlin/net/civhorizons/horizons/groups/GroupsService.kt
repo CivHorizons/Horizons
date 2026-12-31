@@ -321,21 +321,22 @@ class GroupsService(
                 if (it != GroupActionResult.Success) return@also
                 events.joined(group, player)
                 supersedeInvitesBelow(group, player)
-                dropRedundantBelow(group, player)
+                dropRedundantBelow(group, player, player)
             }
         }
     }
 
     /**
      * Remove [player]'s memberships on the subgroups below [group] that no longer add to the role they inherit,
-     * now they belong to [group]. Higher roles stay. Call while holding the group's lock.
+     * after they joined [group] or [actor] changed their role on it. Higher roles stay. Call while holding the
+     * group's lock.
      */
-    private fun dropRedundantBelow(group: Group, player: UUID) {
+    private fun dropRedundantBelow(group: Group, actor: UUID, player: UUID) {
         // Parents first, as whether a membership adds anything depends on those above it
         groups.values
             .filter { it !== group && !it.deleted && group in it.lineage && it.isDirectMember(player) }
             .sortedBy { it.depth }
-            .forEach { subgroup -> if (dropRedundantMembership(subgroup, player, player)) save(subgroup) }
+            .forEach { subgroup -> if (dropRedundantMembership(subgroup, actor, player)) save(subgroup) }
     }
 
     private fun dropRedundantMembership(group: Group, actor: UUID, player: UUID): Boolean =
@@ -419,7 +420,9 @@ class GroupsService(
     fun setMemberRole(actor: UUID, groupUuid: UUID, target: UUID, role: UUID): GroupActionResult {
         val group = getMemberGroup(actor, groupUuid) ?: return GroupActionResult.Error.NOT_FOUND
         return mutate(group) {
-            events.changingRoles(mapOf(group to listOf(target)), actor) { group.setRole(actor, target, role) }
+            events.changingRoles(mapOf(group to listOf(target)), actor) { group.setRole(actor, target, role) }.also {
+                if (it == GroupActionResult.Success) dropRedundantBelow(group, actor, target)
+            }
         }
     }
 
@@ -472,9 +475,12 @@ class GroupsService(
             events.changingRoles(holders, actor) {
                 top.deleteRole(actor, role).also { result ->
                     if (result != GroupActionResult.Success) return@also
-                    holders.keys.filter { it !== top }.forEach {
-                        it.dropRole(role)
-                        save(it)
+                    val below = holders.filterKeys { it !== top }
+                    below.keys.forEach { it.dropRole(role) }
+                    // Only once all have, as whether a membership still adds anything depends on those above it
+                    below.forEach { (subgroup, players) ->
+                        players.forEach(subgroup::dropRedundantMembership)
+                        save(subgroup)
                     }
                 }
             }

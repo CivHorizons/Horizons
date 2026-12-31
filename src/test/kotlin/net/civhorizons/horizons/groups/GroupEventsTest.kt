@@ -197,6 +197,35 @@ class GroupEventsTest {
     }
 
     @Test
+    fun `a promotion on a parent replaces the membership on its subgroup`() {
+        val farm = subgroup("Farm")
+        join(bob, town)
+        succeeds(service.setMemberRole(alice, farm.uuid, bob, role("Admin")))
+        assertEquals(2, events().size)
+        succeeds(service.setMemberRole(alice, town.uuid, bob, role("Admin")))
+
+        assertEquals(
+            setOf("Town ROLE_CHANGED Bob Member > Admin by Alice", "Farm SUPERSEDED Bob Admin > null by Alice"),
+            events().drop(2).toSet(),
+        )
+        assertEquals(setOf("Town"), recordedMemberships())
+    }
+
+    @Test
+    fun `deleting a role ends the membership on a subgroup that then adds nothing`() {
+        val farm = subgroup("Farm")
+        succeeds(town.createRole(alice, "Guard"))
+        join(bob, town)
+        succeeds(service.setMemberRole(alice, farm.uuid, bob, role("Guard")))
+        assertEquals(2, events().size)
+        Thread.sleep(2)
+        succeeds(service.deleteRole(alice, town.uuid, role("Guard")))
+
+        assertEquals(listOf("Farm ROLE_CHANGED Bob Guard > Member by Alice"), events().drop(2))
+        assertEquals(setOf("Town"), recordedMemberships())
+    }
+
+    @Test
     fun `moving a group replaces memberships its new parent grants`() {
         val farm = subgroup("Farm")
         val barn = subgroup("Barn")
