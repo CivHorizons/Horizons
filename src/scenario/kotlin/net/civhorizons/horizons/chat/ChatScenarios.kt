@@ -82,6 +82,28 @@ class ChatScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `a message to a group the player was removed from reaches nobody, and the next one is local`() = scenario {
+        val owner = puppet("Owner", LEFT)
+        val member = puppet("Member", RIGHT)
+        val outsider = puppet("Outsider", ACROSS)
+        val group = owner.createGroup("Chat", member)
+        member.command("c ${group.name}")
+        member.expectChat(FOCUSED)
+        owner.removeMember(group, member)
+
+        val toGroup = uniqueName("secret")
+        member.say(toGroup)
+        member.expectChat(LOST)
+        outsider.expectNoChatText(toGroup)
+        owner.expectNoChatText(toGroup)
+        member.expectNoChatText(toGroup)
+
+        val toAll = uniqueName("public")
+        member.say(toAll)
+        outsider.expectChatText(toAll)
+    }
+
+    @Scenario
     fun `group chat to a group you're not in is refused`() = scenario {
         val owner = puppet("Owner", LEFT)
         val stranger = puppet("Stranger", RIGHT)

@@ -1,7 +1,7 @@
 group.message=[{group}] {username}: {message}
 group.focused=Your chat now goes to "{group}". Use /c to return to local chat.
 group.unfocused=Your chat is now local.
-group.lost=You can no longer chat to that group, so your chat is local again.
+group.lost=You can no longer chat to that group, so your next message will be local.
 group.notfound=You are not in a group named "{name}".
 
 announcement.label=Horizons

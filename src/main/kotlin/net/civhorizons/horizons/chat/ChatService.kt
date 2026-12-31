@@ -40,9 +40,12 @@ class ChatService(val groupsService: GroupsService) {
      */
     fun dropLostFocus(player: PlayerRef) {
         val group = focus[player.uuid] ?: return
-        if (groupsService.getMemberGroup(player, group) != null) return
-        focus.remove(player.uuid, group)
-        player.sendMessage(chatTranslation("group.lost"))
+        if (groupsService.getMemberGroup(player, group) == null) loseFocus(player, group)
+    }
+
+    // Tells them once, even if joining and chatting both notice it
+    private fun loseFocus(player: PlayerRef, group: UUID) {
+        if (focus.remove(player.uuid, group)) player.sendMessage(chatTranslation("group.lost"))
     }
 
     /**
@@ -55,22 +58,22 @@ class ChatService(val groupsService: GroupsService) {
     }
 
     /**
-     * Send the chat to the sender's focused group instead of local chat. Returns false if the sender
-     * isn't focused on a group, so the chat should stay local.
+     * Send the chat to the sender's focused group instead of local chat, or to nobody if they can no longer chat
+     * to that group. Returns false if the sender isn't focused on a group, so the chat should stay local.
      */
     fun onPlayerChat(event: PlayerChatEvent): Boolean {
         val sender = event.sender
         val groupUuid = focus[sender.uuid] ?: return false
         val group = groupsService.getMemberGroup(sender, groupUuid)
         if (group == null) {
-            // They left the group, or it was deleted, since focusing on it
-            focus.remove(sender.uuid, groupUuid)
-            sender.sendMessage(chatTranslation("group.lost"))
+            // They left the group, or it was deleted, since focusing on it. The message was only meant for the group
+            event.isCancelled = true
+            loseFocus(sender, groupUuid)
         } else {
             event.targets = recipients(sender, group)
             event.formatter = PlayerChatEvent.Formatter { player, content -> format(group, player, content) }
         }
-        return group != null
+        return true
     }
 
     // Everyone who belongs to the group, through a parent too, but not those only on its subgroups
