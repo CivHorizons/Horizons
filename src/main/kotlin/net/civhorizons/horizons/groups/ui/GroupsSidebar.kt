@@ -53,8 +53,7 @@ internal object GroupsSidebar {
             // Indented below its parent when that is listed too; otherwise named in full, as nothing above shows
             val shownParents = group.lineage.drop(1).count { it in listed }
             commands.append("#SidebarGroupList", "Pages/Groups/EntryButton.ui")
-            commands.set("$row #Indent1.Visible", shownParents >= 1)
-            commands.set("$row #Indent2.Visible", shownParents >= 2)
+            TreeIndent.build(row, shownParents, commands)
             commands.set("$row #Name.Text", if (group.parentGroup in listed) group.name else group.path)
             commands.set(
                 "$row #Detail.Text",
@@ -65,6 +64,10 @@ internal object GroupsSidebar {
             commands.set("$row #Marker.Visible", group.uuid == selected)
             events.bindAction(row, OPEN, group.uuid.toString())
         }
+
+        // Every page draws the list anew, scrolled to the top
+        val selectedRow = groups.indexOfFirst { it.uuid == selected }
+        if (selectedRow >= 0) commands.set("#SidebarGroupList.ScrollChildIndexIntoView", selectedRow)
     }
 
     private fun buildInvites(

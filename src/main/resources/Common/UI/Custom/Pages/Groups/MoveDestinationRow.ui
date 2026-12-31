@@ -9,13 +9,8 @@ Button #Button {
     Disabled: (Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4))
   );
 
-  // One per level below the top-level group
-  Group #Indent1 {
-    Anchor: (Width: 16);
-    Visible: false;
-  }
-
-  Group #Indent2 {
+  // Shown for a subgroup, wider the deeper it is
+  Group #Indent {
     Anchor: (Width: 16);
     Visible: false;
   }

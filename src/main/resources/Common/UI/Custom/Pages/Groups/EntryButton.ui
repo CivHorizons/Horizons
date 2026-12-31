@@ -9,13 +9,8 @@ Button #Button {
     )
   );
 
-  // Shown for a subgroup listed below its parent, one per level
-  Group #Indent1 {
-    Anchor: (Width: 16);
-    Visible: false;
-  }
-
-  Group #Indent2 {
+  // Shown for a subgroup listed below its parent, wider the deeper it is
+  Group #Indent {
     Anchor: (Width: 16);
     Visible: false;
   }
