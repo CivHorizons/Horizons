@@ -71,16 +71,6 @@ Group {
       LayoutMode: Left;
       Anchor: (Bottom: 6);
 
-      Group {
-        LayoutMode: Middle;
-        Anchor: (Width: 22);
-
-        Group {
-          Anchor: (Width: 14, Height: 14);
-          Background: "../../Hud/Horizons/Lock.png";
-        }
-      }
-
       Label #LiftReasonHeader {
         FlexWeight: 1;
         Style: (RenderBold: true, RenderUppercase: true, TextColor: #96a9be);

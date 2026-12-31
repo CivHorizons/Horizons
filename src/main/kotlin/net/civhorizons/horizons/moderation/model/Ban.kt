@@ -62,6 +62,7 @@ data class Ban(
  * The early end of a ban.
  *
  * @param by the player who lifted it, or null for the server itself or if unknown
+ * @param reason why, as shown in the public ban log
  */
 data class BanLift(val by: UUID?, val at: Long, val reason: String?) {
     companion object {

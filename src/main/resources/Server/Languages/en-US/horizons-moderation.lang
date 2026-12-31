@@ -82,7 +82,7 @@ hours.many={count} hours
 
 lift.button=Lift ban
 lift.cancel=Cancel
-lift.reason=Why it's lifted, for staff only
+lift.reason=Why it's lifted, shown in the public ban log
 lift.optional=Optional
 lift.back.game={name} can join the game again at once
 lift.back.discord={name} can see the rest of our Discord again within a minute
