@@ -53,6 +53,11 @@ class AegisService(
     }
 
     /**
+     * Forget every Aegis in [world], which was deleted.
+     */
+    fun forgetWorld(world: UUID) = index.removeWorld(world)
+
+    /**
      * The Aegis at [key], if there is one. Only touch it on its world's thread.
      */
     fun at(key: BlockKey): Aegis? = index[key]?.aegis

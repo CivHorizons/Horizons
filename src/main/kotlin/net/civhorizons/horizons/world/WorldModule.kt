@@ -19,12 +19,17 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.ser
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.RefillContainerInteraction
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.events.AddWorldEvent
+import com.hypixel.hytale.server.core.universe.world.events.AllWorldsLoadedEvent
+import com.hypixel.hytale.server.core.universe.world.events.RemoveWorldEvent
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent
 import com.hypixel.hytale.server.core.universe.world.spawn.ISpawnProvider
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.util.replace
 import net.civhorizons.horizons.world.command.PregenerateCommand
+import net.civhorizons.horizons.world.deletion.SavedWorlds
+import net.civhorizons.horizons.world.deletion.WorldConfigWatcher
+import net.civhorizons.horizons.world.deletion.WorldDeletions
 import net.civhorizons.horizons.world.event.BlockChangeEvent
 import net.civhorizons.horizons.world.event.RandomSpawnListener
 import net.civhorizons.horizons.world.event.UncraftableItemsListener
@@ -55,6 +60,15 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
     // Blocks that change shape with their neighbours. Other modules register theirs, before or after setup.
     val shapes = BlockShaper()
 
+    // Worlds that are permanently deleted. Other modules register to hear of them, before or after setup.
+    val deletions = WorldDeletions(
+        isLoaded = { Universe.get().getWorld(it) != null },
+        isSaved = SavedWorlds { Universe.get().worldsPath }::contains,
+        logInfo = { LOGGER.atInfo().log(it) },
+        logWarning = { LOGGER.atWarning().log(it) },
+        logSevere = { message, cause -> LOGGER.atSevere().withCause(cause).log(message) },
+    )
+
     override fun setup() {
         val systemMetrics = horizons.metricsModule.systemMetrics
         horizons.entityStoreRegistry.registerSystem(ShapePlaceSystem(shapes, systemMetrics))
@@ -73,7 +87,8 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         // Before any world loads, so the default world is created with our generator
         horizons.eventRegistry.registerGlobal(PrepareUniverseEvent::class.java) {
-            it.worldConfigProvider = DefaultWorldGenProvider(it.worldConfigProvider, config.worldGen)
+            val worldGen = DefaultWorldGenProvider(it.worldConfigProvider, config.worldGen)
+            it.worldConfigProvider = WorldConfigWatcher(worldGen, deletions)
         }
 
         // Set before the world starts, so events saved in it are stopped as it loads
@@ -102,8 +117,20 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
         val randomSpawn = RandomSpawnListener(config)
         horizons.eventRegistry.registerGlobal(StartWorldEvent::class.java) { randomSpawn.onWorldStart(it) }
 
+        watchDeletions()
         replaceInteractions()
         setupPregeneration()
+    }
+
+    private fun watchDeletions() {
+        horizons.eventRegistry.registerGlobal(AllWorldsLoadedEvent::class.java) { deletions.allWorldsLoaded() }
+        horizons.eventRegistry.registerGlobal(RemoveWorldEvent::class.java) {
+            val world = it.world
+            // Asking to remove a world that is already being removed joins that removal, without another event
+            deletions.removing(world.worldConfig.uuid, world.savePath, world.worldConfig.isDeleteOnRemove) {
+                Universe.get().removeWorldAsync(world.name)
+            }
+        }
     }
 
     /**
@@ -133,7 +160,14 @@ class WorldModule(horizons: Horizons) : HorizonsModule(horizons) {
         }
     }
 
+    /**
+     * The modules that hear of deleted worlds, and the database, shut down after this one.
+     */
+    override fun shutdown() = deletions.finishChecks(DELETION_TIMEOUT_MILLIS)
+
     companion object {
         val LOGGER = Horizons.LOGGER.getSubLogger("WorldModule")
+
+        private const val DELETION_TIMEOUT_MILLIS = 5_000L
     }
 }

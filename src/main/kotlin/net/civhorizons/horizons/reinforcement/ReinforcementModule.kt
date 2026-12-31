@@ -23,6 +23,7 @@ import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.Roo
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
 import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.menu.ui.MenuTab
 import net.civhorizons.horizons.reinforcement.bench.BenchUpgradeSystem
@@ -83,6 +84,8 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
         // Registered after groups on the writer, since reinforcements reference them
         val database = horizons.databaseModule
         val writes = database.writer.register(ReinforcementWriteDomain)
+        val deletedWorlds = database.writer.register(DeletedWorldDomain("reinforcement"))
+        horizons.worldModule.deletions.onDeleted { deletedWorlds.enqueue(it, Unit) }
         loader = ReinforcementLoader(
             ReinforcementRepository(database.dataSource),
             writes,

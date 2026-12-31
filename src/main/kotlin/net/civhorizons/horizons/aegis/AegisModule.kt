@@ -21,6 +21,7 @@ import net.civhorizons.horizons.aegis.system.AegisPlaceSystem
 import net.civhorizons.horizons.aegis.system.AegisUseSystem
 import net.civhorizons.horizons.aegis.ui.AegisTabPage
 import net.civhorizons.horizons.aegis.ui.aegisTranslation
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
 import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.menu.command.OpenMenuCommand
 import net.civhorizons.horizons.menu.ui.MenuTab
@@ -41,6 +42,7 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         // An Aegis references its group, so this registers after groups
         val database = horizons.databaseModule
         val writes = database.writer.register(AegisWriteDomain)
+        val deletedWorlds = database.writer.register(DeletedWorldDomain("aegis"))
 
         val reinforcement = horizons.reinforcementModule.service
         service = AegisService(AegisIndex(), writes, horizons.groupsModule.service, reinforcement.store, config)
@@ -50,6 +52,10 @@ class AegisModule(horizons: Horizons) : HorizonsModule(horizons) {
         val loaded = AegisRepository(database.dataSource).loadAll()
         service.load(loaded)
         LOGGER.atInfo().log("Loaded %d Aegis", loaded.size)
+        horizons.worldModule.deletions.onDeleted {
+            service.forgetWorld(it)
+            deletedWorlds.enqueue(it, Unit)
+        }
 
         reinforcement.hooks.addListener(service)
         reinforcement.hooks.addGuard(service)

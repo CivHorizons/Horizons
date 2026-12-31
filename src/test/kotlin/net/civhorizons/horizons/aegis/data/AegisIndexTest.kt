@@ -44,6 +44,21 @@ class AegisIndexTest {
     }
 
     @Test
+    fun `removing a world takes only its own fields away`() {
+        val otherWorld = UUID.randomUUID()
+        val group = UUID.randomUUID()
+        val kept = BlockKey(otherWorld, 0, 64, 0)
+        listOf(BlockKey(world, 0, 64, 0), BlockKey(world, 500, 64, 0), kept)
+            .forEach { index.put(it, aegis().copy(group = group), 4) }
+
+        index.removeWorld(world)
+
+        assertTrue(index.near(world, 0, 0).isEmpty())
+        assertEquals(listOf(kept), index.ofGroups(setOf(group)).map { it.key })
+        assertEquals(listOf(kept), index.near(otherWorld, 0, 0).map { it.key })
+    }
+
+    @Test
     fun `fields that were looked up stay the same while others change`() {
         val key = BlockKey(world, 0, 64, 0)
         index.put(key, aegis(), 4)

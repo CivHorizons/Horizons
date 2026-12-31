@@ -5,6 +5,7 @@ import net.civhorizons.horizons.aegis.model.AegisChange
 import net.civhorizons.horizons.aegis.model.AegisKind
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
@@ -25,6 +26,7 @@ class AegisRepositoryTest {
 
     private lateinit var writer: DatabaseWriter
     private lateinit var writes: DatabaseWriter.Channel<BlockKey, AegisChange>
+    private lateinit var deletedWorlds: DatabaseWriter.Channel<UUID, Unit>
 
     @BeforeTest
     fun setUp() {
@@ -32,6 +34,7 @@ class AegisRepositoryTest {
         writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         writes = writer.register(AegisWriteDomain)
+        deletedWorlds = writer.register(DeletedWorldDomain("aegis"))
     }
 
     private fun aegis(damage: Float = 0f) =
@@ -65,5 +68,24 @@ class AegisRepositoryTest {
         writes.enqueue(key, AegisChange.Delete)
         flush()
         assertTrue(repository.loadAll().isEmpty())
+    }
+
+    @Test
+    fun `a deleted world's Aegis go, saved or still pending, and other worlds keep theirs`() {
+        val otherWorld = UUID.randomUUID()
+        val saved = BlockKey(world, 0, 0, 0)
+        val worn = aegis()
+        val kept = mapOf(BlockKey(otherWorld, 0, 0, 0) to aegis(), BlockKey(otherWorld, 1, 0, 0) to aegis())
+        writes.enqueue(saved, AegisChange.Upsert(worn))
+        writes.enqueue(kept.keys.first(), AegisChange.Upsert(kept.values.first()))
+        flush()
+
+        writes.enqueue(saved, AegisChange.Upsert(worn.copy(damage = 50f)))
+        writes.enqueue(BlockKey(world, 9, 0, 0), AegisChange.Upsert(aegis()))
+        writes.enqueue(kept.keys.last(), AegisChange.Upsert(kept.values.last()))
+        deletedWorlds.enqueue(world, Unit)
+        flush()
+
+        assertEquals(kept, repository.loadAll())
     }
 }

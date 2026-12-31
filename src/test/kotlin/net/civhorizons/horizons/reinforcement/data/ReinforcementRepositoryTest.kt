@@ -3,6 +3,8 @@ package net.civhorizons.horizons.reinforcement.data
 import com.hypixel.hytale.math.util.ChunkUtil
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
+import net.civhorizons.horizons.database.writer.DeletedWorldDomain
+import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.defaultGroup
 import net.civhorizons.horizons.metrics.testMetrics
@@ -11,10 +13,12 @@ import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.BlockPos
 import net.civhorizons.horizons.util.SectionPos
 import org.junit.jupiter.api.Tag
+import java.sql.Connection
 import java.util.UUID
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @Tag("integration")
@@ -27,6 +31,7 @@ class ReinforcementRepositoryTest {
 
     private lateinit var writer: DatabaseWriter
     private lateinit var writes: DatabaseWriter.Channel<BlockKey, ReinforcementChange>
+    private lateinit var deletedWorlds: DatabaseWriter.Channel<UUID, Unit>
 
     @BeforeTest
     fun setUp() {
@@ -34,6 +39,7 @@ class ReinforcementRepositoryTest {
         writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
         writer.register(GroupWriteDomain).enqueue(group.uuid, group.deepCopy())
         writes = writer.register(ReinforcementWriteDomain)
+        deletedWorlds = writer.register(DeletedWorldDomain("reinforcement"))
     }
 
     private fun reinforcement(health: Float = 10f) =
@@ -91,5 +97,49 @@ class ReinforcementRepositoryTest {
             val loaded = repository.loadSections(world, listOf(section)).getValue(section)
             assertTrue(BlockPos(coordinate, coordinate, coordinate) in loaded, "block at $coordinate")
         }
+    }
+
+    @Test
+    fun `a deleted world's reinforcements go, saved or still pending, and other worlds keep theirs`() {
+        val section = SectionPos(0, 0, 0)
+        upsert(world, 0, 0, 0)
+        upsert(otherWorld, 0, 0, 0)
+        flush()
+
+        upsert(world, 0, 0, 0, health = 4f)
+        upsert(world, 1, 0, 0)
+        upsert(otherWorld, 1, 0, 0)
+        deletedWorlds.enqueue(world, Unit)
+        flush()
+
+        assertTrue(repository.loadSections(world, listOf(section)).isEmpty())
+        val kept = repository.loadSections(otherWorld, listOf(section)).getValue(section)
+        assertEquals(setOf(BlockPos(0, 0, 0), BlockPos(1, 0, 0)), kept.keys)
+    }
+
+    @Test
+    fun `a deleted world's reinforcements still go when saving fails the first time`() {
+        val section = SectionPos(0, 0, 0)
+        var isDown = true
+        val failing = writer.register(object : WriteDomain<Int, Unit> {
+            override val name = "failing"
+            override fun flush(connection: Connection, batch: Map<Int, Unit>) {
+                if (isDown) error("database down")
+            }
+        })
+        upsert(world, 0, 0, 0)
+        upsert(otherWorld, 0, 0, 0)
+        flush()
+
+        upsert(world, 1, 0, 0)
+        deletedWorlds.enqueue(world, Unit)
+        failing.enqueue(1, Unit)
+        assertFalse(writer.flushOnce())
+        assertEquals(1, repository.loadSections(world, listOf(section)).getValue(section).size)
+
+        isDown = false
+        flush()
+        assertTrue(repository.loadSections(world, listOf(section)).isEmpty())
+        assertEquals(1, repository.loadSections(otherWorld, listOf(section)).getValue(section).size)
     }
 }
