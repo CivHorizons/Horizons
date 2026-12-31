@@ -8,6 +8,7 @@ import net.civhorizons.horizons.database.writer.WriteDomain
 import net.civhorizons.horizons.moderation.model.Ban
 import net.civhorizons.horizons.moderation.model.BanLift
 import net.civhorizons.horizons.moderation.model.BanScope
+import net.civhorizons.horizons.moderation.model.Offense
 import net.civhorizons.horizons.moderation.model.Warning
 import java.sql.Connection
 import java.sql.ResultSet
@@ -16,8 +17,8 @@ import java.util.UUID
 import javax.sql.DataSource
 
 /**
- * Reads bans and warnings from Postgres. Writes go through [BanWriteDomain] and [WarningWriteDomain], on the database
- * writer.
+ * Reads bans and warnings from Postgres, and saves the standard offenses. Bans and warnings are written through
+ * [BanWriteDomain] and [WarningWriteDomain], on the database writer.
  */
 class ModerationRepository(private val dataSource: DataSource) {
 
@@ -81,6 +82,19 @@ class ModerationRepository(private val dataSource: DataSource) {
             }
         }
         return result
+    }
+
+    /**
+     * Save the names of [offenses], for whoever reads the database without the config. Ones saved before are kept, as
+     * bans and warnings may still be for them.
+     */
+    fun saveOffenses(offenses: Collection<Offense>) {
+        dataSource.connection.use { connection ->
+            connection.batch(
+                "INSERT INTO offense (id, name) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name",
+                offenses,
+            ) { arrayOf(it.id, it.name) }
+        }
     }
 }
 

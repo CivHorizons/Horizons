@@ -78,15 +78,12 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
             val detail = listOfNotNull(
                 replaces(replaced, text),
                 if (isOnline && scope.coversGame) text.get("outcome.kick", "name" to name) else null,
-            )
-            val notes = listOfNotNull(
-                if (mayLift(replaced, now)) null else text.get("outcome.cantlift"),
                 if (scope.coversDiscord) text.get("outcome.discord") else null,
             )
             return Outcome(
                 text.get(headline, "scope" to text.scopeText(scope), "date" to text.date(expiresAt ?: now)),
                 detail.joinToString(" "),
-                notes.joinToString(" ").ifEmpty { null },
+                if (mayLift(replaced, now)) null else text.get("outcome.cantlift"),
                 true,
             )
         }

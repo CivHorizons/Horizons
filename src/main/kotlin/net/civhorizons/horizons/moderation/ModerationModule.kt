@@ -25,6 +25,8 @@ import java.util.UUID
  * Bans and warnings, and keeping banned players out.
  *
  * If the bans can't be loaded, or the config has an offense that can't be used, setup throws and stops the server.
+ *
+ * On Discord, bans are put into effect by the Discord bot, which reads them from the database.
  */
 class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
 
@@ -40,8 +42,10 @@ class ModerationModule(horizons: Horizons) : HorizonsModule(horizons) {
         val database = horizons.databaseModule
         val offenses = config.readOffenses()
         banNotice = BanNotice(ModerationText(I18nModule.DEFAULT_LANGUAGE), offenses, config.appealUrl)
+        val repository = ModerationRepository(database.dataSource)
+        repository.saveOffenses(offenses.values)
         service = ModerationService(
-            ModerationRepository(database.dataSource),
+            repository,
             database.writer.register(BanWriteDomain),
             database.writer.register(WarningWriteDomain),
             offenses,

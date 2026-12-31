@@ -108,12 +108,7 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
         commands.setOptional("#OutcomeNote", outcome.note)
         commands.set("#SubmitButton.Disabled", !outcome.isPossible)
         commands.set("#SubmitButton.Text", submitText(form))
-        // The reason for a ban that only covers Discord doesn't reach the player yet (#99)
-        val isTold = form?.penalty == Penalty.Warning || form?.isShownAtLogin == true
-        commands.set(
-            "#ReasonHeader.Text",
-            text.get(if (isTold) "penalize.reason.told" else "penalize.reason", "name" to name),
-        )
+        commands.set("#ReasonHeader.Text", text.get("penalize.reason", "name" to name))
         commands.set(
             "#ReasonRequired.Text",
             if (form?.isShownAtLogin != true) text.get("penalize.required") else {

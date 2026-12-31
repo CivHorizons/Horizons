@@ -164,8 +164,6 @@ class RecordView(private val text: ModerationText, private val entries: EntryTex
                 }
             })
             commands.setOptional("$row #Confirmed", (entry as? Warning)?.let(::confirmed))
-            val needsDiscord = ban != null && ban.isActive(now) && ban.scope.coversDiscord
-            commands.setOptional("$row #DiscordNote", if (needsDiscord) text.get("entry.discord") else null)
             return row
         }
 

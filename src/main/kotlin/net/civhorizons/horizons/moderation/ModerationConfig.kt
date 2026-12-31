@@ -15,7 +15,8 @@ class ModerationConfig(
     // Standard offenses, by the id they're saved with. The website's rules page lists the same ones for players, so
     // change both together.
     var offenses: Map<String, OffenseConfig> = DEFAULT_OFFENSES,
-    // Where banned players are told to appeal. Leave it empty to not mention appeals
+    // Where banned players are told to appeal. Leave it empty to not mention appeals. The Discord bot's messages always
+    // name the default one
     var appealUrl: String = DEFAULT_APPEAL_URL,
 ) {
     /**

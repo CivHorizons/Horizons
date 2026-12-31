@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.moderation
 
 import net.civhorizons.horizons.database.TestDatabase
+import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.metrics.testMetrics
 import net.civhorizons.horizons.moderation.data.BanWriteDomain
@@ -284,6 +285,23 @@ class ModerationServiceTest {
         success(ban(reason = "Chea\u0000ting"))
 
         assertEquals("Cheating", reloaded().bans.single().reason)
+    }
+
+    @Test
+    fun `offenses are saved by name, and stay after they're renamed or removed`() {
+        val repository = ModerationRepository(TestDatabase.dataSource)
+        repository.saveOffenses(offenses.values)
+        assertEquals(offenses.mapValues { it.value.name }, savedOffenses())
+
+        val renamed = offenses.values.first().copy(name = "Something else")
+        repository.saveOffenses(listOf(renamed))
+        assertEquals(offenses.mapValues { it.value.name } + (renamed.id to "Something else"), savedOffenses())
+    }
+
+    private fun savedOffenses(): Map<String, String> = buildMap {
+        TestDatabase.dataSource.connection.use { connection ->
+            connection.query("SELECT id, name FROM offense") { put(it.getString("id"), it.getString("name")) }
+        }
     }
 
     @Test

@@ -51,10 +51,6 @@ Group {
       Label #Confirmed {
         Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
       }
-
-      Label #DiscordNote {
-        Style: (TextColor: #ffffff(0.5), RenderItalics: true, Wrap: true);
-      }
     }
 
     $C.@SmallSecondaryTextButton #LiftButton {
