@@ -74,8 +74,7 @@ class GroupMovePage(
             val selector = "#DestinationList[$i]"
             val current = row === group.parentGroup
             commands.append("#DestinationList", "Pages/Groups/MoveDestinationRow.ui")
-            commands.set("$selector #Indent1.Visible", row.depth >= 1)
-            commands.set("$selector #Indent2.Visible", row.depth >= 2)
+            TreeIndent.build(selector, row.depth, commands)
             commands.set("$selector #Name.Text", row.name)
             val members = groupsTranslation("ui.roles.members").param("count", row.members.size)
             commands.set("$selector #Detail.Text", members)
