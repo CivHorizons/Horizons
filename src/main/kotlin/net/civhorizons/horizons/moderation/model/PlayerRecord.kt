@@ -26,6 +26,11 @@ data class PlayerRecord(val bans: List<Ban> = emptyList(), val warnings: List<Wa
     fun activeBans(now: Long): List<Ban> = bans.filter { it.isActive(now) }
 
     /**
+     * The warnings the player hasn't confirmed reading yet, oldest first.
+     */
+    fun unconfirmedWarnings(): List<Warning> = warnings.filter { it.confirmedAt == null }
+
+    /**
      * Every ban and warning, newest first.
      */
     fun entries(): List<RecordEntry> = (bans + warnings).sortedByDescending { it.createdAt }

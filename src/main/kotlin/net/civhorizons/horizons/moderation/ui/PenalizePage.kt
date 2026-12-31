@@ -108,11 +108,17 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
         commands.setOptional("#OutcomeNote", outcome.note)
         commands.set("#SubmitButton.Disabled", !outcome.isPossible)
         commands.set("#SubmitButton.Text", submitText(form))
-        // Only a game ban's reason reaches the player for now (#100)
-        val isTold = form?.isBan == true && form.scope?.coversGame == true
+        // The reason for a ban that only covers Discord doesn't reach the player yet (#99)
+        val isTold = form?.penalty == Penalty.Warning || form?.isShownAtLogin == true
         commands.set(
             "#ReasonHeader.Text",
             text.get(if (isTold) "penalize.reason.told" else "penalize.reason", "name" to name),
+        )
+        commands.set(
+            "#ReasonRequired.Text",
+            if (form?.isShownAtLogin != true) text.get("penalize.required") else {
+                text.get("penalize.required.max", "max" to BanNotice.MAX_REASON)
+            },
         )
     }
 
@@ -150,9 +156,12 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
             subject.id == playerRef.uuid -> "error.self"
             !mayPenalize(subject) -> "error.staff"
             rank?.mayGive(form.offense, penalty) != true -> "outcome.adminsonly"
+            form.isShownAtLogin && reason.length > BanNotice.MAX_REASON -> "error.longreason"
             else -> form.problem(penalty)
         }
-        if (penalty == null || problem != null) return update(problem?.let { text.get(it) })
+        if (penalty == null || problem != null) {
+            return update(problem?.let { text.get(it, "count" to reason.length, "max" to BanNotice.MAX_REASON) })
+        }
 
         val notes = data.notes?.trim()?.take(MAX_NOTES)?.ifEmpty { null }
         when (val result = give(form, penalty, reason, notes)) {
@@ -218,7 +227,6 @@ class PenalizePage(playerRef: PlayerRef, private val subject: Subject) : BaseMod
             "#LengthHeader" to "penalize.length",
             "#DaysLabel" to "penalize.days",
             "#ScopeHeader" to "penalize.scope",
-            "#ReasonRequired" to "penalize.required",
             "#NotesHeader" to "penalize.notes",
             "#NotesOptional" to "penalize.optional",
             "#OutcomeHeader" to "penalize.outcome",

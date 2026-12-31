@@ -60,6 +60,12 @@ class PenaltyForm(val offense: Offense?) {
      */
     val isBan: Boolean get() = isCustomBan == true || (penalty != null && penalty != Penalty.Warning)
 
+    /**
+     * Whether the player reads the reason on the disconnect screen, which only has room for
+     * [BanNotice.MAX_REASON] letters.
+     */
+    val isShownAtLogin: Boolean get() = isBan && scope?.coversGame == true
+
     fun pickStandard(index: Int) {
         standard = offense?.penalties?.getOrNull(index) ?: standard
     }

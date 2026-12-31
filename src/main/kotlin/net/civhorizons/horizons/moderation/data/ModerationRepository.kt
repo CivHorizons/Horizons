@@ -63,7 +63,7 @@ class ModerationRepository(private val dataSource: DataSource) {
         dataSource.connection.use { connection ->
             connection.query(
                 """
-                SELECT id, player_id, username, offense, reason, notes, issued_by, created_at
+                SELECT id, player_id, username, offense, reason, notes, issued_by, created_at, confirmed_at
                 FROM player_warning ORDER BY created_at, id
                 """.trimIndent(),
             ) { row ->
@@ -76,6 +76,7 @@ class ModerationRepository(private val dataSource: DataSource) {
                     notes = row.getString("notes"),
                     issuer = row.uuidOrNull("issued_by"),
                     createdAt = row.getTimestamp("created_at").time,
+                    confirmedAt = row.getTimestamp("confirmed_at")?.time,
                 )
             }
         }
@@ -110,7 +111,7 @@ object BanWriteDomain : WriteDomain<UUID, Ban> {
 }
 
 /**
- * Saves warnings, keyed by id. Warnings never change once given.
+ * Saves warnings, keyed by id. Only whether the player confirmed one changes after it's given.
  */
 object WarningWriteDomain : WriteDomain<UUID, Warning> {
     override val name = "warning"
@@ -118,15 +119,16 @@ object WarningWriteDomain : WriteDomain<UUID, Warning> {
     override fun flush(connection: Connection, batch: Map<UUID, Warning>) {
         connection.batch(
             """
-            INSERT INTO player_warning (id, player_id, username, offense, reason, notes, issued_by, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (id) DO NOTHING
+            INSERT INTO player_warning (id, player_id, username, offense, reason, notes, issued_by, created_at,
+                                        confirmed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET confirmed_at = excluded.confirmed_at
             """.trimIndent(),
             batch.values,
         ) { warning ->
             arrayOf<Any?>(
                 warning.id, warning.player, warning.username, warning.offense, warning.reason, warning.notes,
-                warning.issuer, Timestamp(warning.createdAt),
+                warning.issuer, Timestamp(warning.createdAt), warning.confirmedAt?.let(::Timestamp),
             )
         }
     }

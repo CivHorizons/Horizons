@@ -15,6 +15,8 @@ class ModerationConfig(
     // Standard offenses, by the id they're saved with. The website's rules page lists the same ones for players, so
     // change both together.
     var offenses: Map<String, OffenseConfig> = DEFAULT_OFFENSES,
+    // Where banned players are told to appeal. Leave it empty to not mention appeals
+    var appealUrl: String = DEFAULT_APPEAL_URL,
 ) {
     /**
      * The configured offenses by id, in the same order. Throws if one of them can't be used.
@@ -70,6 +72,8 @@ class ModerationConfig(
     }
 
     companion object {
+        const val DEFAULT_APPEAL_URL = "https://civhorizons.net/appeal"
+
         private const val WARNING = "Warning"
         private const val WEEK = "7 days"
         private const val MONTH = "30 days"
@@ -108,6 +112,10 @@ class ModerationConfig(
             .append(KeyedCodec("Offenses", MapCodec(OffenseConfig.CODEC, ::LinkedHashMap)),
                 { config, offenses -> config.offenses = offenses },
                 { it.offenses },
+            ).add()
+            .append(KeyedCodec("AppealUrl", Codec.STRING),
+                { config, url -> config.appealUrl = url },
+                { it.appealUrl },
             ).add()
             .build()
     }

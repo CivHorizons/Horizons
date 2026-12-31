@@ -10,6 +10,7 @@ import java.util.UUID
  * @param reason why, as told to the player
  * @param notes for staff only, never shown to the player
  * @param issuer the player who gave the warning, or null for the server itself
+ * @param confirmedAt when the player confirmed that they read it, or null if they haven't
  */
 data class Warning(
     val id: UUID,
@@ -20,6 +21,7 @@ data class Warning(
     override val notes: String?,
     override val issuer: UUID?,
     override val createdAt: Long,
+    val confirmedAt: Long? = null,
 ) : RecordEntry {
     override val penalty: Penalty get() = Penalty.Warning
 }

@@ -32,8 +32,10 @@ data class Outcome(val headline: String, val detail: String?, val note: String?,
             val penalty = form?.penalty
             return when {
                 form == null || (penalty == null && !form.isBan) -> unfinished("outcome.pick", text)
-                penalty == Penalty.Warning ->
-                    Outcome(text.get("outcome.warning"), text.get("outcome.warning.detail", "name" to name), null, true)
+                penalty == Penalty.Warning -> {
+                    val detail = if (isOnline) "outcome.warning.online" else "outcome.warning.offline"
+                    Outcome(text.get("outcome.warning"), text.get(detail, "name" to name), null, true)
+                }
                 penalty == null && !form.needsDays -> unfinished("outcome.pick.length", text)
                 scope == null -> unfinished("outcome.pick.scope", text)
                 else -> ofBan(penalty, scope, record, isOnline, name, text, now, mayLift)

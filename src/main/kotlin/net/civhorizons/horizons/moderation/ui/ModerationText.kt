@@ -20,7 +20,10 @@ import kotlin.time.DurationUnit
  * They are filled in here instead of by the client, as most have other texts inside them, which UI text doesn't fill
  * in.
  */
-class ModerationText(private val language: String) {
+@Suppress("TooManyFunctions")
+class ModerationText(private val translate: (key: String) -> String) {
+
+    constructor(language: String) : this({ translatedText(language, "horizons-moderation.$it") })
 
     /**
      * The text at [key], without the file prefix, with its [params] filled in.
@@ -28,7 +31,7 @@ class ModerationText(private val language: String) {
     fun get(key: String, vararg params: Pair<String, Any>): String {
         val values = params.toMap()
         // In one pass, so a name or reason that looks like a parameter stays as it is
-        return PARAMETER.replace(translatedText(language, "horizons-moderation.$key")) {
+        return PARAMETER.replace(translate(key)) {
             values[it.groupValues[1]]?.toString() ?: it.value
         }
     }
@@ -39,6 +42,11 @@ class ModerationText(private val language: String) {
     fun count(noun: String, count: Int): String = get(if (count == 1) "$noun.one" else "$noun.many", "count" to count)
 
     fun date(time: Long): String = DATE.format(Instant.ofEpochMilli(time))
+
+    /**
+     * A date with its time, in UTC.
+     */
+    fun dateTime(time: Long): String = DATE_TIME.format(Instant.ofEpochMilli(time))
 
     /**
      * A date without its year, if it's less than a year after [now].
@@ -104,6 +112,8 @@ class ModerationText(private val language: String) {
         val PARAMETER = Regex("""\{(\w+)}""")
         val DATE: DateTimeFormatter =
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC)
+        val DATE_TIME: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(ZoneOffset.UTC)
         val SHORT_DATE: DateTimeFormatter =
             DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH).withZone(ZoneOffset.UTC)
         val DAY = 1.days

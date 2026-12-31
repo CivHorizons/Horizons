@@ -73,6 +73,9 @@ class ModerationPageScenarios : ScenarioSuite {
 
         page.click("#SubmitButton", " ")
         page.expectText("#Status", "Write a reason first.")
+        page.expectText("#ReasonRequired", "Required, up to 180 characters")
+        page.click("#SubmitButton", "x".repeat(181))
+        page.expectTextContaining("#Status", "That reason has 181 characters.")
         page.click("#SubmitButton", "Broke a rule")
         staff.expectPage("ModerationPage")
         page.expectTextContaining("#Status", "Banned ${player.name} from the game")
@@ -174,6 +177,7 @@ class ModerationPageScenarios : ScenarioSuite {
         page.click("#SubmitButton", "Be nice")
         staff.expectPage("ModerationPage")
         page.expectTextContaining("#Status", "Gave ${player.name} a warning")
+        page.expectText("#EntryList[3] #Confirmed", "The player hasn't confirmed it yet.")
 
         action("${staff.name} bans ${player.name} from the game") {
             val end = System.currentTimeMillis() + 2.days.inWholeMilliseconds
@@ -264,6 +268,7 @@ class ModerationPageScenarios : ScenarioSuite {
 
     private fun HorizonsScenarioContext.cleanUpAfter(player: Actor) = onCleanUp {
         service.getActiveBans(player.uuid).forEach { service.unban(player.uuid, it.id, by = null) }
+        service.getRecord(player.uuid).unconfirmedWarnings().forEach { service.confirm(player.uuid, it.id) }
     }
 }
 

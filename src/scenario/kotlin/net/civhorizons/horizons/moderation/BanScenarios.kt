@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.moderation
 
+import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.modules.accesscontrol.AccessControlModule
 import com.hypixel.hytale.server.core.universe.Universe
 import net.civhorizons.horizons.Horizons
@@ -34,6 +35,10 @@ class BanScenarios : ScenarioSuite {
         }
         expectOffline(player)
         expectRefused(player, true)
+        expect("${player.name} is told why, and how to appeal") {
+            val told = AccessControlModule.get().getDisconnectReason(player.uuid).join().get().text()
+            if ("Reason: Cheating" !in told || "appeal at" !in told) fail("They are told: $told")
+        }
 
         action("${player.name} is unbanned") { service.unban(player.uuid, ban.id, by = null) }
         expectRefused(player, false)
@@ -67,6 +72,8 @@ class BanScenarios : ScenarioSuite {
             if (service.getGameBan(player.uuid)?.reason != "Griefing") fail("The ban isn't on record")
         }
     }
+
+    private fun Message.text(): String = rawText.orEmpty() + children.joinToString("") { it.text() }
 
     private fun Actor.isOnline() = Universe.get().getPlayer(uuid) != null
 

@@ -1,0 +1,68 @@
+$C = "../../Common.ui";
+
+// Tells a player that they were given a warning
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group #Window {
+    Anchor: (Width: 620, Height: 420);
+    LayoutMode: Top;
+
+    $C.@DecoratedContainer {
+      FlexWeight: 1;
+
+      #Title {
+        Group {
+          LayoutMode: Center;
+          Anchor: (Full: 0);
+
+          $C.@Title #PageTitle {}
+        }
+      }
+
+      #Content {
+        LayoutMode: Top;
+
+        Label #Offense {
+          Style: (FontSize: 18, RenderBold: true, TextColor: #ffcc66, Wrap: true);
+        }
+
+        Label #Given {
+          Anchor: (Bottom: 12);
+          Style: (TextColor: #ffffff(0.5), RenderItalics: true);
+        }
+
+        // Reasons can be long
+        Group {
+          FlexWeight: 1;
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: $C.@DefaultScrollbarStyle;
+
+          Label #Reason {
+            Style: (Wrap: true);
+          }
+        }
+
+        Group {
+          Anchor: (Height: 12);
+        }
+
+        Label #Explanation {
+          Style: (TextColor: #ffffff(0.6), Wrap: true);
+        }
+
+        Group {
+          Anchor: (Height: 12);
+        }
+
+        Group {
+          LayoutMode: Right;
+
+          $C.@TextButton #ConfirmButton {
+            @Text = "";
+          }
+        }
+      }
+    }
+  }
+}

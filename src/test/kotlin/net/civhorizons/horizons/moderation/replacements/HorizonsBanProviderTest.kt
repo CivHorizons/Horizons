@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.moderation.replacements
 
+import com.hypixel.hytale.server.core.Message
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.metrics.testMetrics
@@ -42,8 +43,9 @@ class HorizonsBanProviderTest {
             writer.register(WarningWriteDomain),
             offenses = emptyMap(),
             onBan = {},
+            onWarn = {},
         )
-        provider = HorizonsBanProvider(service)
+        provider = HorizonsBanProvider(service) { Message.raw("Banned: ${it.reason}") }
     }
 
     private fun isRefused() = provider.getDisconnectReason(player).join().isPresent
@@ -55,7 +57,7 @@ class HorizonsBanProviderTest {
         assertFalse(isRefused())
         service.ban(player, "Alice", BanScope.GAME_AND_DISCORD, "Cheating", staff)
 
-        assertTrue(isRefused())
+        assertEquals("Banned: Cheating", provider.getDisconnectReason(player).join().get().rawText)
         assertEquals(staff, provider.getBan(player)?.by)
         assertEquals(listOf(player), provider.bans.map { it.target })
     }
