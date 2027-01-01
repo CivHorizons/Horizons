@@ -1,6 +1,7 @@
 package net.civhorizons.horizons.discord
 
 import net.civhorizons.horizons.discord.data.LinkCodeRepository
+import net.civhorizons.horizons.discord.data.LinkedAccountRepository
 import net.civhorizons.horizons.discord.model.LinkCode
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -9,12 +10,13 @@ import java.util.concurrent.Executor
 import kotlin.time.Duration
 
 /**
- * Gives players the codes they link their Discord accounts with.
+ * Gives players the codes they link their Discord accounts with, and knows who has.
  *
- * @param executor saves codes, off the game threads
+ * @param executor saves codes and reads links, off the game threads
  */
 class DiscordService(
     private val repository: LinkCodeRepository,
+    private val links: LinkedAccountRepository,
     private val executor: Executor,
     val codeLifetime: Duration,
     private val newCode: (UUID) -> LinkCode = LinkCode::random,
@@ -38,6 +40,13 @@ class DiscordService(
             }
         }, executor)
     }
+
+    /**
+     * Whether [player] has a Discord account linked now. It completes on another thread, or fails if the links can't be
+     * read, as they can't without the bot. See [DiscordModule.canLink].
+     */
+    fun isLinked(player: UUID): CompletableFuture<Boolean> =
+        CompletableFuture.supplyAsync({ links.isLinked(player) }, executor)
 
     private fun createCode(player: UUID): LinkCode {
         repeat(MAX_ATTEMPTS) {

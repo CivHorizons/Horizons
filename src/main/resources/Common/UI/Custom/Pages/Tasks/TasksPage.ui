@@ -1,0 +1,50 @@
+$C = "../../Common.ui";
+
+// The task lists on the left, and the picked list's tasks on the right
+Group {
+  FlexWeight: 1;
+  LayoutMode: Left;
+
+  $C.@DecoratedContainer {
+    Anchor: (Width: 410);
+
+    #Title {
+      $C.@Title #Heading {}
+    }
+
+    #Content {
+      Group #TaskLists {
+        FlexWeight: 1;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      }
+    }
+  }
+
+  Group {
+    Anchor: (Width: 30);
+  }
+
+  $C.@Container {
+    FlexWeight: 1;
+
+    #Title {
+      $C.@Title #ListName {
+        @Alignment = Start;
+      }
+    }
+
+    #Content {
+      Label #ListDescription {
+        Style: (TextColor: #ffffff(0.6), Wrap: true);
+        Anchor: (Bottom: 12);
+      }
+
+      Group #TaskRows {
+        FlexWeight: 1;
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      }
+    }
+  }
+}

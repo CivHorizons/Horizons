@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.server.core.HytaleServer
 import com.hypixel.hytale.server.core.event.events.player.PlayerConnectEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
@@ -10,9 +11,9 @@ import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
-import net.civhorizons.horizons.groups.event.GroupUsernameRefreshListener
-import net.civhorizons.horizons.groups.event.MapVisibilityListener
-import net.civhorizons.horizons.groups.event.PendingGroupInviteListener
+import net.civhorizons.horizons.groups.listener.GroupUsernameRefreshListener
+import net.civhorizons.horizons.groups.listener.MapVisibilityListener
+import net.civhorizons.horizons.groups.listener.PendingGroupInviteListener
 import net.civhorizons.horizons.groups.model.GroupPermission
 import net.civhorizons.horizons.groups.model.PermissionSection
 import net.civhorizons.horizons.groups.ui.GroupsHomePage
@@ -37,6 +38,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
             database.writer.register(GroupInviteWriteDomain),
             GroupEventLog(database.writer.register(GroupEventWriteDomain)),
             database.writer.register(PlayerGroupSettingsWriteDomain),
+            HytaleServer.get().eventBus,
             config.maxSubgroupDepth,
             config.maxTopLevelGroups,
         )

@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
 import net.civhorizons.horizons.chat.command.GroupChatCommand
-import net.civhorizons.horizons.chat.event.LocalChatListener
+import net.civhorizons.horizons.chat.listener.LocalChatListener
 import net.civhorizons.horizons.chat.task.Announcements
 import net.civhorizons.horizons.util.onWorldThread
 

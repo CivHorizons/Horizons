@@ -1,0 +1,6 @@
+$M = "../Menu/MenuTab.ui";
+
+// The Tasks tab in the menu's top bar
+$M.@MenuTab {
+  @Icon = "../Tasks/TasksTabIcon.png";
+}

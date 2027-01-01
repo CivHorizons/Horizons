@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.player.event
+package net.civhorizons.horizons.player.listener
 
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.server.core.asset.type.item.config.Item

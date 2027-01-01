@@ -3,7 +3,7 @@ package net.civhorizons.horizons.hud
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.HorizonsModule
-import net.civhorizons.horizons.hud.event.StatusHudListener
+import net.civhorizons.horizons.hud.listener.StatusHudListener
 import net.civhorizons.horizons.hud.system.HitBlockHudSystem
 import net.civhorizons.horizons.hud.system.StatusHudSystem
 

@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.player.event
+package net.civhorizons.horizons.player.listener
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent

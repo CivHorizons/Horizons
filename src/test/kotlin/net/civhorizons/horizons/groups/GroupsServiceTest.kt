@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.event.EventBus
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupEventLog
@@ -8,7 +9,7 @@ import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
-import net.civhorizons.horizons.groups.event.MapVisibilityListener
+import net.civhorizons.horizons.groups.listener.MapVisibilityListener
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupActionResult
@@ -49,6 +50,7 @@ class GroupsServiceTest {
             writer.register(GroupInviteWriteDomain),
             GroupEventLog(writer.register(GroupEventWriteDomain)),
             writer.register(PlayerGroupSettingsWriteDomain),
+            EventBus(false),
         )
         service.permissions.register(PermissionSection("groups", GroupPermission.entries, ::groupsTranslation))
     }
@@ -64,6 +66,7 @@ class GroupsServiceTest {
             other.register(GroupInviteWriteDomain),
             GroupEventLog(other.register(GroupEventWriteDomain)),
             other.register(PlayerGroupSettingsWriteDomain),
+            EventBus(false),
         ).also { it.load() }
     }
 

@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.groups.event
+package net.civhorizons.horizons.groups.listener
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import net.civhorizons.horizons.groups.GroupsService

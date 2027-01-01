@@ -1,0 +1,19 @@
+tab.title=Tasks
+heading=Task Lists
+progress={done} of {total} done
+done=Done
+notify.task=Task done: {task}
+notify.list=You've finished {list}!
+
+getting-started.name=Getting Started
+getting-started.description=Learn to protect what's yours.
+getting-started.group.name=Join a group
+getting-started.group.description=Create your own or accept an invite, with /groups.
+getting-started.bench.name=Craft a Reinforcement Workbench
+getting-started.bench.description=Make one at a Workbench, or use your group's for the next task.
+getting-started.reinforcement.name=Craft reinforcements
+getting-started.reinforcement.description=Make them at a Reinforcement Workbench. The basic ones take stone.
+getting-started.reinforce.name=Reinforce a chest or door
+getting-started.reinforce.description=Turn on Reinforce mode with /reinforce, then hit it with a reinforcement.
+getting-started.discord.name=Link your Discord account
+getting-started.discord.description=Use /link to get a code, then enter it in our Discord.

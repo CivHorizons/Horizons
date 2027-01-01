@@ -1,11 +1,13 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.event.IEventBus
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupEvent
 import net.civhorizons.horizons.groups.data.GroupEventLog
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.InviteRecord
+import net.civhorizons.horizons.groups.event.PlayerJoinGroupEvent
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupActionResult
@@ -15,6 +17,7 @@ import net.civhorizons.horizons.groups.model.PermissionRegistry
 import net.civhorizons.horizons.groups.model.PlayerGroupSettings
 import net.civhorizons.horizons.groups.model.RolePermission
 import net.civhorizons.horizons.groups.ui.groupsTranslation
+import net.civhorizons.horizons.util.fireEvent
 import net.civhorizons.horizons.util.notify
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -28,6 +31,7 @@ class GroupsService(
     private val inviteLog: DatabaseWriter.Channel<UUID, InviteRecord>,
     private val events: GroupEventLog,
     private val settingsWrites: DatabaseWriter.Channel<PlayerGroupSettings.Key, PlayerGroupSettings>,
+    private val eventBus: IEventBus,
     /**
      * How many levels of subgroups a top-level group can have below it. See [GroupsConfig.maxSubgroupDepth].
      */
@@ -224,7 +228,7 @@ class GroupsService(
             } else {
                 addGroup(Group.createDefault(validName, creator, creatorName, permissions.all))
             }
-        }
+        }.also { if (it is CreateGroupResult.Created) eventBus.fireEvent(PlayerJoinGroupEvent(creator, it.group)) }
     }
 
     /**
@@ -323,7 +327,7 @@ class GroupsService(
                 supersedeInvitesBelow(group, player)
                 dropRedundantBelow(group, player, player)
             }
-        }
+        }.also { if (it == GroupActionResult.Success) eventBus.fireEvent(PlayerJoinGroupEvent(player, group)) }
     }
 
     /**

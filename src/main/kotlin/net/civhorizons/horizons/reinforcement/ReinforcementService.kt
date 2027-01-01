@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.ArchetypeChunk
 import com.hypixel.hytale.component.CommandBuffer
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.event.IEventBus
 import com.hypixel.hytale.protocol.BlockParticleEvent
 import com.hypixel.hytale.protocol.SoundCategory
 import com.hypixel.hytale.protocol.packets.interface_.NotificationStyle
@@ -26,6 +27,7 @@ import net.civhorizons.horizons.reinforcement.data.RecentHits
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore.Location
+import net.civhorizons.horizons.reinforcement.event.PlayerReinforceBlockEvent
 import net.civhorizons.horizons.reinforcement.hook.ReinforcementHooks
 import net.civhorizons.horizons.reinforcement.metrics.ReinforcementMetrics
 import net.civhorizons.horizons.reinforcement.model.Protection
@@ -36,6 +38,7 @@ import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
 import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.util.fireEvent
 import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
 import net.civhorizons.horizons.util.notify
@@ -56,6 +59,7 @@ class ReinforcementService(
     val players: ReinforcementPlayerState,
     val config: ReinforcementConfig,
     val metrics: ReinforcementMetrics,
+    private val eventBus: IEventBus,
 ) {
 
     val builders = Builders()
@@ -180,9 +184,25 @@ class ReinforcementService(
     }
 
     /**
+     * Apply a new reinforcement with full strength, which [playerRef] made. They see it burst out of the block.
+     */
+    fun reinforce(
+        playerRef: PlayerRef,
+        location: Location,
+        group: UUID,
+        material: String,
+        strength: Float,
+    ): BlockReinforcement {
+        val reinforcement = reinforce(location, group, material, strength)
+        burst(playerRef, location, material)
+        eventBus.fireEvent(PlayerReinforceBlockEvent(playerRef, location, reinforcement))
+        return reinforcement
+    }
+
+    /**
      * A puff of stars in the material's color bursting out of a newly reinforced block, for the player who did it.
      */
-    fun burst(playerRef: PlayerRef, location: Location, material: String) {
+    private fun burst(playerRef: PlayerRef, location: Location, material: String) {
         if (!config.effectsEnabled) return
         val origin = location.origin
         val color = ReinforcementEffects.colorOf(config.particleColor(material))

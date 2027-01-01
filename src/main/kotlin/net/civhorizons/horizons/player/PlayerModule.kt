@@ -9,8 +9,8 @@ import net.civhorizons.horizons.player.data.PlayerSessionRepository
 import net.civhorizons.horizons.player.data.PlayerSessionWriteDomain
 import net.civhorizons.horizons.player.data.PlayerSessions
 import net.civhorizons.horizons.player.data.PlayerWriteDomain
-import net.civhorizons.horizons.player.event.FirstJoinListener
-import net.civhorizons.horizons.player.event.SessionListener
+import net.civhorizons.horizons.player.listener.FirstJoinListener
+import net.civhorizons.horizons.player.listener.SessionListener
 import net.civhorizons.horizons.player.task.LastSeenTask
 
 /**

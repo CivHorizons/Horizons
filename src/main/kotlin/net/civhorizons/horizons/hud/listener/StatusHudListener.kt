@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.hud.event
+package net.civhorizons.horizons.hud.listener
 
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent

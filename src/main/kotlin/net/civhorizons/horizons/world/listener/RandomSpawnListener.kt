@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.world.event
+package net.civhorizons.horizons.world.listener
 
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent

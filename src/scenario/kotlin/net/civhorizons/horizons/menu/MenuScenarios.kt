@@ -12,7 +12,7 @@ import net.civhorizons.puppet.scenario.Scenarios
 class MenuScenarios : ScenarioSuite {
 
     @Scenario
-    fun `the tab buttons switch between Groups, Reinforcement, Surveillance and Aegis`() = scenario {
+    fun `the tab buttons switch between all the tabs`() = scenario {
         val player = puppet("Player")
 
         player.command("groups")
@@ -26,6 +26,9 @@ class MenuScenarios : ScenarioSuite {
 
         player.clickTab("aegis")
         player.expectPage("AegisTabPage")
+
+        player.clickTab("tasks")
+        player.expectPage("TasksPage")
 
         player.clickTab("groups")
         player.expectPage("GroupsHomePage")

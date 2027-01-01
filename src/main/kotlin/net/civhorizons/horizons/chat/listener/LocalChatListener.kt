@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.chat.event
+package net.civhorizons.horizons.chat.listener
 
 import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent
 import org.joml.Vector3dc

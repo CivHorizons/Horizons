@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.world.event
+package net.civhorizons.horizons.world.listener
 
 import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent
 import com.hypixel.hytale.assetstore.map.DefaultAssetMap

@@ -1,4 +1,4 @@
-package net.civhorizons.horizons.chat.event
+package net.civhorizons.horizons.chat.listener
 
 import org.joml.Vector3d
 import java.util.UUID

@@ -1,0 +1,102 @@
+package net.civhorizons.horizons.tasks.gettingstarted
+
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
+import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.discord.event.PlayerLinkDiscordEvent
+import net.civhorizons.horizons.groups.event.PlayerJoinGroupEvent
+import net.civhorizons.horizons.reinforcement.event.PlayerReinforceBlockEvent
+import net.civhorizons.horizons.reinforcement.ui.LockedRattle
+import net.civhorizons.horizons.tasks.TasksModule
+import net.civhorizons.horizons.tasks.TasksService
+import net.civhorizons.horizons.tasks.model.Task
+import net.civhorizons.horizons.tasks.model.TaskId
+import net.civhorizons.horizons.tasks.model.TaskList
+import net.civhorizons.horizons.tasks.ui.tasksTranslation
+import net.civhorizons.horizons.util.onWorldThread
+
+/**
+ * The task list that teaches new players the basics.
+ */
+class GettingStarted(private val horizons: Horizons, private val tasks: TasksService) {
+
+    fun register() {
+        // Without the bot, nobody could ever finish the list
+        val canLink = horizons.discordModule.canLink
+        tasks.register(list(canLink))
+
+        watchGroups()
+        watchReinforcements()
+        if (canLink) watchLinks()
+    }
+
+    private fun watchGroups() {
+        val groups = horizons.groupsModule.service
+        horizons.eventRegistry.registerGlobal(PlayerJoinGroupEvent::class.java) {
+            tasks.complete(it.player, JOIN_GROUP)
+        }
+        // They may have joined one before there was a task for it
+        horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { event ->
+            event.onWorldThread { if (groups.getGroups(it).isNotEmpty()) tasks.complete(it.uuid, JOIN_GROUP) }
+        }
+    }
+
+    private fun watchReinforcements() {
+        val reinforcements = horizons.reinforcementModule.service
+        horizons.entityStoreRegistry.registerSystem(
+            GettingStartedCraftSystem(
+                tasks,
+                reinforcements.config.materials.keys,
+                horizons.metricsModule.systemMetrics,
+            ),
+        )
+        horizons.eventRegistry.registerGlobal(PlayerReinforceBlockEvent::class.java) {
+            if (it.location.blockType?.let(LockedRattle::rattles) == true) tasks.complete(it.player.uuid, REINFORCE)
+        }
+    }
+
+    private fun watchLinks() {
+        val discord = horizons.discordModule.service
+        horizons.eventRegistry.registerGlobal(PlayerLinkDiscordEvent::class.java) {
+            tasks.complete(it.player, LINK_DISCORD)
+        }
+        // They may have linked while the server was down, or before there was a task for it
+        horizons.eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { event ->
+            event.onWorldThread { player ->
+                if (tasks.isDone(player.uuid, LINK_DISCORD)) return@onWorldThread
+                discord.isLinked(player.uuid).whenComplete { isLinked, e ->
+                    when {
+                        e != null -> TasksModule.LOGGER.atWarning().withCause(e)
+                            .log("Couldn't tell if ${player.username} has linked their Discord account")
+                        isLinked -> tasks.complete(player.uuid, LINK_DISCORD)
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val ID = "getting-started"
+
+        val JOIN_GROUP = TaskId(ID, "JOIN_GROUP")
+        val CRAFT_BENCH = TaskId(ID, "CRAFT_BENCH")
+        val CRAFT_REINFORCEMENT = TaskId(ID, "CRAFT_REINFORCEMENT")
+        val REINFORCE = TaskId(ID, "REINFORCE_CHEST_OR_DOOR")
+        val LINK_DISCORD = TaskId(ID, "LINK_DISCORD")
+
+        fun list(canLink: Boolean) = TaskList(
+            ID,
+            tasksTranslation("$ID.name"),
+            tasksTranslation("$ID.description"),
+            listOfNotNull(
+                task(JOIN_GROUP, "group"),
+                task(CRAFT_BENCH, "bench"),
+                task(CRAFT_REINFORCEMENT, "reinforcement"),
+                task(REINFORCE, "reinforce"),
+                task(LINK_DISCORD, "discord").takeIf { canLink },
+            ),
+        )
+
+        private fun task(id: TaskId, key: String) =
+            Task(id, tasksTranslation("$ID.$key.name"), tasksTranslation("$ID.$key.description"))
+    }
+}

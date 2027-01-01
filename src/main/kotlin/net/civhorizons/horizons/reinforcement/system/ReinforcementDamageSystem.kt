@@ -166,8 +166,7 @@ class ReinforcementDamageSystem(
             }
             if (!service.consume(commandBuffer, chunk, index, materialId)) return
 
-            service.reinforce(location, groupUuid, materialId, material.strength)
-            service.burst(playerRef, location, materialId)
+            service.reinforce(playerRef, location, groupUuid, materialId, material.strength)
             service.playReinforced(location, commandBuffer)
         }
 
@@ -193,10 +192,11 @@ class ReinforcementDamageSystem(
             if (existing.material != materialId) {
                 service.refund(commandBuffer, chunk, index, existing, playerRef)
             }
-            val replacement = service.reinforce(location, existing.group, materialId, material.strength)
+            val replacement = service.reinforce(
+                playerRef, location, existing.group, materialId, material.strength,
+            )
             // They may still be looking at what the old one had left
             service.hits.record(playerRef.uuid, location.grid.world.name, replacement)
-            service.burst(playerRef, location, materialId)
             service.playReinforced(location, commandBuffer)
         }
     }

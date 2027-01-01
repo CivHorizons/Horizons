@@ -4,6 +4,7 @@ import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.sql.uuid
 import net.civhorizons.horizons.discord.data.LinkCodeRepository
+import net.civhorizons.horizons.discord.data.LinkedAccountRepository
 import net.civhorizons.horizons.discord.model.LinkCode
 import org.junit.jupiter.api.Tag
 import java.util.UUID
@@ -31,7 +32,13 @@ class DiscordServiceTest {
     fun setUp() = TestDatabase.reset()
 
     private fun service(executor: Executor = Executor { it.run() }, newCode: (UUID) -> LinkCode = LinkCode::random) =
-        DiscordService(LinkCodeRepository(TestDatabase.dataSource), executor, 10.minutes, newCode)
+        DiscordService(
+            LinkCodeRepository(TestDatabase.dataSource),
+            LinkedAccountRepository(TestDatabase.dataSource),
+            executor,
+            10.minutes,
+            newCode,
+        )
 
     private fun DiscordService.code(player: UUID): LinkCode = assertNotNull(requestCode(player)).join()
 

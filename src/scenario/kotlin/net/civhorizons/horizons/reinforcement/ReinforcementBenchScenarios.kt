@@ -1,8 +1,6 @@
 package net.civhorizons.horizons.reinforcement
 
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager
-import com.hypixel.hytale.protocol.packets.window.CraftRecipeAction
-import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe
 import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
 import net.civhorizons.horizons.ScenarioItems.FURNACE
@@ -284,12 +282,6 @@ class ReinforcementBenchScenarios : ScenarioSuite {
             val offered = onWorld { window.extraResourcesSection.toPacket() }.resources.orEmpty()
                 .associate { it.itemId to it.quantity }
             if (offered != contents) fail("It offers $offered")
-        }
-
-    private fun HorizonsScenarioContext.craft(actor: Actor, itemId: String, quantity: Int = 1) =
-        action("${actor.name} crafts $quantity $itemId") {
-            val recipe = CraftingRecipe.getAssetMap().assetMap.values.single { it.primaryOutput?.itemId == itemId }
-            press(actor, CraftRecipeAction(recipe.id, quantity))
         }
 
     private fun HorizonsScenarioContext.queued(actor: Actor): Int = actor.puppet.onWorld { ref, store ->

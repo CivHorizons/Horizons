@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.event.EventBus
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.groups.data.GroupEventLog
@@ -46,6 +47,7 @@ class GroupLeaveTest {
             writer.register(GroupInviteWriteDomain),
             GroupEventLog(writer.register(GroupEventWriteDomain)),
             writer.register(PlayerGroupSettingsWriteDomain),
+            EventBus(false),
         )
     }
 

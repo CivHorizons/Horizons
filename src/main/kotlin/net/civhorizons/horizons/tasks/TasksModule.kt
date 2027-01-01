@@ -1,0 +1,40 @@
+package net.civhorizons.horizons.tasks
+
+import com.hypixel.hytale.server.core.universe.Universe
+import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.HorizonsModule
+import net.civhorizons.horizons.menu.command.OpenMenuCommand
+import net.civhorizons.horizons.menu.ui.MenuTab
+import net.civhorizons.horizons.tasks.data.TaskRepository
+import net.civhorizons.horizons.tasks.data.TaskWriteDomain
+import net.civhorizons.horizons.tasks.gettingstarted.GettingStarted
+import net.civhorizons.horizons.tasks.ui.TasksPage
+import net.civhorizons.horizons.tasks.ui.tasksTranslation
+
+/**
+ * Lists of things for players to do, in a tab of the Horizons menu.
+ */
+class TasksModule(horizons: Horizons) : HorizonsModule(horizons) {
+
+    lateinit var service: TasksService
+        private set
+
+    override fun setup() {
+        val database = horizons.databaseModule
+        service = TasksService(database.writer.register(TaskWriteDomain)) { Universe.get().getPlayer(it) }
+        service.load(TaskRepository(database.dataSource).loadAll())
+
+        // In the order the tab lists them
+        GettingStarted(horizons, service).register()
+
+        val menu = horizons.menuModule
+        menu.register(MenuTab(MENU_TAB, tasksTranslation("tab.title"), "Pages/Tasks/TasksTab.ui") { TasksPage(it) })
+        horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "See what there is to do"))
+    }
+
+    companion object {
+        val LOGGER = Horizons.LOGGER.getSubLogger("TasksModule")
+
+        const val MENU_TAB = "tasks"
+    }
+}

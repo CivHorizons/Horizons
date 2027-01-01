@@ -31,8 +31,8 @@ import net.civhorizons.horizons.world.deletion.SavedWorlds
 import net.civhorizons.horizons.world.deletion.WorldConfigWatcher
 import net.civhorizons.horizons.world.deletion.WorldDeletions
 import net.civhorizons.horizons.world.event.BlockChangeEvent
-import net.civhorizons.horizons.world.event.RandomSpawnListener
-import net.civhorizons.horizons.world.event.UncraftableItemsListener
+import net.civhorizons.horizons.world.listener.RandomSpawnListener
+import net.civhorizons.horizons.world.listener.UncraftableItemsListener
 import net.civhorizons.horizons.world.metrics.PregenerationMetrics
 import net.civhorizons.horizons.world.pregeneration.PregenerationService
 import net.civhorizons.horizons.world.pregeneration.PregenerationSystem
