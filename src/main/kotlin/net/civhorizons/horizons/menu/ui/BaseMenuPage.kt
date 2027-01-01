@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage
+import com.hypixel.hytale.server.core.ui.Value
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -115,6 +116,7 @@ abstract class BaseMenuPage(
             commands.set("$button #LabelSelected.Text", tab.title)
             commands.set("$button #LabelSelected.Visible", selected)
             commands.set("$button #Selected.Visible", selected)
+            if (!selected && tab.isSuggested(playerRef.uuid)) commands.set("$button.Style", GLOW)
             events.bindAction(button, TAB_ACTION, tab.id)
         }
     }
@@ -130,6 +132,7 @@ abstract class BaseMenuPage(
     private companion object {
         const val FRAME = "Pages/Menu/MenuFrame.ui"
         const val BODY = "#MenuBody"
+        val GLOW: Value<String> = Value.ref("Pages/Menu/MenuTab.ui", "GlowStyle")
 
         // Page actions are plain words, so this can't collide with them
         const val TAB_ACTION = "Menu.Tab"

@@ -63,7 +63,7 @@ class GroupsModule(horizons: Horizons) : HorizonsModule(horizons) {
 
         val menu = horizons.menuModule
         menu.register(
-            MenuTab(MENU_TAB, groupsTranslation("ui.list.title"), "Pages/Groups/GroupsTab.ui", ::GroupsHomePage)
+            MenuTab(MENU_TAB, groupsTranslation("ui.list.title"), "Pages/Groups/GroupsTab.ui", open = ::GroupsHomePage)
         )
         horizons.commandRegistry.registerCommand(OpenMenuCommand(menu, MENU_TAB, "Interact with groups", "group"))
     }

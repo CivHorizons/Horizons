@@ -4,3 +4,6 @@ group.none=No group
 group.unknown=Unknown Group
 info=Hit a block
 notreinforced=Not reinforced
+welcome=Welcome to CivHorizons
+welcome.beforekey=Press
+welcome.afterkey=to open the Horizons menu

@@ -19,10 +19,13 @@ import net.civhorizons.horizons.util.onWorldThread
  */
 class GettingStarted(private val horizons: Horizons, private val tasks: TasksService) {
 
+    // Without the bot, nobody could ever finish the list
+    private val canLink = horizons.discordModule.canLink
+
+    val list = list(canLink)
+
     fun register() {
-        // Without the bot, nobody could ever finish the list
-        val canLink = horizons.discordModule.canLink
-        tasks.register(list(canLink))
+        tasks.register(list)
 
         watchGroups()
         watchReinforcements()
@@ -94,6 +97,7 @@ class GettingStarted(private val horizons: Horizons, private val tasks: TasksSer
                 task(REINFORCE, "reinforce"),
                 task(LINK_DISCORD, "discord").takeIf { canLink },
             ),
+            isPinnedByDefault = true,
         )
 
         private fun task(id: TaskId, key: String) =

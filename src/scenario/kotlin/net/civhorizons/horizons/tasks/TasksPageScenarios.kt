@@ -1,13 +1,13 @@
 package net.civhorizons.horizons.tasks
 
 import net.civhorizons.horizons.Horizons
+import net.civhorizons.horizons.hud.ui.CornerHud
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.tasks.gettingstarted.GettingStarted
 import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The Tasks tab, and what players are told when they do a task.
@@ -27,11 +27,11 @@ class TasksPageScenarios : ScenarioSuite {
     }
 
     @Scenario
-    fun `a task done is announced, and ticked on the tab, also after rejoining`() = scenario {
+    fun `a task done is announced with a title, and ticked on the tab, also after rejoining`() = scenario {
         val player = puppet("Player")
 
         player.createGroup("Keep")
-        player.expectNotification(TASK_DONE)
+        player.expectTitle(FIRST_TASK)
         player.command("tasks")
         player.expectPage("TasksPage").expectTicked(1)
 
@@ -39,6 +39,39 @@ class TasksPageScenarios : ScenarioSuite {
         player.rejoin()
         player.command("tasks")
         player.expectPage("TasksPage").expectTicked(1)
+    }
+
+    @Scenario
+    fun `the title waits until the menu is closed`() = scenario {
+        val player = puppet("Player")
+        player.command("tasks")
+        player.expectPage("TasksPage")
+
+        action("${player.name} does the first task") { service.complete(player.uuid, list.tasks.first().id) }
+        player.expectNoTitle(FIRST_TASK)
+        player.closePage()
+        player.expectTitle(FIRST_TASK)
+    }
+
+    @Scenario
+    fun `new players have Getting Started on screen, and it stays hidden once they hide it`() = scenario {
+        val player = puppet("Player")
+        val hud = player.expectHud(CornerHud.KEY)
+        hud.expectShown("#Pinned")
+        hud.expectText("#TaskName", "Join a group")
+        action("${player.name} does the first task") { service.complete(player.uuid, list.tasks.first().id) }
+        hud.expectText("#TaskName", "Craft a Reinforcement Workbench")
+
+        player.command("tasks")
+        player.expectPage("TasksPage").click("#PinButton")
+        player.expectNoHud(CornerHud.KEY)
+        player.closePage()
+        player.rejoin()
+        player.expectHud(CornerHud.KEY).expectShown("#Pinned", shown = false)
+
+        player.command("tasks")
+        player.expectPage("TasksPage").click("#PinButton")
+        player.expectHud(CornerHud.KEY).expectShown("#Pinned")
     }
 
     @Scenario
@@ -58,21 +91,22 @@ class TasksPageScenarios : ScenarioSuite {
     }
 
     @Scenario
-    fun `finishing the list is announced once, after its last task`() = scenario {
+    fun `finishing the list is announced with its name, and takes it off the screen`() = scenario {
         val player = puppet("Player")
-        for (task in list.tasks) {
-            player.expectNoNotification(LIST_DONE, during = 100.milliseconds)
-            action("${player.name} does ${task.id.task}") { service.complete(player.uuid, task.id) }
+        val last = list.tasks.last().id
+        action("${player.name} has done all but the last") {
+            service.load(mapOf(player.uuid to list.tasks.map { it.id }.toSet() - last))
         }
-        player.expectNotification(LIST_DONE)
-        pause(500.milliseconds)
-        expect("${player.name} was told once") {
-            val times = player.notifications.count { it.key == LIST_DONE }
-            if (times != 1) fail("Told $times times")
-        }
+        player.expectHud(CornerHud.KEY).expectShown("#Pinned")
+
+        action("${player.name} does ${last.task}") { service.complete(player.uuid, last) }
+        player.expectTitle(LIST_NAME)
+        player.expectHud(CornerHud.KEY).expectShown("#Pinned", shown = false)
 
         player.command("tasks")
-        player.expectPage("TasksPage").expectTicked(list.tasks.size)
+        val page = player.expectPage("TasksPage")
+        page.expectTicked(list.tasks.size)
+        page.expectShown("#PinButton", shown = false)
     }
 
     /**
@@ -84,7 +118,7 @@ class TasksPageScenarios : ScenarioSuite {
     }
 
     private companion object {
-        const val TASK_DONE = "horizons-tasks.notify.task"
-        const val LIST_DONE = "horizons-tasks.notify.list"
+        const val FIRST_TASK = "horizons-tasks.getting-started.group.name"
+        const val LIST_NAME = "horizons-tasks.getting-started.name"
     }
 }

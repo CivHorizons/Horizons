@@ -7,12 +7,14 @@ import com.hypixel.hytale.server.core.Message
  *
  * @param id stable identifier, which progress is saved under
  * @param tasks in the order they are shown
+ * @param isPinnedByDefault whether it is on the screen of players who never chose a list to pin
  */
 class TaskList(
     val id: String,
     val name: Message,
     val description: Message,
     val tasks: List<Task>,
+    val isPinnedByDefault: Boolean = false,
 )
 
 /**

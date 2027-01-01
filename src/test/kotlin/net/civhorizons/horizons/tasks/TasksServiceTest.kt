@@ -5,8 +5,10 @@ import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.writer.DatabaseWriter
 import net.civhorizons.horizons.metrics.testMetrics
+import net.civhorizons.horizons.tasks.data.PinWriteDomain
 import net.civhorizons.horizons.tasks.data.TaskRepository
 import net.civhorizons.horizons.tasks.data.TaskWriteDomain
+import net.civhorizons.horizons.tasks.model.PinnedTask
 import net.civhorizons.horizons.tasks.model.Task
 import net.civhorizons.horizons.tasks.model.TaskId
 import net.civhorizons.horizons.tasks.model.TaskList
@@ -17,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Tag("integration")
@@ -35,8 +38,7 @@ class TasksServiceTest {
     fun setUp() {
         TestDatabase.reset()
         writer = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
-        val channel = writer.register(TaskWriteDomain)
-        service = TasksService(channel) { null }
+        service = TasksService(writer.register(TaskWriteDomain), writer.register(PinWriteDomain)) { null }
         service.register(first)
         service.register(second)
     }
@@ -47,6 +49,18 @@ class TasksServiceTest {
         Message.empty(),
         tasks.map { Task(TaskId(id, it), Message.empty(), Message.empty()) },
     )
+
+    /**
+     * A fresh service loaded from the database, with the same lists.
+     */
+    private fun restart(): TasksService {
+        val other = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
+        return TasksService(other.register(TaskWriteDomain), other.register(PinWriteDomain)) { null }.also {
+            it.register(first)
+            it.register(second)
+            it.load(repository.loadAll(), repository.loadPins())
+        }
+    }
 
     private fun flush() = assertTrue(writer.flushOnce())
 
@@ -70,9 +84,7 @@ class TasksServiceTest {
         flush()
 
         assertEquals(mapOf(id to done), repository.loadAll())
-        val newWriter = DatabaseWriter(TestDatabase.dataSource, 1000, testMetrics(), TestDatabase::logSevere)
-        val restarted = TasksService(newWriter.register(TaskWriteDomain)) { null }
-        restarted.load(repository.loadAll())
+        val restarted = restart()
         assertEquals(1, restarted.countDone(id, first))
         assertTrue(restarted.isFinished(id, second))
     }
@@ -95,6 +107,61 @@ class TasksServiceTest {
             connection.query("SELECT completed_at FROM player_task") { saved += it.getTimestamp("completed_at").time }
         }
         assertEquals(listOf(0L), saved)
+    }
+
+    @Test
+    fun `the pinned list shows its first task not done, until all are`() {
+        assertNull(service.pinnedTask(id))
+        service.pin(id, first)
+        assertEquals(PinnedTask(first, first.tasks[0], 0), service.pinnedTask(id))
+
+        // Out of order, so the first is still next
+        service.complete(id, first.tasks[1].id)
+        assertEquals(PinnedTask(first, first.tasks[0], 1), service.pinnedTask(id))
+        service.complete(id, first.tasks[0].id)
+        assertNull(service.pinnedTask(id))
+    }
+
+    @Test
+    fun `a pin is saved, replaced and removed`() {
+        service.pin(id, first)
+        flush()
+        assertTrue(restart().isPinned(id, first))
+
+        service.pin(id, second)
+        flush()
+        restart().let {
+            assertTrue(it.isPinned(id, second))
+            assertFalse(it.isPinned(id, first))
+        }
+
+        service.pin(id, null)
+        flush()
+        assertFalse(restart().isPinned(id, second))
+    }
+
+    @Test
+    fun `a list pinned by default stays hidden once a player hides it`() {
+        val default = TaskList("default", Message.empty(), Message.empty(), list("default", "ONE").tasks, true)
+        service.register(default)
+        assertTrue(service.isPinned(id, default))
+
+        service.pin(id, null)
+        flush()
+        val restarted = restart()
+        restarted.register(default)
+        assertNull(restarted.pinnedTask(id))
+        assertTrue(restarted.isPinned(UUID.randomUUID(), default))
+
+        service.pin(id, first)
+        assertFalse(service.isPinned(id, default))
+    }
+
+    @Test
+    fun `a pinned list that no longer exists shows nothing`() {
+        service.pin(id, list("gone", "ONE"))
+        flush()
+        assertNull(restart().pinnedTask(id))
     }
 
     @Test

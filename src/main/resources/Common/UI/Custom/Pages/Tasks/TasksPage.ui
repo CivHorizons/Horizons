@@ -35,9 +35,29 @@ Group {
     }
 
     #Content {
-      Label #ListDescription {
-        Style: (TextColor: #ffffff(0.6), Wrap: true);
-        Anchor: (Bottom: 12);
+      Group {
+        LayoutMode: Left;
+
+        Group {
+          FlexWeight: 1;
+          LayoutMode: Middle;
+
+          Label #ListDescription {
+            Style: (TextColor: #ffffff(0.6), Wrap: true);
+          }
+        }
+
+        Group {
+          Anchor: (Width: 12);
+        }
+
+        $C.@SmallSecondaryTextButton #PinButton {
+          @Text = "";
+        }
+      }
+
+      Group {
+        Anchor: (Height: 12);
       }
 
       Group #TaskRows {

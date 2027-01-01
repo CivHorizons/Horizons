@@ -48,9 +48,9 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val aegisModule = add(AegisModule(this))
     val worldModule = add(WorldModule(this))
     val chatModule = add(ChatModule(this))
-    val hudModule = add(HudModule(this))
     val discordModule = add(DiscordModule(this))
     val tasksModule = add(TasksModule(this))
+    val hudModule = add(HudModule(this))
 
     // Last, so metrics can only be read once every module has registered theirs
     val metricsModule = add(MetricsModule(this))

@@ -16,7 +16,13 @@ import javax.sql.DataSource
 data class DoneTask(val player: UUID, val task: TaskId)
 
 /**
- * Reads the tasks players have done from Postgres. Writes go through [TaskWriteDomain], on the database writer.
+ * The id of the task list a player chose to pin, or null if they chose to have none.
+ */
+data class Pin(val list: String?)
+
+/**
+ * Reads the tasks players have done, and the lists they pinned, from Postgres. Writes go through [TaskWriteDomain] and
+ * [PinWriteDomain], on the database writer.
  */
 class TaskRepository(private val dataSource: DataSource) {
 
@@ -29,6 +35,19 @@ class TaskRepository(private val dataSource: DataSource) {
             connection.query("SELECT player_id, task_list, task FROM player_task") { row ->
                 result.getOrPut(row.uuid("player_id"), ::mutableSetOf) +=
                     TaskId(row.getString("task_list"), row.getString("task"))
+            }
+        }
+        return result
+    }
+
+    /**
+     * What each player chose to pin, which may be a list that no longer exists.
+     */
+    fun loadPins(): Map<UUID, Pin> {
+        val result = HashMap<UUID, Pin>()
+        dataSource.connection.use { connection ->
+            connection.query("SELECT player_id, task_list FROM player_pinned_task_list") { row ->
+                result[row.uuid("player_id")] = Pin(row.getString("task_list"))
             }
         }
         return result
@@ -49,5 +68,22 @@ object TaskWriteDomain : WriteDomain<DoneTask, Long> {
             """.trimIndent(),
             batch.entries,
         ) { (done, at) -> arrayOf<Any?>(done.player, done.task.list, done.task.task, Timestamp(at)) }
+    }
+}
+
+/**
+ * Saves which task list each player chose to pin.
+ */
+object PinWriteDomain : WriteDomain<UUID, Pin> {
+    override val name = "pinned task lists"
+
+    override fun flush(connection: Connection, batch: Map<UUID, Pin>) {
+        connection.batch(
+            """
+            INSERT INTO player_pinned_task_list (player_id, task_list) VALUES (?, ?)
+            ON CONFLICT (player_id) DO UPDATE SET task_list = excluded.task_list
+            """.trimIndent(),
+            batch.entries,
+        ) { (player, pin) -> arrayOf<Any?>(player, pin.list) }
     }
 }
