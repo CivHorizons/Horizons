@@ -2,6 +2,16 @@ $C = "../../Common.ui";
 
 @LabelStyle = LabelStyle(FontName: "Secondary", FontSize: 17, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
 
+@GlowBackground = PatchStyle(TexturePath: "TabGlow.png", Border: 20);
+
+// The tab that new players are pointed to
+@GlowStyle = (
+  Default: (Background: @GlowBackground),
+  Hovered: (Background: @GlowBackground),
+  Pressed: (Background: @GlowBackground),
+  Sounds: $C.@ButtonSounds
+);
+
 // A tab in the menu's top bar. Each module has its own document using this with its icon, such as Groups/GroupsTab.ui.
 // The menu sets both labels to the tab's title, and shows #LabelSelected and #Selected in place of #Label on the open tab.
 @MenuTab = Button {

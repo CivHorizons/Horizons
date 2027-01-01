@@ -1,0 +1,86 @@
+@Outlined = LabelStyle(OutlineColor: #000000(0.8));
+
+@Card = Group {
+  LayoutMode: Top;
+  Background: (TexturePath: "Panel.png", Border: 4);
+  Padding: (Horizontal: 16, Vertical: 12);
+};
+
+Group {
+  // Where the game puts its own objectives
+  Group {
+    LayoutMode: Top;
+    Anchor: (Top: 100, Right: 10, Width: 350);
+
+    @Card #Welcome {
+      Visible: false;
+
+      Label #WelcomeTitle {
+        Anchor: (Height: 26);
+        Style: (...@Outlined, FontSize: 19, RenderBold: true, TextColor: #ffcc66, VerticalAlignment: Center);
+      }
+
+      Group {
+        LayoutMode: Left;
+        Anchor: (Height: 32);
+
+        Label #BeforeKey {
+          Style: (...@Outlined, FontSize: 16, VerticalAlignment: Center);
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        // The key that opens the menu, as the player has it bound
+        Group {
+          LayoutMode: Middle;
+
+          HotkeyLabel {
+            InputBindingKey: "Horizons_OpenMenu";
+          }
+        }
+
+        Group {
+          Anchor: (Width: 8);
+        }
+
+        Label #AfterKey {
+          Style: (...@Outlined, FontSize: 16, VerticalAlignment: Center);
+        }
+      }
+    }
+
+    Group #Gap {
+      Visible: false;
+      Anchor: (Height: 8);
+    }
+
+    @Card #Pinned {
+      Visible: false;
+
+      Group {
+        LayoutMode: Left;
+        Anchor: (Height: 20);
+
+        Label #ListName {
+          FlexWeight: 1;
+          Style: (...@Outlined, FontSize: 14, RenderBold: true, RenderUppercase: true, TextColor: #ffcc66, VerticalAlignment: Center);
+        }
+
+        Label #Progress {
+          Style: (...@Outlined, FontSize: 14, TextColor: #96a9be, VerticalAlignment: Center);
+        }
+      }
+
+      Label #TaskName {
+        Anchor: (Height: 26);
+        Style: (...@Outlined, FontSize: 16, RenderBold: true, VerticalAlignment: Center);
+      }
+
+      Label #TaskDescription {
+        Style: (...@Outlined, FontSize: 14, TextColor: #c6d2e0, Wrap: true);
+      }
+    }
+  }
+}

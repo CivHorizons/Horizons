@@ -52,6 +52,9 @@ import net.civhorizons.horizons.reinforcement.ReinforcementToolScenarios
 import net.civhorizons.horizons.surveillance.SentinelLogScenarios
 import net.civhorizons.horizons.surveillance.SentryAlertScenarios
 import net.civhorizons.horizons.surveillance.SurveillancePageScenarios
+import net.civhorizons.horizons.tasks.GettingStartedScenarios
+import net.civhorizons.horizons.tasks.ReinforcementTasksScenarios
+import net.civhorizons.horizons.tasks.TasksPageScenarios
 import net.civhorizons.horizons.world.ForgottenTempleScenarios
 import net.civhorizons.horizons.world.HorizonsWorldGenScenarios
 import net.civhorizons.horizons.world.PvpScenarios
@@ -66,6 +69,7 @@ import net.civhorizons.puppet.scenario.ScenarioRegistry
  */
 class HorizonsScenarios : ScenarioCatalog {
 
+    @Suppress("LongMethod") // One line per suite
     override fun register(scenarios: ScenarioRegistry) {
         scenarios.suite(GroupLifecycleScenarios())
         scenarios.suite(GroupInviteScenarios())
@@ -129,6 +133,9 @@ class HorizonsScenarios : ScenarioCatalog {
         scenarios.suite(ModerationPageScenarios())
         scenarios.suite(WarningScenarios())
         scenarios.suite(WelcomeScenarios())
+        scenarios.suite(GettingStartedScenarios())
+        scenarios.suite(ReinforcementTasksScenarios())
+        scenarios.suite(TasksPageScenarios())
         scenarios.suite(SessionScenarios())
         scenarios.suite(LinkScenarios())
     }

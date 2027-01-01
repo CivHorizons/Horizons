@@ -1,14 +1,18 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.server.core.HytaleServer
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_PENDING
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_RECEIVED
 import net.civhorizons.horizons.groups.GroupScenarioValues.INVITE_WAIT
+import net.civhorizons.horizons.groups.event.PlayerJoinGroupEvent
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupActionResult
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Inviting players to a group, and accepting, declining and revoking invites.
@@ -33,6 +37,26 @@ class GroupInviteScenarios : ScenarioSuite {
         val home = invitee.expectPage("GroupsHomePage")
         invitee.click(home.selectorFor(group.uuid.toString(), "#SidebarInviteList[", "#AcceptButton"))
         expectMember(group, invitee, Group.DEFAULT_MEMBER_ROLE)
+    }
+
+    @Scenario
+    fun `creating a group and accepting an invite each fire one join event, with no group locked`() = scenario {
+        val owner = puppet("Owner")
+        val invitee = puppet("Invitee", near = owner)
+        val joins = CopyOnWriteArrayList<Triple<UUID, UUID, Boolean>>()
+        val registration = HytaleServer.get().eventBus.registerGlobal(PlayerJoinGroupEvent::class.java) {
+            joins += Triple(it.player, it.group.uuid, Thread.holdsLock(it.group.topLevel))
+        }
+        onCleanUp { registration?.unregister() }
+
+        val group = owner.createGroup("Club")
+        owner.invite(group, invitee)
+        action("${invitee.name} accepts") { groups.acceptInvite(invitee.playerRef, group.uuid) }
+        expect("each joined once") {
+            val ours = joins.filter { it.second == group.uuid }
+            val expected = listOf(owner, invitee).map { Triple(it.uuid, group.uuid, false) }
+            if (ours != expected) fail("Fired: $ours")
+        }
     }
 
     @Scenario

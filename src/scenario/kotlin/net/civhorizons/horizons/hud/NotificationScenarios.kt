@@ -58,13 +58,15 @@ class NotificationScenarios : ScenarioSuite {
         owner.expectChat(MODE_REINFORCE)
         removeWhenDone(BLOCK)
         val chat = owner.chat.size
+        val notifications = owner.notifications.size
 
         owner.hit(BLOCK)
         expectReinforced(BLOCK, group, BASIC)
         pause(200.milliseconds)
         expect("nothing was sent") {
             // The game sends messages of its own, such as when a player leaves
-            val sent = (owner.chat.drop(chat) + owner.notifications).filter { it.key?.startsWith("horizons") == true }
+            val sent = (owner.chat.drop(chat) + owner.notifications.drop(notifications))
+                .filter { it.key?.startsWith("horizons") == true }
             if (sent.isNotEmpty()) fail("Sent: $sent")
         }
     }

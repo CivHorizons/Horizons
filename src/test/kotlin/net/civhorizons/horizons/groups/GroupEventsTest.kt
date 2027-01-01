@@ -1,5 +1,6 @@
 package net.civhorizons.horizons.groups
 
+import com.hypixel.hytale.event.EventBus
 import net.civhorizons.horizons.database.TestDatabase
 import net.civhorizons.horizons.database.sql.query
 import net.civhorizons.horizons.database.writer.DatabaseWriter
@@ -9,6 +10,7 @@ import net.civhorizons.horizons.groups.data.GroupInviteWriteDomain
 import net.civhorizons.horizons.groups.data.GroupRepository
 import net.civhorizons.horizons.groups.data.GroupWriteDomain
 import net.civhorizons.horizons.groups.data.PlayerGroupSettingsWriteDomain
+import net.civhorizons.horizons.groups.event.PlayerJoinGroupEvent
 import net.civhorizons.horizons.groups.model.CreateGroupResult
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.groups.model.GroupActionResult
@@ -31,6 +33,8 @@ class GroupEventsTest {
     private val bob = UUID.randomUUID()
     private val names = mapOf(alice to "Alice", bob to "Bob")
 
+    private val eventBus = EventBus(false)
+
     private lateinit var writer: DatabaseWriter
     private lateinit var service: GroupsService
     private lateinit var town: Group
@@ -45,6 +49,7 @@ class GroupEventsTest {
             writer.register(GroupInviteWriteDomain),
             GroupEventLog(writer.register(GroupEventWriteDomain)),
             writer.register(PlayerGroupSettingsWriteDomain),
+            eventBus,
         )
         service.permissions.register(PermissionSection("groups", GroupPermission.entries, ::groupsTranslation))
         town = assertIs<CreateGroupResult.Created>(service.createNewGroup(alice, "Alice", "Town")).group
@@ -84,6 +89,24 @@ class GroupEventsTest {
         }
         assertTrue(events.remove("Town JOINED Alice null > Owner by Alice"))
         return events
+    }
+
+    @Test
+    fun `creating and joining a group each fire an event once the lock is released, and refusals don't`() {
+        val fired = mutableListOf<Triple<UUID, UUID, Boolean>>()
+        eventBus.registerGlobal(PlayerJoinGroupEvent::class.java) {
+            fired += Triple(it.player, it.group.uuid, Thread.holdsLock(it.group.topLevel))
+        }
+
+        val city = assertIs<CreateGroupResult.Created>(service.createNewGroup(alice, "Alice", "City")).group
+        assertIs<CreateGroupResult.Failed>(service.createNewGroup(alice, "Alice", "City"))
+        assertEquals<GroupActionResult>(
+            GroupActionResult.Error.NOT_INVITED,
+            service.acceptInvite(bob, names.getValue(bob), city.uuid),
+        )
+        join(bob, city)
+
+        assertEquals(listOf(Triple(alice, city.uuid, false), Triple(bob, city.uuid, false)), fired)
     }
 
     @Test

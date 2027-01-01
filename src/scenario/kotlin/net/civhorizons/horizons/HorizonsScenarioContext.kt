@@ -6,6 +6,7 @@ import net.civhorizons.horizons.hud.HudSteps
 import net.civhorizons.horizons.menu.MenuSteps
 import net.civhorizons.horizons.reinforcement.ReinforcementSteps
 import net.civhorizons.horizons.surveillance.SurveillanceSteps
+import net.civhorizons.horizons.tasks.TaskSteps
 import net.civhorizons.puppet.scenario.ScenarioContext
 import net.civhorizons.puppet.scenario.ScenarioScript
 import net.civhorizons.puppet.scenario.scenario as puppetScenario
@@ -25,4 +26,5 @@ class HorizonsScenarioContext(base: ScenarioContext) :
     MenuSteps,
     ReinforcementSteps,
     SurveillanceSteps,
-    AegisSteps
+    AegisSteps,
+    TaskSteps

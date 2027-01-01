@@ -9,6 +9,7 @@ import com.hypixel.hytale.builtin.crafting.component.BenchBlock
 import com.hypixel.hytale.builtin.crafting.interaction.OpenProcessingBenchInteraction
 import com.hypixel.hytale.codec.lookup.Priority
 import com.hypixel.hytale.component.ComponentType
+import com.hypixel.hytale.server.core.HytaleServer
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.farming.FarmingStageData
 import com.hypixel.hytale.server.core.asset.type.fluid.DefaultFluidTicker
@@ -107,6 +108,7 @@ class ReinforcementModule(horizons: Horizons) : HorizonsModule(horizons) {
             ReinforcementPlayerState(),
             config,
             ReinforcementMetrics(horizons.metricsModule.service, config.materials.keys),
+            HytaleServer.get().eventBus,
         )
 
         HorizonsBlockPhysicsSystems.removeVanilla(ChunkStore.REGISTRY)

@@ -20,6 +20,7 @@ import net.civhorizons.horizons.moderation.ModerationModule
 import net.civhorizons.horizons.player.PlayerModule
 import net.civhorizons.horizons.reinforcement.ReinforcementModule
 import net.civhorizons.horizons.surveillance.SurveillanceModule
+import net.civhorizons.horizons.tasks.TasksModule
 import net.civhorizons.horizons.world.WorldModule
 
 class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
@@ -47,8 +48,9 @@ class Horizons(init: JavaPluginInit) : JavaPlugin(init) {
     val aegisModule = add(AegisModule(this))
     val worldModule = add(WorldModule(this))
     val chatModule = add(ChatModule(this))
-    val hudModule = add(HudModule(this))
     val discordModule = add(DiscordModule(this))
+    val tasksModule = add(TasksModule(this))
+    val hudModule = add(HudModule(this))
 
     // Last, so metrics can only be read once every module has registered theirs
     val metricsModule = add(MetricsModule(this))

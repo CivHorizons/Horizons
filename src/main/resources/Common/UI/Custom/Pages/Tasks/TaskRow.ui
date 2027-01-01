@@ -1,0 +1,55 @@
+// A task, with a box that is ticked once the player has done it
+Group {
+  LayoutMode: Left;
+  Anchor: (Bottom: 5);
+  Padding: (Horizontal: 14, Vertical: 12);
+  Background: (TexturePath: "../../Common/ContainerPanelPatch.png", Border: 4);
+
+  Group {
+    LayoutMode: Middle;
+    Anchor: (Width: 22);
+
+    Group {
+      Anchor: (Width: 22, Height: 22);
+      Padding: (Full: 4);
+      Background: (TexturePath: "../../Common/CheckBoxFrame.png", Border: 7);
+
+      Group #Check {
+        Background: "../../Common/Checkmark.png";
+        Visible: false;
+      }
+    }
+  }
+
+  // Spacers, not margins on the text: with those, a line that only just wrapped ran out of the row
+  Group {
+    Anchor: (Width: 14);
+  }
+
+  Group {
+    LayoutMode: Top;
+    FlexWeight: 1;
+
+    Label #Name {
+      Style: (RenderBold: true);
+    }
+
+    Label #Description {
+      Style: (TextColor: #ffffff(0.6), Wrap: true);
+    }
+  }
+
+  Group {
+    Anchor: (Width: 12);
+  }
+
+  Group {
+    LayoutMode: Middle;
+    Anchor: (Width: 60);
+
+    Label #Done {
+      Style: (TextColor: #6ccf5f, RenderBold: true, HorizontalAlignment: End);
+      Visible: false;
+    }
+  }
+}

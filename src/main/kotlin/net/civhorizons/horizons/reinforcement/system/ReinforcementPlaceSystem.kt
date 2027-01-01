@@ -100,8 +100,7 @@ class ReinforcementPlaceSystem(
             }
             stopped?.let(playerRef::notifyRefusal)
             if (placed != null && stopped == null) {
-                service.reinforce(placed, group!!.uuid, materialId!!, material!!.strength)
-                service.burst(playerRef, placed, materialId)
+                service.reinforce(playerRef, placed, group!!.uuid, materialId!!, material!!.strength)
             } else if (ref.isValid) {
                 service.giveBack(ref, materialId!!, playerRef)
             }

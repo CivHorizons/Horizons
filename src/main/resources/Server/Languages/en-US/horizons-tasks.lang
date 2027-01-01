@@ -1,0 +1,36 @@
+tab.title=Tasks
+heading=Task Lists
+progress={done} of {total} done
+done=Done
+pin=Show on screen
+unpin=Hide from screen
+title.task=Task complete
+title.list=All tasks complete
+
+getting-started.name=Getting Started
+getting-started.description=Learn to protect what's yours.
+getting-started.group.name=Join a group
+getting-started.group.description=Create your own or accept an invite, with /groups.
+getting-started.bench.name=Craft a Reinforcement Workbench
+getting-started.bench.description=Make one at a Workbench, or use your group's for the next task.
+getting-started.reinforcement.name=Craft reinforcements
+getting-started.reinforcement.description=Make them at a Reinforcement Workbench. The basic ones take stone.
+getting-started.reinforce.name=Reinforce a chest or door
+getting-started.reinforce.description=Turn on Reinforce mode with /reinforce, then hit it with a reinforcement.
+getting-started.discord.name=Link your Discord account
+getting-started.discord.description=Use /link to get a code, then enter it in our Discord.
+
+reinforcement.name=Reinforcement
+reinforcement.description=Get more out of your reinforcements.
+reinforcement.inspect.name=Inspect a reinforced block
+reinforcement.inspect.description=Turn on Info mode with /ri, then hit the block to see how much strength is left.
+reinforcement.fortify.name=Place a block in Fortify mode
+reinforcement.fortify.description=Hold a reinforcement and use /rf. Every block you place is then reinforced, using one each.
+reinforcement.takeback.name=Take back a reinforced block
+reinforcement.takeback.description=With Bypass on, break a block of a group where you have the Bypass permission. You get the reinforcement back unless it's badly damaged. Turn Bypass on or off with /rb.
+reinforcement.repair.name=Repair a reinforcement
+reinforcement.repair.description=Turn Bypass off and hit your own block with a tool. Wait {seconds} seconds, then hit it in Reinforce mode with the same kind of reinforcement.
+reinforcement.ironclad.name=Craft Ironclad Reinforcements
+reinforcement.ironclad.description=Make them from iron and stone at a Reinforcement Workbench. They hold off most raiders.
+reinforcement.fortified.name=Craft Fortified Reinforcements
+reinforcement.fortified.description=Make them from thorium and iron. Breaking through one takes a determined siege.
