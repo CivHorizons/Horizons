@@ -128,7 +128,7 @@ class AegisConfig(
             above = UNLIMITED,
             strength = 200f,
             stops = stops(AegisAction.PLACE to 1f),
-            repairItem = ReinforcementConfig.REINFORCED,
+            repairItem = ReinforcementConfig.IRONCLAD,
             repairStrength = 10f,
             maturityHours = 24f,
             maturityStart = NEW_STRENGTH,

@@ -7,7 +7,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import net.civhorizons.horizons.metrics.system.SystemMetrics
 import net.civhorizons.horizons.metrics.system.TimedWorldEventSystem
 import net.civhorizons.horizons.reinforcement.ReinforcementService
-import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 
 /**
  * Block damage with no entity behind it. Explosions. Their damage goes into the reinforcement instead of
@@ -30,8 +29,7 @@ class ReinforcementExplosionSystem(
         val existing = service.store.get(location) ?: return
 
         val damage = event.damage * service.config.explosionDamageMultiplier
-        val brokenThrough = ReinforcementRules.applyDamage(existing, damage)
-        if (damage > 0f) service.metrics.damaged(existing.material, brokenThrough)
+        val brokenThrough = service.damage(location, existing, damage)
         if (brokenThrough) {
             service.store.remove(location)
             event.damage = 0f

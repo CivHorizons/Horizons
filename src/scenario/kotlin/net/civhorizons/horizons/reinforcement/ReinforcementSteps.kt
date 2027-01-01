@@ -31,6 +31,7 @@ import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcementSection
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
+import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.sectionAt
 import net.civhorizons.puppet.scenario.Actor
 import net.civhorizons.puppet.scenario.Pos
@@ -147,9 +148,39 @@ interface ReinforcementSteps : ScenarioContext {
     }
 
     /**
-     * Remove whatever reinforcement is at [at] when the scenario ends, such as one a puppet made.
+     * Leave the reinforcement at [at] with [fraction] of its strength, without counting as a hit.
      */
-    fun removeWhenDone(at: Pos) = onCleanUp { onWorld { blockLocation(at)?.let(reinforcements.store::remove) } }
+    fun wearReinforcement(at: Pos, fraction: Float) = action("Wear the reinforcement at $at down to $fraction") {
+        onWorld {
+            val location = checkNotNull(blockLocation(at)) { "There is no block at $at" }
+            val reinforcement = checkNotNull(reinforcements.store.get(location)) { "$at isn't reinforced" }
+            reinforcement.health = reinforcement.maxHealth * fraction
+            reinforcements.store.markNeedsSaving(location)
+        }
+    }
+
+    /**
+     * End the wait before the block at [at], and any close to it, can be reinforced again after a hit.
+     */
+    fun endRepairDelay(at: Pos) = action("End the repair delay at $at") { forgetDamage(at) }
+
+    private fun forgetDamage(at: Pos) {
+        val target = at(at)
+        val reach = -LARGEST_BLOCK..LARGEST_BLOCK
+        for (dx in reach) for (dy in reach) for (dz in reach) {
+            val key = BlockKey(world.worldConfig.uuid, target.x + dx, target.y + dy, target.z + dz)
+            reinforcements.recentDamage.forget(key)
+        }
+    }
+
+    /**
+     * Remove whatever reinforcement is at [at] when the scenario ends, such as one a puppet made, and any trace of hits
+     * on it, since another scenario may use the same ground.
+     */
+    fun removeWhenDone(at: Pos) = onCleanUp {
+        onWorld { blockLocation(at)?.let(reinforcements.store::remove) }
+        forgetDamage(at)
+    }
 
     /**
      * Expect the block at [at] to be reinforced to [group] with [material].
@@ -387,5 +418,8 @@ interface ReinforcementSteps : ScenarioContext {
     private companion object {
         const val LOOK_TOLERANCE = 0.01f
         const val CRACK_TOLERANCE = 0.01f
+
+        // How many blocks the largest ones in the scenarios reach, in any direction
+        const val LARGEST_BLOCK = 4
     }
 }

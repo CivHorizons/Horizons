@@ -71,7 +71,8 @@ class ReinforcementPlaceSystem(
                 reinforcementTranslation("error.nopermission").param("group", group.path)
             materialId == null || material == null -> reinforcementTranslation("error.nomaterial")
             // Asked before paying, so a refused placement costs nothing
-            else -> service.hooks.reinforceRefusal(event.chunkGrid, event.footprint(), playerRef.uuid)
+            else -> service.repairRefusal(event.chunkGrid, event.footprint())
+                ?: service.hooks.reinforceRefusal(event.chunkGrid, event.footprint(), playerRef.uuid)
                 ?: if (service.consume(commandBuffer, chunk, index, materialId)) {
                     null
                 } else {
@@ -93,7 +94,9 @@ class ReinforcementPlaceSystem(
                 ?.takeUnless { it.isLoading || it.isEmpty || it.blockType?.id == before }
                 ?.takeIf { service.store.get(it) == null }
             val stopped = placed?.let {
-                service.hooks.reinforceRefusal(it.grid, it.grid.footprintAt(it.origin), playerRef.uuid)
+                val footprint = it.grid.footprintAt(it.origin)
+                service.repairRefusal(it.grid, footprint)
+                    ?: service.hooks.reinforceRefusal(it.grid, footprint, playerRef.uuid)
             }
             stopped?.let(playerRef::notifyRefusal)
             if (placed != null && stopped == null) {

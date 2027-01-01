@@ -18,7 +18,7 @@ internal object AegisScenarioValues {
     const val NO_AEGIS = "No Aegis here."
 
     // A Citadel's repair item
-    const val CITADEL_REPAIR = "Horizons_Reinforcement_Reinforced"
+    const val CITADEL_REPAIR = "Horizons_Reinforcement_Ironclad"
 
     // The Aegis under test, raised on a stone so there is room below it, and where its group's owner stands
     val PEDESTAL = pos(0, 1, 0)

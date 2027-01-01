@@ -8,6 +8,7 @@ internal object ScenarioItems {
     const val CHEST = "Furniture_Village_Chest_Small"
     const val GRASS = "Plant_Grass_Sharp"
     const val PICKAXE = "Tool_Pickaxe_Iron"
+    const val HATCHET = "Tool_Hatchet_Iron"
 
     // A hammer turns STONE into the next block of its set
     const val HAMMER = "Tool_Hammer_Crude"

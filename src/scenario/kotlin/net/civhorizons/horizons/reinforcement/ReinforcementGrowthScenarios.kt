@@ -3,6 +3,7 @@ package net.civhorizons.horizons.reinforcement
 import net.civhorizons.horizons.ScenarioItems.CHEST
 import net.civhorizons.horizons.ScenarioItems.DOOR
 import net.civhorizons.horizons.ScenarioItems.LARGE_CHEST
+import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.ScenarioItems.WIDE_DOOR
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
@@ -10,6 +11,7 @@ import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.RECENTLY_HIT
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
@@ -24,6 +26,7 @@ import net.civhorizons.puppet.scenario.pos
  * The first block stands at [BLOCK] and the next one is placed at [EAST] of it. The owner stands at [OWNER_SPOT], and
  * strangers at [STRANGER_SPOT] in reach of every spot.
  */
+@Suppress("TooManyFunctions")
 @Scenarios
 class ReinforcementGrowthScenarios : ScenarioSuite {
 
@@ -96,6 +99,74 @@ class ReinforcementGrowthScenarios : ScenarioSuite {
         expectBlock(BLOCK, LARGE_CHEST)
         expectBlock(EAST, LARGE_CHEST)
         expectChest(EAST, CONTENTS)
+    }
+
+    @Scenario
+    fun `fortify mode doesn't reinforce a chest that joins one standing where another was just hit`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", STRANGER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.clearInventory()
+        owner.placeReinforced(CHEST, BLOCK, group)
+        removeWhenDone(EAST)
+
+        stranger.hold(PICKAXE)
+        stranger.hit(BLOCK)
+        owner.breakBlock(BLOCK)
+        owner.place(CHEST, BLOCK)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+
+        owner.tryPlace(CHEST, EAST)
+        owner.expectNotification(RECENTLY_HIT)
+        expectNotReinforced(BLOCK)
+        expectNotReinforced(EAST)
+        owner.expectCarrying(BASIC, 1)
+    }
+
+    @Scenario
+    fun `a reinforced chest doesn't join one placed where another was just hit`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", STRANGER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(CHEST, BLOCK, group)
+
+        stranger.hold(PICKAXE)
+        stranger.hit(BLOCK)
+        owner.breakBlock(BLOCK)
+        owner.placeReinforced(CHEST, EAST, group)
+
+        owner.tryPlace(CHEST, BLOCK)
+        owner.expectNotification(RECENTLY_HIT)
+        expectIntact(EAST, CHEST, group)
+        expectBlock(BLOCK, CHEST)
+        expectNotReinforced(BLOCK)
+    }
+
+    @Scenario
+    fun `hitting either half of a large chest keeps both from being reinforced again`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", STRANGER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.clearInventory()
+        owner.placeReinforced(CHEST, BLOCK, group)
+        removeWhenDone(EAST)
+        owner.tryPlace(CHEST, EAST)
+        expectBlock(EAST, LARGE_CHEST)
+
+        stranger.hold(PICKAXE)
+        stranger.hit(EAST)
+        owner.breakBlock(EAST)
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+
+        owner.tryPlace(STONE, BLOCK)
+        owner.expectNotification(RECENTLY_HIT)
+        expectBlock(BLOCK, null)
+        // The same notification again so soon isn't shown
+        owner.tryPlace(STONE, EAST)
+        expectBlock(EAST, null)
+        owner.expectCarrying(BASIC, 1)
     }
 
     @Scenario

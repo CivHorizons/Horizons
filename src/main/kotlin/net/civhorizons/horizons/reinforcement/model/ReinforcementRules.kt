@@ -50,6 +50,12 @@ object ReinforcementRules {
     const val MIN_VISIBLE_HEALTH = 0.05f
 
     /**
+     * Whether the reinforcement has lost no more than [maxDamage] of its strength, from 0 to 1
+     */
+    fun isRefundable(reinforcement: BlockReinforcement, maxDamage: Float): Boolean =
+        reinforcement.maxHealth - reinforcement.health <= reinforcement.maxHealth * maxDamage
+
+    /**
      * Whether a hit with [material] should replace an existing reinforcement
      */
     fun shouldReplace(existing: BlockReinforcement, material: String): Boolean =

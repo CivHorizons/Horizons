@@ -14,6 +14,7 @@ bypass.off=Bypass off: your groups' reinforced blocks resist you like anyone els
 
 reinforce.notreinforceable=That block can't be reinforced.
 reinforce.alreadyreinforced=That block is already reinforced to a group you can't reinforce to.
+reinforce.recentlyhit=A reinforcement here was hit in the last {seconds} seconds, so you can't reinforce this spot yet.
 fortify.outofmaterial=You're out of {material}. Fortify mode needs one per block.
 refund.full=Your inventory is full, so the {material} was lost.
 
@@ -34,7 +35,7 @@ ui.strength={strength} strength
 ui.carried={count} carried
 ui.none=none
 ui.bypass.name=Bypass
-ui.bypass.description=Break your groups' reinforced blocks instantly and get the material back. Needs the Bypass permission.
+ui.bypass.description=Break your groups' reinforced blocks instantly and get the material back unless it's badly damaged. Needs the Bypass permission.
 ui.modes=Mode
 ui.select=Select
 ui.active=Active
@@ -58,6 +59,6 @@ permission.title=Reinforcement
 permission.reinforce.name=Reinforce
 permission.reinforce.description=Reinforce blocks to this group.
 permission.bypass.name=Bypass Reinforcements
-permission.bypass.description=Break this group's reinforced blocks instantly and get the material back.
+permission.bypass.description=Break this group's reinforced blocks instantly and get the material back unless it's badly damaged.
 permission.access.name=Access
 permission.access.description=Open and use this group's reinforced chests, doors, and benches.

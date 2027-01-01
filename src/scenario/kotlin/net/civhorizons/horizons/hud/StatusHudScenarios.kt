@@ -4,7 +4,7 @@ import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.hud.model.HudStatus
 import net.civhorizons.horizons.hud.model.HudStatus.Reinforcing
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
-import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.IRONCLAD
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.scenario
 import net.civhorizons.puppet.scenario.Scenario
@@ -43,8 +43,8 @@ class StatusHudScenarios : ScenarioSuite {
 
         owner.command("rr ${group.name}")
         owner.expectHud(HudStatus(Reinforcing(Mode.REINFORCE, group.path)))
-        owner.hold(REINFORCED, 5)
-        owner.expectHud(HudStatus(Reinforcing(Mode.REINFORCE, group.path, REINFORCED, 5)))
+        owner.hold(IRONCLAD, 5)
+        owner.expectHud(HudStatus(Reinforcing(Mode.REINFORCE, group.path, IRONCLAD, 5)))
         owner.hold(STONE)
         owner.expectHud(HudStatus(Reinforcing(Mode.REINFORCE, group.path)))
     }

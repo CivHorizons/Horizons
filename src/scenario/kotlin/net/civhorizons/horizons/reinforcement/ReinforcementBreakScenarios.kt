@@ -1,16 +1,24 @@
 package net.civhorizons.horizons.reinforcement
 
+import net.civhorizons.horizons.HorizonsScenarioContext
 import net.civhorizons.horizons.ScenarioItems.CHEST
+import net.civhorizons.horizons.ScenarioItems.HATCHET
 import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
+import net.civhorizons.horizons.aegis.AegisScenarioValues.FRONTIER
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.FORTIFIED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_THROUGH
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_FORTIFY
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.MODE_REINFORCE
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.NEXT_BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
+import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.RECENTLY_HIT
 import net.civhorizons.horizons.scenario
+import net.civhorizons.horizons.surveillance.SurveillanceScenarioValues.SENTRY
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
 import net.civhorizons.puppet.scenario.Scenarios
@@ -22,6 +30,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * The block under test is at [BLOCK]. Its owner stands behind it, at [OWNER_SPOT], and strangers next to them.
  */
+@Suppress("TooManyFunctions")
 @Scenarios
 class ReinforcementBreakScenarios : ScenarioSuite {
 
@@ -52,6 +61,27 @@ class ReinforcementBreakScenarios : ScenarioSuite {
         expectBlock(BLOCK, null)
         expectNotReinforced(BLOCK)
         expect("it took more than one hit") { if (hits <= 1) fail("It took $hits") }
+    }
+
+    @Scenario(ownWorld = true)
+    fun `a Frontier or a Sentry barely gives to bare hands, but does to a hatchet`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+
+        owner.placeReinforcedAegis(FRONTIER, BLOCK, group)
+        owner.placeReinforced(SENTRY, NEXT_BLOCK, group)
+        for ((itemId, at) in listOf(FRONTIER to BLOCK, SENTRY to NEXT_BLOCK)) {
+            stranger.clearInventory()
+            stranger.hit(at)
+            val byHand = checkNotNull(reinforcementAt(at)).let { it.maxHealth - it.health }
+            stranger.hold(HATCHET)
+            stranger.hit(at)
+            val byHatchet = checkNotNull(reinforcementAt(at)).let { it.maxHealth - it.health } - byHand
+            expect("a hatchet does several times more to $itemId") {
+                if (byHand <= 0f || byHatchet < byHand * 5) fail("It did $byHatchet, and a hand $byHand")
+            }
+        }
     }
 
     @Scenario
@@ -147,12 +177,121 @@ class ReinforcementBreakScenarios : ScenarioSuite {
         repeat(3) { stranger.hit(BLOCK) }
         expectCracks(BLOCK)
 
+        endRepairDelay(BLOCK)
         owner.command("rr ${group.name}")
         owner.expectChat(MODE_REINFORCE)
         owner.hold(BASIC)
         owner.hit(BLOCK)
         expectDamaged(BLOCK, damaged = false)
         expectCracks(BLOCK, cracked = false)
+    }
+
+    @Scenario
+    fun `a block that was just hit can't be topped up`() = scenario { refusesAfterHit(BASIC) }
+
+    @Scenario
+    fun `a block that was just hit can't be upgraded`() = scenario { refusesAfterHit(FORTIFIED) }
+
+    private fun HorizonsScenarioContext.refusesAfterHit(material: String) {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.clearInventory()
+        owner.command("rr ${group.name}")
+        owner.expectChat(MODE_REINFORCE)
+
+        stranger.hold(PICKAXE)
+        stranger.hit(BLOCK)
+
+        owner.hold(material)
+        owner.hit(BLOCK)
+        owner.expectNotification(RECENTLY_HIT)
+        owner.expectCarrying(material, 1)
+        expectReinforced(BLOCK, group, BASIC)
+        expectDamaged(BLOCK)
+    }
+
+    @Scenario
+    fun `breaking a block that was just hit and placing it again doesn't repair it`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.clearInventory()
+
+        stranger.hold(PICKAXE)
+        stranger.hit(BLOCK)
+        owner.breakBlock(BLOCK)
+        expectBlock(BLOCK, null)
+
+        owner.command("rf ${group.name} $BASIC")
+        owner.expectChat(MODE_FORTIFY)
+        val placed = owner.tryPlace(STONE, BLOCK)
+        owner.expectNotification(RECENTLY_HIT)
+        expect("the block wasn't placed") { if (placed) fail("It was") }
+        owner.expectCarrying(BASIC, 1)
+
+        endRepairDelay(BLOCK)
+        owner.place(STONE, BLOCK)
+        expectReinforced(BLOCK, group, BASIC)
+    }
+
+    @Scenario
+    fun `a new block where one was just hit can't be reinforced by hand either`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val stranger = puppet("Stranger", near = owner)
+        val group = owner.createGroup("Keep")
+        owner.placeReinforced(STONE, BLOCK, group)
+        owner.clearInventory()
+
+        stranger.hold(PICKAXE)
+        stranger.hit(BLOCK)
+        owner.breakBlock(BLOCK)
+        owner.place(STONE, BLOCK)
+
+        owner.command("rr ${group.name}")
+        owner.expectChat(MODE_REINFORCE)
+        owner.hold(FORTIFIED)
+        owner.hit(BLOCK)
+        owner.expectNotification(RECENTLY_HIT)
+        owner.expectCarrying(FORTIFIED, 1)
+        expectNotReinforced(BLOCK)
+    }
+
+    @Scenario
+    fun `breaking a block gives the material back unless it is badly damaged`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.clearInventory()
+
+        for ((left, refunded) in listOf(0.8f to 1, 0.7f to 0)) {
+            owner.placeReinforced(STONE, BLOCK, group)
+            wearReinforcement(BLOCK, left)
+            owner.clearInventory()
+            owner.breakBlock(BLOCK)
+            expectNotReinforced(BLOCK)
+            owner.expectCarrying(BASIC, refunded)
+        }
+    }
+
+    @Scenario
+    fun `swapping the material gives the old one back unless it is badly damaged`() = scenario {
+        val owner = puppet("Owner", OWNER_SPOT)
+        val group = owner.createGroup("Keep")
+        owner.command("rr ${group.name}")
+        owner.expectChat(MODE_REINFORCE)
+        owner.place(STONE, BLOCK)
+
+        for ((left, refunded) in listOf(0.8f to 1, 0.7f to 0)) {
+            reinforce(BLOCK, group)
+            wearReinforcement(BLOCK, left)
+            owner.clearInventory()
+            owner.hold(FORTIFIED)
+            owner.hit(BLOCK)
+            expectReinforced(BLOCK, group, FORTIFIED)
+            owner.expectCarrying(BASIC, refunded)
+        }
     }
 
     @Scenario

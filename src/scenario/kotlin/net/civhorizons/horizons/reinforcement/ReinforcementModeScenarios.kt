@@ -5,7 +5,7 @@ import net.civhorizons.horizons.ScenarioItems.GRASS
 import net.civhorizons.horizons.ScenarioItems.PICKAXE
 import net.civhorizons.horizons.ScenarioItems.STONE
 import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.BASIC
-import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.IRONCLAD
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BLOCK
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BREAK_REINFORCED
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.BYPASS_OFF
@@ -190,11 +190,11 @@ class ReinforcementModeScenarios : ScenarioSuite {
         owner.expectHitBlock(checkNotNull(reinforcementAt(BLOCK)), group)
         owner.expectCarrying(BASIC, 1)
 
-        owner.hold(REINFORCED)
+        owner.hold(IRONCLAD)
         owner.hit(BLOCK)
-        expectReinforced(BLOCK, group, REINFORCED)
+        expectReinforced(BLOCK, group, IRONCLAD)
         owner.expectHitBlock(checkNotNull(reinforcementAt(BLOCK)), group)
-        owner.expectCarrying(REINFORCED, 0)
+        owner.expectCarrying(IRONCLAD, 0)
         owner.expectCarrying(BASIC, 1)
     }
 
