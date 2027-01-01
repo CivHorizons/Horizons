@@ -29,6 +29,11 @@ Building automatically updates `manifest.json`, run `./gradlew shadowJar` after 
 
 For a hotfix, branch `hotfix/X.Y.Z` from `main` and follow the same steps.  Keep develop's version when merging back.
 
+GitHub Actions publishes the jar to [GitHub Packages].
+
+- Every push to `develop` publishes a build with it's commit hash, e.g. `0.1.0-SNAPSHOT-1a2b3c4`.
+- Pushing a tag `v0.1.0` publishes the release `0.1.0`.
+
 ## Code Quality and Testing
 
 To maintain high code quality, there are a few helpful tools put in place.
@@ -41,5 +46,6 @@ These run on every pull request, and must pass before it is merged. Run them all
 Scenarios play the game with fake players on a local server, and don't run on pull requests. Run them with `./gradlew runScenarios`.
 They need the development database, and the [Books and Papers](https://www.curseforge.com/hytale/mods/books-and-papers) mod in `run/mods`.
 
+[GitHub Packages]: https://github.com/CivHorizons/Horizons/packages
 [Github Issues]: https://github.com/CivHorizons/Horizons/issues
 [Help Wanted]: https://github.com/CivHorizons/Horizons/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Status%3A%20Help%20Wanted%22

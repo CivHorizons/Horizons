@@ -1,0 +1,44 @@
+name: "Publish"
+
+on:
+  push:
+    branches: [develop]
+    tags: ["v*"]
+
+jobs:
+  publish:
+    name: Publish to GitHub Packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+      ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v5
+
+      # Unreleased builds get their commit added, as a published version can't be replaced
+      - name: Name the version
+        run: |
+          version=$(sed -n 's/^pluginVersion=//p' gradle.properties)
+          case "$GITHUB_REF" in
+            refs/tags/*) [ "$GITHUB_REF_NAME" = "v$version" ] ;;
+            *) [[ "$version" == *-SNAPSHOT ]] ;;
+          esac || { echo "::error::$GITHUB_REF_NAME has pluginVersion=$version"; exit 1; }
+          [[ "$GITHUB_REF" == refs/tags/* ]] || version="$version-${GITHUB_SHA::7}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # Otherwise the restored cache keeps an old Puppet snapshot for up to a day
+      - run: ./gradlew check --refresh-dependencies
+
+      - name: Publish the jar
+        run: |
+          ./gradlew publish -PpublishVersion="$VERSION"
+          echo "Published Horizons \`$VERSION\`" >> "$GITHUB_STEP_SUMMARY"

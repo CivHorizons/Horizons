@@ -4,6 +4,7 @@ plugins {
     kotlin("jvm") version "2.3.0"
     id("java-library")
     id("idea")
+    id("maven-publish")
     id("com.gradleup.shadow") version "9.3.1"
     id("dev.detekt") version "2.0.0-alpha.8"
 
@@ -104,6 +105,22 @@ tasks {
 
     build {
         dependsOn(shadowJar)
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("plugin") {
+            artifactId = "horizons"
+            version = findProperty("publishVersion") as String? ?: project.version.toString()
+            artifact(tasks.shadowJar)
+        }
+    }
+    repositories {
+        maven("https://maven.pkg.github.com/civhorizons/horizons") {
+            name = "GitHubPackages"
+            credentials(PasswordCredentials::class)
+        }
     }
 }
 
