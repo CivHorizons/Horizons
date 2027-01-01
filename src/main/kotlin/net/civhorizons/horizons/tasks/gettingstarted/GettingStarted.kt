@@ -24,6 +24,15 @@ class GettingStarted(private val horizons: Horizons, private val tasks: TasksSer
 
     val list = list(canLink)
 
+    /**
+     * The tasks that crafting each item does.
+     */
+    val craftTasks: Map<String, List<TaskId>> =
+        mapOf(BENCH to listOf(CRAFT_BENCH)) +
+            // They had a bench to use, such as their group's, so they don't need one of their own
+            horizons.reinforcementModule.service.config.materials.keys
+                .associateWith { listOf(CRAFT_BENCH, CRAFT_REINFORCEMENT) }
+
     fun register() {
         tasks.register(list)
 
@@ -44,14 +53,6 @@ class GettingStarted(private val horizons: Horizons, private val tasks: TasksSer
     }
 
     private fun watchReinforcements() {
-        val reinforcements = horizons.reinforcementModule.service
-        horizons.entityStoreRegistry.registerSystem(
-            GettingStartedCraftSystem(
-                tasks,
-                reinforcements.config.materials.keys,
-                horizons.metricsModule.systemMetrics,
-            ),
-        )
         horizons.eventRegistry.registerGlobal(PlayerReinforceBlockEvent::class.java) {
             if (it.location.blockType?.let(LockedRattle::rattles) == true) tasks.complete(it.player.uuid, REINFORCE)
         }
@@ -79,6 +80,8 @@ class GettingStarted(private val horizons: Horizons, private val tasks: TasksSer
 
     companion object {
         const val ID = "getting-started"
+
+        private const val BENCH = "Horizons_Bench_Reinforcement"
 
         val JOIN_GROUP = TaskId(ID, "JOIN_GROUP")
         val CRAFT_BENCH = TaskId(ID, "CRAFT_BENCH")

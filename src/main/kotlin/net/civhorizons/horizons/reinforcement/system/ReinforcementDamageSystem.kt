@@ -60,7 +60,7 @@ class ReinforcementDamageSystem(
             val state = service.players[playerRef.uuid]
             if (state.mode == Mode.INFO) {
                 event.isCancelled = true
-                service.hits.record(playerRef.uuid, location.grid.world.name, existing)
+                service.inspect(playerRef, location, existing)
                 return
             }
             val materialId = event.itemInHand?.itemId
@@ -193,7 +193,7 @@ class ReinforcementDamageSystem(
                 service.refund(commandBuffer, chunk, index, existing, playerRef)
             }
             val replacement = service.reinforce(
-                playerRef, location, existing.group, materialId, material.strength,
+                playerRef, location, existing.group, materialId, material.strength, replaced = existing,
             )
             // They may still be looking at what the old one had left
             service.hits.record(playerRef.uuid, location.grid.world.name, replacement)

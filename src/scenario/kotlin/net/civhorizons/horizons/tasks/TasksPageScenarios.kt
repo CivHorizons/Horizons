@@ -4,6 +4,7 @@ import net.civhorizons.horizons.Horizons
 import net.civhorizons.horizons.hud.ui.CornerHud
 import net.civhorizons.horizons.scenario
 import net.civhorizons.horizons.tasks.gettingstarted.GettingStarted
+import net.civhorizons.horizons.tasks.reinforcement.ReinforcementTasks
 import net.civhorizons.puppet.scenario.PageView
 import net.civhorizons.puppet.scenario.Scenario
 import net.civhorizons.puppet.scenario.ScenarioSuite
@@ -91,6 +92,20 @@ class TasksPageScenarios : ScenarioSuite {
     }
 
     @Scenario
+    fun `another list can be picked and pinned in place of Getting Started`() = scenario {
+        val player = puppet("Player")
+        player.command("tasks")
+        val page = player.expectPage("TasksPage")
+
+        page.click(page.selectorFor("\"${ReinforcementTasks.ID}\"", "#TaskLists["))
+        player.expectSeesOpenPage()
+        page.expectShown("#TaskLists[1] #Marker")
+        page.expectShown("#TaskLists[0] #Marker", shown = false)
+        page.click("#PinButton")
+        player.expectHud(CornerHud.KEY).expectText("#TaskName", "Inspect a reinforced block")
+    }
+
+    @Scenario
     fun `finishing the list is announced with its name, and takes it off the screen`() = scenario {
         val player = puppet("Player")
         val last = list.tasks.last().id
@@ -105,6 +120,11 @@ class TasksPageScenarios : ScenarioSuite {
 
         player.command("tasks")
         val page = player.expectPage("TasksPage")
+        // It opens on the next list they haven't finished
+        page.expectShown("#TaskLists[1] #Marker")
+        page.click(page.selectorFor("\"${GettingStarted.ID}\"", "#TaskLists["))
+        player.expectSeesOpenPage()
+        page.expectShown("#TaskLists[0] #Marker")
         page.expectTicked(list.tasks.size)
         page.expectShown("#PinButton", shown = false)
     }

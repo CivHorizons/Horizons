@@ -37,8 +37,6 @@ import kotlin.time.Duration.Companion.seconds
 @Scenarios
 class GettingStartedScenarios : ScenarioSuite {
 
-    private val tasks get() = Horizons.instance.tasksModule.service
-
     @Scenario
     fun `creating a group and accepting an invite both count as joining one`() = scenario {
         val owner = puppet("Owner", SPOT)
@@ -169,20 +167,13 @@ class GettingStartedScenarios : ScenarioSuite {
     }
 
     /**
-     * Expect [player] to have done exactly [done], of every list.
+     * Expect [player] to have done exactly [done] of Getting Started.
      */
     private fun HorizonsScenarioContext.expectDone(
         player: Actor,
         vararg done: TaskId,
         within: Duration = 2.seconds,
-    ) = eventually(
-        "${player.name} has done ${done.map { it.task }}",
-        within = within,
-        explain = { "They have done ${doneBy(player)}" },
-    ) { doneBy(player) == done.toSet() }
-
-    private fun doneBy(player: Actor): Set<TaskId> =
-        tasks.lists.flatMap { it.tasks }.map { it.id }.filterTo(HashSet()) { tasks.isDone(player.uuid, it) }
+    ) = expectTasksDone(GettingStarted.ID, player, done.toSet(), within)
 
     private companion object {
         const val REINFORCEMENT_BENCH = "Horizons_Bench_Reinforcement"

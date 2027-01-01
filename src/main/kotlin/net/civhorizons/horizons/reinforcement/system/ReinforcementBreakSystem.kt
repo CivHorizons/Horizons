@@ -54,5 +54,6 @@ class ReinforcementBreakSystem(
         playerRef?.let { service.builders.startBuilding(event.chunkGrid.world, it) }
         val removed = service.store.remove(location) ?: return
         service.refund(commandBuffer, chunk, index, removed, playerRef)
+        playerRef?.let { service.takenBack(it, removed) }
     }
 }

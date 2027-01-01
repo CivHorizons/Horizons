@@ -10,6 +10,8 @@ import net.civhorizons.horizons.tasks.data.PinWriteDomain
 import net.civhorizons.horizons.tasks.data.TaskRepository
 import net.civhorizons.horizons.tasks.data.TaskWriteDomain
 import net.civhorizons.horizons.tasks.gettingstarted.GettingStarted
+import net.civhorizons.horizons.tasks.reinforcement.ReinforcementTasks
+import net.civhorizons.horizons.tasks.system.CraftTaskSystem
 import net.civhorizons.horizons.tasks.system.TaskTitleSystem
 import net.civhorizons.horizons.tasks.ui.TasksPage
 import net.civhorizons.horizons.tasks.ui.tasksTranslation
@@ -39,6 +41,16 @@ class TasksModule(horizons: Horizons) : HorizonsModule(horizons) {
         // In the order the tab lists them
         val gettingStarted = GettingStarted(horizons, service)
         gettingStarted.register()
+        ReinforcementTasks(horizons, service).register()
+
+        // One system for every list, as the game only takes one of each class
+        val craftTasks = listOf(gettingStarted.craftTasks, ReinforcementTasks.CRAFT_TASKS)
+            .flatMap { it.entries }
+            .groupBy({ it.key }, { it.value })
+            .mapValues { it.value.flatten() }
+        horizons.entityStoreRegistry.registerSystem(
+            CraftTaskSystem(service, craftTasks, horizons.metricsModule.systemMetrics),
+        )
 
         val menu = horizons.menuModule
         menu.register(
