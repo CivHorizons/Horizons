@@ -1,6 +1,6 @@
 package net.civhorizons.horizons.reinforcement
 
-import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.REINFORCED
+import net.civhorizons.horizons.reinforcement.ReinforcementConfig.Companion.IRONCLAD
 import net.civhorizons.horizons.reinforcement.ReinforcementScenarioValues.OWNER_SPOT
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState.Mode
 import net.civhorizons.horizons.scenario
@@ -22,15 +22,15 @@ class ReinforcementMenuScenarios : ScenarioSuite {
         owner.command("reinforce")
         val page = owner.expectPage("ReinforcementPage")
         owner.click("#GroupDropdown", group.uuid.toString())
-        owner.click("#MaterialDropdown", REINFORCED)
+        owner.click("#MaterialDropdown", IRONCLAD)
         owner.click(page.selectorFor("\"${Mode.FORTIFY.name}\"", "#ModeList[", "#SelectButton"))
 
         eventually(
-            "${owner.name} fortifies to ${group.name} with $REINFORCED",
+            "${owner.name} fortifies to ${group.name} with $IRONCLAD",
             explain = { "Its state is ${reinforcements.players[owner.uuid]}" },
         ) {
             val state = reinforcements.players[owner.uuid]
-            state.mode == Mode.FORTIFY && state.group == group.uuid && state.fortifyMaterial == REINFORCED
+            state.mode == Mode.FORTIFY && state.group == group.uuid && state.fortifyMaterial == IRONCLAD
         }
     }
 }

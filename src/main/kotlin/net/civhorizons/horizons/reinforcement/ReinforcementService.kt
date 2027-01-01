@@ -21,6 +21,7 @@ import net.civhorizons.horizons.groups.GroupsService
 import net.civhorizons.horizons.groups.model.Group
 import net.civhorizons.horizons.reinforcement.component.BlockReinforcement
 import net.civhorizons.horizons.reinforcement.connected.Builders
+import net.civhorizons.horizons.reinforcement.data.RecentDamage
 import net.civhorizons.horizons.reinforcement.data.RecentHits
 import net.civhorizons.horizons.reinforcement.data.ReinforcementPlayerState
 import net.civhorizons.horizons.reinforcement.data.ReinforcementStore
@@ -32,13 +33,16 @@ import net.civhorizons.horizons.reinforcement.model.ReinforcementRules
 import net.civhorizons.horizons.reinforcement.ui.LockedRattle
 import net.civhorizons.horizons.reinforcement.ui.ReinforcementEffects
 import net.civhorizons.horizons.reinforcement.ui.reinforcementTranslation
+import net.civhorizons.horizons.util.BlockKey
 import net.civhorizons.horizons.util.WorldSound
 import net.civhorizons.horizons.util.blocksAt
+import net.civhorizons.horizons.util.footprintAt
 import net.civhorizons.horizons.util.itemName
 import net.civhorizons.horizons.util.notify
 import org.joml.Vector3d
 import org.joml.Vector3i
 import java.util.UUID
+import kotlin.math.ceil
 
 /**
  * Everything the reinforcement event systems share. Storage, groups, config, player modes, and the inventory and
@@ -57,6 +61,8 @@ class ReinforcementService(
     val builders = Builders()
 
     val hits = RecentHits()
+
+    val recentDamage = RecentDamage(config.repairDelaySeconds)
 
     private val reinforceSound = WorldSound(REINFORCE_SOUND_ID)
 
@@ -112,12 +118,41 @@ class ReinforcementService(
     }
 
     /**
-     * Why [builder] may not make the block at [position] grow into [gained], or null if no other module stops them.
-     * Null for [builder] is a change no player is known to have caused.
+     * Why [builder] may not make the block at [position] grow into [gained], or null if nothing stops them. Null for
+     * [builder] is a change no player is known to have caused.
      */
     fun growthRefusal(grid: ChunkGrid, position: Vector3i, gained: Set<Vector3i>, builder: UUID?): Message? {
         val isReinforced = store.protectionAt(grid, position.x, position.y, position.z) != Protection.NONE
-        return hooks.growthRefusal(grid, gained, builder, isReinforced)
+        val tooSoon = if (isReinforced) repairRefusal(grid, gained) else null
+        return tooSoon ?: hooks.growthRefusal(grid, gained, builder, isReinforced)
+    }
+
+    /**
+     * Why a block covering all of [footprint] can't be reinforced yet, or null if no reinforcement there was damaged
+     * recently.
+     */
+    fun repairRefusal(grid: ChunkGrid, footprint: Set<Vector3i>): Message? {
+        val world = grid.world.worldConfig.uuid
+        if (footprint.none { BlockKey(world, it.x, it.y, it.z) in recentDamage }) return null
+        return reinforcementTranslation("reinforce.recentlyhit")
+            .param("seconds", ceil(config.repairDelaySeconds).toInt())
+    }
+
+    /**
+     * Break [damage] off the [existing] reinforcement at [location]. The caller saves or removes it.
+     *
+     * @return true if it is broken through and should be removed
+     */
+    fun damage(location: Location, existing: BlockReinforcement, damage: Float): Boolean {
+        val brokenThrough = ReinforcementRules.applyDamage(existing, damage)
+        if (damage > 0f) {
+            metrics.damaged(existing.material, brokenThrough)
+            val key = location.key
+            location.grid.footprintAt(location.origin).forEach {
+                recentDamage.record(key.copy(x = it.x, y = it.y, z = it.z))
+            }
+        }
+        return brokenThrough
     }
 
     /**
@@ -179,25 +214,28 @@ class ReinforcementService(
             .countItemStacks { it.itemId == itemId }
 
     /**
-     * Whether players get [itemId] back when they take away a reinforcement made with it.
+     * Whether a player gets the material back when they take [reinforcement] away.
      */
-    fun refunds(itemId: String): Boolean = config.material(itemId)?.refund == true
+    fun refunds(reinforcement: BlockReinforcement): Boolean =
+        config.material(reinforcement.material)?.refund == true &&
+            ReinforcementRules.isRefundable(reinforcement, config.maxRefundDamage)
 
     /**
-     * Give one [itemId] back, if the material refunds. Anything that doesn't fit is lost, and the player is told.
+     * Give the material of [reinforcement] back, if it [refunds]. Anything that doesn't fit is lost, and the player is
+     * told.
      */
     fun refund(
         commandBuffer: CommandBuffer<EntityStore>,
         chunk: ArchetypeChunk<EntityStore>,
         index: Int,
-        itemId: String,
+        reinforcement: BlockReinforcement,
         playerRef: PlayerRef?,
     ) {
-        if (!refunds(itemId)) return
+        if (!refunds(reinforcement)) return
         val inventory = InventoryComponent.getCombined(
             commandBuffer, chunk, index, *InventoryComponent.HOTBAR_STORAGE_BACKPACK,
         )
-        give(inventory, itemId, playerRef)
+        give(inventory, reinforcement.material, playerRef)
     }
 
     /**

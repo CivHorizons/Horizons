@@ -14,6 +14,7 @@ internal object ReinforcementScenarioValues {
     const val MODE_FORTIFY = "horizons-reinforcement.mode.fortify"
     const val MODE_REINFORCE = "horizons-reinforcement.mode.reinforce"
     const val MODE_INFO = "horizons-reinforcement.mode.info"
+    const val RECENTLY_HIT = "horizons-reinforcement.reinforce.recentlyhit"
     const val FORTIFY_OUT = "horizons-reinforcement.fortify.outofmaterial"
     const val ERROR_NO_GROUP = "horizons-reinforcement.error.nogroup"
     const val ERROR_UNKNOWN_GROUP = "horizons-reinforcement.error.unknowngroup"

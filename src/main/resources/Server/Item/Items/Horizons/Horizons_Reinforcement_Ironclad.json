@@ -1,7 +1,7 @@
 {
   "TranslationProperties": {
-    "Name": "horizons-items.Horizons_Reinforcement_Reinforced.name",
-    "Description": "horizons-items.Horizons_Reinforcement_Reinforced.description"
+    "Name": "horizons-items.Horizons_Reinforcement_Ironclad.name",
+    "Description": "horizons-items.Horizons_Reinforcement_Ironclad.description"
   },
   "Categories": [
     "Items.Ingredients"
@@ -29,9 +29,9 @@
       }
     ]
   },
-  "Model": "Resources/Horizons/Reinforcement/Reinforcement_Reinforced.blockymodel",
-  "Texture": "Resources/Horizons/Reinforcement/Reinforcement_Reinforced_Texture.png",
-  "Icon": "Icons/ItemsGenerated/Horizons_Reinforcement_Reinforced.png",
+  "Model": "Resources/Horizons/Reinforcement/Reinforcement_Ironclad.blockymodel",
+  "Texture": "Resources/Horizons/Reinforcement/Reinforcement_Ironclad_Texture.png",
+  "Icon": "Icons/ItemsGenerated/Horizons_Reinforcement_Ironclad.png",
   "Quality": "Uncommon",
   "ItemLevel": 10,
   "PlayerAnimationsId": "Item",
@@ -52,7 +52,7 @@
       "Ingredient"
     ],
     "Reinforcement": [
-      "Reinforced"
+      "Ironclad"
     ]
   },
   "ItemEntity": {

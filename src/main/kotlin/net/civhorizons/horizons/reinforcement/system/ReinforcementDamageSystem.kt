@@ -107,8 +107,7 @@ class ReinforcementDamageSystem(
             return
         }
 
-        val brokenThrough = ReinforcementRules.applyDamage(existing, event.damage)
-        if (event.damage > 0f) service.metrics.damaged(existing.material, brokenThrough)
+        val brokenThrough = service.damage(location, existing, event.damage)
         playerRef?.let { service.hits.record(it.uuid, location.grid.world.name, existing) }
         // The block's own damage mirrors the reinforcement. Cracks show how much is left
         event.damage = ReinforcementRules.crackDamage(event.currentDamage, existing)
@@ -156,6 +155,11 @@ class ReinforcementDamageSystem(
                 return
             }
             val footprint = location.grid.footprintAt(location.origin)
+            // Before the hooks, which can charge for an attempt they stop
+            service.repairRefusal(location.grid, footprint)?.let {
+                playerRef.notifyRefusal(it)
+                return
+            }
             service.hooks.reinforceRefusal(location.grid, footprint, playerRef.uuid)?.let {
                 playerRef.notifyRefusal(it)
                 return
@@ -179,11 +183,15 @@ class ReinforcementDamageSystem(
                 service.hits.record(playerRef.uuid, location.grid.world.name, existing)
                 return
             }
+            service.repairRefusal(location.grid, location.grid.footprintAt(location.origin))?.let {
+                playerRef.notifyRefusal(it)
+                return
+            }
             if (!service.consume(commandBuffer, chunk, index, materialId)) return
 
-            // Only an undamaged reinforcement gives its material back, or topping up would be free
-            if (existing.material != materialId && existing.health >= existing.maxHealth) {
-                service.refund(commandBuffer, chunk, index, existing.material, playerRef)
+            // Not for the same material, or topping up would be free
+            if (existing.material != materialId) {
+                service.refund(commandBuffer, chunk, index, existing, playerRef)
             }
             val replacement = service.reinforce(location, existing.group, materialId, material.strength)
             // They may still be looking at what the old one had left

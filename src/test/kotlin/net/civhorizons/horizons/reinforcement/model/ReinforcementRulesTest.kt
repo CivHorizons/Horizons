@@ -60,6 +60,17 @@ class ReinforcementRulesTest {
         assertTrue(ReinforcementRules.shouldReplace(r, r.material))
     }
 
+    @Test
+    fun `a reinforcement is refundable until it has lost too much strength`() {
+        val r = reinforcement(100f)
+
+        assertTrue(ReinforcementRules.isRefundable(r, maxDamage = 0.25f))
+        r.health = 75f
+        assertTrue(ReinforcementRules.isRefundable(r, maxDamage = 0.25f))
+        r.health = 74.5f
+        assertFalse(ReinforcementRules.isRefundable(r, maxDamage = 0.25f))
+    }
+
     // --- cracks ---
 
     @Test

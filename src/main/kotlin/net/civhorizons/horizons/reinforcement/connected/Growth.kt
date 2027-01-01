@@ -13,8 +13,8 @@ import java.util.Optional
 
 /**
  * [change], or nothing if it would make the [current] block at [position] take space from a reinforced one, give up its
- * own space while it is reinforced, or grow where a [ReinforcementGuard] stops it. Only a member placing a block that
- * [Joining] allows gets past the first two.
+ * own space while it is reinforced, reinforce a space that was hit recently, or grow where a [ReinforcementGuard] stops
+ * it. Only a member placing a block that [Joining] allows gets past the first two.
  */
 internal fun ReinforcementService.guardGrowth(
     grid: ChunkGrid,
@@ -31,7 +31,9 @@ internal fun ReinforcementService.guardGrowth(
         .orElse(null)
     if (isClear || joining != null) {
         val builder = builders.current
-        val refusal = growthRefusal(grid, position, changed - current.footprint(position, rotation), builder?.uuid)
+        // The one left afterwards might be at full strength, or take one over that is
+        val refusal = joining?.let { repairRefusal(grid, change.get().footprint(position)) }
+            ?: growthRefusal(grid, position, changed - current.footprint(position, rotation), builder?.uuid)
         if (refusal == null) {
             joining?.carryOver()
             return change

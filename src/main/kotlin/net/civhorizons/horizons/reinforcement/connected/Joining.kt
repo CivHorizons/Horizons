@@ -27,7 +27,7 @@ internal class Joining private constructor(
 
     /**
      * Keep the joined block reinforced. One that isn't yet takes over a reinforcement from those it takes in, and the
-     * material of any others goes back to the player.
+     * material of any others goes back to the player, if it refunds.
      */
     fun carryOver() {
         val store = service.store
@@ -41,7 +41,7 @@ internal class Joining private constructor(
             if (taken.all { store.locate(it.grid, it.origin)?.origin == joined.origin }) {
                 val spare = taken.mapNotNull(store::remove).drop(if (isReinforced) 0 else 1)
                 placer.reference?.takeIf { it.isValid }?.let { ref ->
-                    spare.filter { service.refunds(it.material) }
+                    spare.filter(service::refunds)
                         .forEach { service.giveBack(ref, it.material, placer) }
                 }
             } else if (!isReinforced) {

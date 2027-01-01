@@ -20,8 +20,8 @@ Horizons_Aegis_Frontier.description=Once reinforced, other groups can't reinforc
 
 Horizons_Reinforcement_Basic.name=Basic Reinforcement
 Horizons_Reinforcement_Basic.description=Reinforces a block to a group. Weak, but cheap. Use /reinforce to start.
-Horizons_Reinforcement_Reinforced.name=Iron Reinforcement
-Horizons_Reinforcement_Reinforced.description=Reinforces a block to a group. Sturdy enough to keep most raiders out. Use /reinforce to start.
+Horizons_Reinforcement_Ironclad.name=Ironclad Reinforcement
+Horizons_Reinforcement_Ironclad.description=Reinforces a block to a group. Sturdy enough to keep most raiders out. Use /reinforce to start.
 Horizons_Reinforcement_Fortified.name=Fortified Reinforcement
 Horizons_Reinforcement_Fortified.description=Reinforces a block to a group. Takes a determined siege to break through. Use /reinforce to start.
 

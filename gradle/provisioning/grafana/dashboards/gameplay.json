@@ -692,7 +692,7 @@
             "type": "grafana-postgresql-datasource",
             "uid": "${database}"
           },
-          "rawSql": "SELECT replace(material, 'Horizons_Reinforcement_', '') AS \"Material\", coalesce(blocks, 0) AS \"Blocks\"\nFROM unnest(ARRAY['Horizons_Reinforcement_Basic', 'Horizons_Reinforcement_Reinforced', 'Horizons_Reinforcement_Fortified'])\n    WITH ORDINALITY k(material, place)\nFULL JOIN (SELECT material, count(*) AS blocks FROM reinforcement GROUP BY material) r USING (material)\nORDER BY place, material",
+          "rawSql": "SELECT replace(material, 'Horizons_Reinforcement_', '') AS \"Material\", coalesce(blocks, 0) AS \"Blocks\"\nFROM unnest(ARRAY['Horizons_Reinforcement_Basic', 'Horizons_Reinforcement_Ironclad', 'Horizons_Reinforcement_Fortified'])\n    WITH ORDINALITY k(material, place)\nFULL JOIN (SELECT material, count(*) AS blocks FROM reinforcement GROUP BY material) r USING (material)\nORDER BY place, material",
           "rawQuery": true,
           "editorMode": "code",
           "format": "table"
